@@ -1,0 +1,5 @@
+# Only what the build needs goes into the build context.
+node_modules
+dist
+.vite
+*.log

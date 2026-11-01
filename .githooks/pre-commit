@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Refuses a commit whose staged changes contain a secret. Installed by `task hooks`.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+# Rebuilds .bin/gitleaks only if its pinned version changed.
+task --silent tools
+exec .bin/gitleaks git --pre-commit --staged --redact --no-banner .

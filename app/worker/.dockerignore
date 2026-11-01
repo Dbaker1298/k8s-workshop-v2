@@ -1,0 +1,8 @@
+# Only what the build needs goes into the build context: the module files and the
+# Go source. Everything else is left out, tests included, since the image never
+# runs them and editing one should not rebuild the image.
+*
+!go.mod
+!go.sum
+!*.go
+*_test.go

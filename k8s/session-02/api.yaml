@@ -1,0 +1,46 @@
+# API alone, as a Deployment: you declare how many replicas of API's pod should
+# exist, and Kubernetes keeps that many running, replacing any pod that dies or is
+# deleted. Fill in every TODO, then apply the whole directory:
+#
+#   kubectl apply -f k8s/session-02/
+#
+# There is no namespace here: your kubeconfig already names yours.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  # TODO: replicas. How many replicas of API to keep running. One, for now.
+  #
+  # The Deployment manages every pod carrying these labels, so they must match the
+  # labels on the pod template below.
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          # TODO: image. The API image you pushed, as <repository>:api-v1.0.0.
+          # docs/images.md says which repository.
+          #
+          # TODO: ports. The port API listens on, named http. app/api/Dockerfile
+          # says which.
+          #
+          # The configuration API needs to start. Under compose, NODE_NAME came from
+          # app/.env, one value for every container on the compose VM. Here each
+          # value comes from the pod itself, through the Downward API, so every
+          # replica reports its own name and its own node.
+          env:
+            # The name served-by reports: this pod's own name.
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # TODO: NODE_NAME. The node this pod runs on, from the Downward API,
+            # like REPLICA_NAME above. `kubectl explain pod.spec` lists the fields.

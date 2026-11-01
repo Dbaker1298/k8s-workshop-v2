@@ -1,0 +1,61 @@
+# Web: a Deployment of one replica, and a Kubernetes Service that opens one port
+# on every node of the cluster and sends what arrives there to Web. That port is
+# how your browser reaches the dashboard.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 1
+  selector:
+    # TODO: matchLabels. The labels of the pods this Deployment manages.
+    matchLabels: {}
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          # TODO: image. Your Web image, as <repository>:web-v1.0.0.
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: API_URL
+          # Web's /healthz answers as long as nginx is up, and asks nothing of API,
+          # so one endpoint serves both probes. Ready: send it traffic. Alive: leave
+          # it running. Failing readiness takes a pod out of its Kubernetes Service;
+          # failing liveness restarts it.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  # TODO: type. One that opens a port on every node. Leave the port number to
+  # Kubernetes: the whole cohort shares the nodes.
+  #
+  # TODO: selector. The labels of the pods this Kubernetes Service sends to.
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

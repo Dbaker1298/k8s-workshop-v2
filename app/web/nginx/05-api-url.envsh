@@ -1,0 +1,55 @@
+#!/bin/sh
+# shellcheck shell=sh
+# Checks API_URL and, under Kubernetes, qualifies a bare Kubernetes Service name.
+# The image's entrypoint sources this file rather than running it, so the API_URL
+# it exports reaches the step that writes nginx's configuration.
+#
+# nginx looks API up itself and ignores the search domains in /etc/resolv.conf, so
+# http://api:8080 would not resolve inside a pod. When the first search domain is a
+# Kubernetes one, <namespace>.svc.<cluster domain>, the bare name gets that suffix,
+# and the same API_URL works under compose and under Kubernetes. Other search
+# domains are left alone: under compose the host's own ones are copied in, and API
+# is not found under them.
+
+if [ -z "${API_URL:-}" ]; then
+  echo "05-api-url.envsh: API_URL is not set: it must say where API is, e.g. http://api:8080" >&2
+  exit 1
+fi
+
+case "$API_URL" in
+  http://* | https://*) ;;
+  *)
+    echo "05-api-url.envsh: API_URL is '$API_URL': it must start with http:// or https://" >&2
+    exit 1
+    ;;
+esac
+
+api_url_scheme="${API_URL%%://*}"
+api_url_rest="${API_URL#*://}"
+api_url_hostport="${api_url_rest%%/*}"
+api_url_path="${api_url_rest#"$api_url_hostport"}"
+api_url_host="${api_url_hostport%%:*}"
+api_url_port="${api_url_hostport#"$api_url_host"}"
+# nginx sends a request to API_URL's path in place of the request's own when the URL
+# has one, so even a trailing slash would send every call to /. Refuse it here,
+# where the message says why, rather than let every call fail later.
+if [ -n "$api_url_path" ]; then
+  echo "05-api-url.envsh: API_URL is '$API_URL': it must be only scheme, host, and port, e.g. http://api:8080, with no path or trailing slash" >&2
+  exit 1
+fi
+api_url_domain="$(awk '$1 == "search" { print $2; exit }' /etc/resolv.conf)"
+
+case "$api_url_host" in
+  *.* | localhost) ;;
+  *)
+    case "$api_url_domain" in
+      *.svc.*)
+        API_URL="$api_url_scheme://$api_url_host.$api_url_domain$api_url_port$api_url_path"
+        echo "05-api-url.envsh: API_URL qualified to $API_URL"
+        ;;
+    esac
+    ;;
+esac
+export API_URL
+
+unset api_url_scheme api_url_rest api_url_hostport api_url_path api_url_host api_url_port api_url_domain

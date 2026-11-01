@@ -1,0 +1,170 @@
+# Every repeated command in this repo lives here. CI calls these same tasks,
+# so a green run locally means a green run in CI.
+version: '3'
+
+vars:
+  COMPOSE_FILE: app/compose.yaml
+  GO_MODULES: {sh: ls app/*/go.mod 2>/dev/null || true}
+  TOOL_MODULES: {sh: ls tools/*/go.mod}
+
+tasks:
+  default:
+    desc: List the available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: Build the Clusterboard images
+    cmds:
+      - task: compose
+        vars: {NAME: build, ARGS: build}
+
+  up:
+    desc: Run the compose stack in the background
+    cmds:
+      - task: compose
+        vars: {NAME: up, ARGS: up -d --build}
+
+  down:
+    desc: Stop the compose stack and delete its named volumes
+    cmds:
+      - task: compose
+        vars: {NAME: down, ARGS: down --volumes}
+
+  publish:
+    desc: "Build the images for amd64 and arm64 and push them (IMAGE_REPO=you/k8s-workshop VERSIONS=v1.0.0)"
+    env:
+      IMAGE_REPO: '{{.IMAGE_REPO}}'
+      VERSIONS: '{{.VERSIONS}}'
+      REPUBLISH: '{{.REPUBLISH}}'
+    cmds:
+      - scripts/publish.sh
+
+  env:
+    desc: Write app/.env with this machine's hostname and a random Db password
+    status:
+      - test -f app/.env
+    cmds:
+      - |
+        install -m 600 /dev/null app/.env
+        printf 'NODE_NAME=%s\nPOSTGRES_PASSWORD=%s\n' "$(hostname)" "$(openssl rand -hex 16)" > app/.env
+        echo "env: wrote app/.env"
+
+  seam1:
+    desc: "Seam 1: smoke test the compose stack over HTTP"
+    env:
+      COMPOSE_FILE: '{{.COMPOSE_FILE}}'
+    cmds:
+      - scripts/smoke.sh
+
+  seam1:v2:
+    desc: "Seam 1 again, with every component built as v2.0.0 for the rolling update"
+    env:
+      COMPOSE_FILE: '{{.COMPOSE_FILE}}'
+      API_VERSION: v2.0.0
+      WEB_VERSION: v2.0.0
+      WORKER_VERSION: v2.0.0
+    cmds:
+      - scripts/smoke.sh
+
+  seam2:
+    desc: "Seam 2: Go tests for API and Worker against a real Db"
+    cmds:
+      - scripts/go-test.sh
+
+  test:
+    desc: Run both seams, Seam 1 at v1.0.0 and v2.0.0 (the CI test stage)
+    cmds:
+      - task: seam2
+      - task: seam1
+      - task: seam1:v2
+
+  lint:
+    desc: Run every lint stage below (CI runs each as its own job)
+    cmds:
+      - task: lint:go
+      - task: lint:web
+      - task: lint:infra
+
+  lint:go:
+    desc: Build the Go code for each platform, lint it, and scan it for vulnerabilities
+    deps: [tools]
+    cmds:
+      - scripts/go-lint.sh
+
+  lint:web:
+    desc: Typecheck, lint, build, and audit the dependencies of Web
+    deps: [web:deps]
+    dir: app/web
+    cmds:
+      - npm run typecheck
+      - npm run lint
+      - npm run build
+      - npm audit --audit-level=moderate
+
+  lint:infra:
+    desc: Lint the workflows (actionlint, zizmor), shell scripts, and Dockerfiles
+    deps: [tools]
+    cmds:
+      - scripts/lint-infra.sh
+
+  web:deps:
+    desc: Install Web's dependencies exactly as package-lock.json pins them
+    dir: app/web
+    sources:
+      - package.json
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci --no-audit --no-fund
+
+  fmt:
+    desc: Rewrite the Go code into gofumpt formatting
+    deps: [tools]
+    cmds:
+      - for: {var: GO_MODULES}
+        cmd: cd {{dir .ITEM}} && {{.ROOT_DIR}}/.bin/golangci-lint fmt ./...
+
+  secrets:
+    desc: Scan the whole git history for committed secrets (the CI secrets stage)
+    deps: [tools]
+    cmds:
+      - .bin/gitleaks git --redact --no-banner .
+
+  hooks:
+    desc: Install the git hooks, including the gitleaks pre-commit hook
+    deps: [tools]
+    cmds:
+      - git config core.hooksPath .githooks
+      - 'echo "hooks: pre-commit now scans staged changes with gitleaks"'
+
+  tools:
+    desc: Install the pinned lint and security tools into .bin
+    sources:
+      - tools/*/go.mod
+      - tools/*/go.sum
+    generates:
+      - .bin/actionlint
+      - .bin/golangci-lint
+      - .bin/govulncheck
+      - .bin/gitleaks
+      - .bin/kubeconform
+    cmds:
+      - for: {var: TOOL_MODULES}
+        cmd: cd {{dir .ITEM}} && GOBIN={{.ROOT_DIR}}/.bin go install tool
+
+  validate:
+    desc: Schema-check and client-side dry-run the Kubernetes manifests (the CI validation stage)
+    deps: [tools]
+    cmds:
+      - scripts/validate-manifests.sh
+
+  # Runs compose, or skips until the compose file exists.
+  compose:
+    internal: true
+    silent: true
+    deps: [env]
+    cmds:
+      - docker compose -f {{.COMPOSE_FILE}} {{.ARGS}}

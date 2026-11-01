@@ -1,0 +1,102 @@
+# Clusterboard on one compose VM. Values in ${...} come from app/.env (see
+# .env.example) or the shell, never from this file.
+#
+# Every image is built here from source, and named REPOSITORY:COMPONENT-VERSION, the
+# tag it is pushed under (see docs/images.md). Set IMAGE_REPO to your own Docker Hub
+# repository and `docker compose push` pushes all three. Nothing is tagged latest.
+name: clusterboard
+
+services:
+  web:
+    image: ${IMAGE_REPO:-clusterboard}:web-${WEB_VERSION:-v1.0.0}
+    # Always build from this source; never pull a published image of the same name.
+    pull_policy: build
+    build:
+      context: web
+      args:
+        VERSION: ${WEB_VERSION:-v1.0.0}
+    environment:
+      # Web reaches API by its compose service name, supplied as configuration.
+      API_URL: http://api:8080
+    ports:
+      - "${WEB_PORT:-8000}:8080"
+    restart: unless-stopped
+    networks: [clusterboard]
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  api:
+    image: ${IMAGE_REPO:-clusterboard}:api-${API_VERSION:-v1.0.0}
+    pull_policy: build
+    build:
+      context: api
+      args:
+        VERSION: ${API_VERSION:-v1.0.0}
+    environment:
+      NODE_NAME: ${NODE_NAME:?set NODE_NAME in app/.env, or run task up}
+      # API reaches Db by its compose service name, never by address.
+      PGHOST: db
+      PGDATABASE: clusterboard
+      PGUSER: clusterboard
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in app/.env, or run task up}
+    # No published port: Web forwards /api/ to API, so API can be scaled to several
+    # containers without them fighting over one host port.
+    # API starts without Db and answers 503 until Db is reachable; restart it if it
+    # ever exits.
+    restart: unless-stopped
+    networks: [clusterboard]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    image: ${IMAGE_REPO:-clusterboard}:worker-${WORKER_VERSION:-v1.0.0}
+    pull_policy: build
+    build:
+      context: worker
+      args:
+        VERSION: ${WORKER_VERSION:-v1.0.0}
+    environment:
+      NODE_NAME: ${NODE_NAME:?set NODE_NAME in app/.env, or run task up}
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-5s}
+      # Worker reaches Db by its compose service name, like API. Change PGHOST alone
+      # and Worker points at the wrong Db.
+      PGHOST: db
+      PGDATABASE: clusterboard
+      PGUSER: clusterboard
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in app/.env, or run task up}
+    # No ports and no healthcheck: Worker listens on nothing, so there is nothing to
+    # publish and nothing to ask. Its logs and its heartbeats are how to see it.
+    # Worker exits if Db is unreachable at startup, so bring it back until Db is.
+    restart: unless-stopped
+    networks: [clusterboard]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    environment:
+      POSTGRES_DB: clusterboard
+      POSTGRES_USER: clusterboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in app/.env, or run task up}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks: [clusterboard]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clusterboard -d clusterboard"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+networks:
+  clusterboard:
+    driver: bridge
+
+volumes:
+  db-data:
