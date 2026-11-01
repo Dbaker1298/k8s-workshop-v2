@@ -1,0 +1,120 @@
+# Proposal: Sessions 5 and 6
+
+> **This is a proposal, not part of the course.** The workshop is four sessions,
+> and everything you need is in them. Nothing here is scheduled, and nothing in
+> the four sessions, their homework, or the question bank depends on it. If you
+> are a student, you can stop reading.
+
+This document asks for two more sessions after Session 4. Each one would turn
+questions the workshop now only discusses into work students do on the cluster.
+Both follow on from where Session 4 and homework 4 leave off, and both need
+something the four sessions cannot provide.
+
+## Session 5: TLS with cert-manager, and packaging with Helm
+
+**What students could do afterwards.** Serve Clusterboard over HTTPS with a
+certificate that cert-manager issues and renews, and explain the chain from
+issuer to Certificate to Secret to the Ingress's `tls:` section. Install,
+upgrade, and roll back the whole of Clusterboard as one Helm release, with the
+differences between environments expressed as values rather than as copied
+directories.
+
+**Why it does not fit in the current four.**
+
+- cert-manager needs a session to itself. Its issuer model has several parts:
+  an Issuer or ClusterIssuer, the CA behind it, and the Certificate and Secret
+  it produces. Each part fails in its own way, and students need time to watch
+  each one fail. Session 4 already covers
+  scaling, rollouts, requests and limits, Ingress, planted failures, and the
+  architecture whiteboard. Adding TLS would cut it to a demonstration.
+- Helm only makes sense to someone who has written the manifests by hand. The
+  directories under `k8s/` repeat each other on purpose, because diffing one
+  session against the next is how students learn what changed. By the end of
+  Session 4 those diffs have taught what they can, and students are visibly
+  tired of editing the same field in several places. That is the moment Helm
+  lands well. Taught any earlier, it would hide the objects the course exists
+  to teach.
+
+**Question-bank entries it turns into hands-on work.**
+
+- **P9**, TLS and certificates: from a described answer to a working
+  certificate, with its renewal and its failure modes observed.
+- **P13**, the final sentence on varying manifests between environments with
+  Kustomize overlays or a Helm chart.
+- **D12**'s answer gains a final layer: the same Ingress, now serving HTTPS.
+
+## Session 6: observability, NetworkPolicy, and GitOps with CI/CD
+
+**What students could do afterwards.** Find out that Clusterboard is unhealthy
+from metrics and alerts, before anyone opens the dashboard, including the silent
+failure of a stuck Worker. Start the namespace from a default deny, and allow
+only the connections the architecture needs. Get a change onto the cluster by
+committing it: CI builds and pushes the images, and a GitOps controller applies
+the change and reverts any drift.
+
+**Why it does not fit in the current four.** There is no room: each of the three
+is a lab in its own right, and Session 4 is full. Three topics in one session
+means one working lab each, not full coverage, which is enough to turn each answer
+into something the student has done. More importantly, these are the gaps homework
+4's production-readiness memo is built to surface, and the ones we expect students
+to name most. The memo's rules push students towards them: at least one defect
+must not be about a Kubernetes object, and the suggestions include how a change
+reaches the cluster and how anyone would find out something was wrong. They belong
+after the memo, not before it. Students write their own fixes first, and then
+Session 6 lets them build those fixes and find out whether they hold. Each one
+also depends on the rest of the course. NetworkPolicy only makes sense once the
+whole architecture, including the Ingress, is running. GitOps is only convincing
+once students have felt the drift between file and cluster that homework 4 part 1
+records. And observability needs a running system, with failures worth alerting
+on.
+
+**Question-bank entries it turns into hands-on work.**
+
+- **P11**, pod-to-pod traffic: a default deny, the allow rules P11 lists, and its
+  follow-up about DNS, all hit for real.
+- **P12**, knowing something is wrong: metrics, alerts on symptoms, and the
+  heartbeat-age alert for Worker.
+- **P13**, commit to cluster: CI, a GitOps controller, and its follow-up about a
+  hand-run `kubectl scale` being reverted.
+- **P6** and **P7** in part: requests set from metrics over time rather than a
+  single `kubectl top`, and the metric an autoscaler would scale on.
+- **P4** in part: GitOps forces the question of how Secrets reach the cluster
+  when none may be committed.
+
+## What approval would need beyond time
+
+Both sessions need the cluster prepared in advance. Each student is bound to the
+`edit` role in their own namespace and nothing more, and ADR 0002 explains why
+that should stay so. The instructor would install cert-manager and its issuers,
+a metrics stack, and a GitOps controller before the session, as the course does
+now with local-path storage. The `edit` role already lets students create
+NetworkPolicies, and RKE2's default network plugin enforces them.
+
+The certificates would come from a private CA that cert-manager runs, not from
+Let's Encrypt. A publicly trusted certificate needs public DNS that proves
+control of the name, which a cluster torn down after every cohort does not have.
+Browsers will warn about the private CA until students trust it, and that
+warning is part of the lesson. ACME, and how Let's Encrypt proves a name, stays
+where it is now: in P9's model answer, held until after the memo.
+
+## The repository already accommodates them
+
+Adding these sessions means adding files, not restructuring:
+
+- Sessions, homework, and manifests are numbered per session:
+  `curriculum/sessions/session-05.md`, `curriculum/homework/hw5.md`, and
+  `k8s/session-05/` would sit alongside the existing four.
+- `task validate` finds every directory under `k8s/` by itself, so there is no
+  list of sessions to update.
+- Question-bank tags never change, and a new question takes the next free
+  number, so existing homework references stay valid.
+
+Two additions would come with them. The validation gate checks manifests
+against Kubernetes' built-in schemas, so it would need the cert-manager and
+GitOps custom resource definitions. And a Helm chart is templates, not plain
+manifests, so it needs to be rendered with `helm template` before validation.
+Wording that fixes the course at four sessions would change only once the
+sessions are approved: the README, including its heading "The four sessions",
+`CONTEXT.md`, homework 4's "the last homework", and ADR 0001's "four-session
+budget". The instructor repo cites some of that wording, so the change would
+include correcting those citations.

@@ -1,0 +1,22 @@
+# Clusterboard's configuration, as a ConfigMap: the values compose kept under each
+# compose service's environment:, now held once, in the cluster, and read by every
+# component that needs them. Nothing sensitive goes here; that is secret.yaml.
+#
+# Components find each other by Kubernetes Service name, never by address: db and
+# api below are the names of the Kubernetes Services in db.yaml and api.yaml, which
+# cluster DNS resolves inside your namespace. A pod's address changes every time it
+# is replaced. The Kubernetes Service's name does not.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clusterboard
+data:
+  # How API and Worker reach Db. Db reads PGDATABASE and PGUSER too, under the
+  # names the postgres image expects: see db.yaml.
+  PGHOST: db
+  PGDATABASE: clusterboard
+  PGUSER: clusterboard
+  # How Web reaches API.
+  API_URL: http://api:8080
+  # How long Worker waits between ticks.
+  WORKER_INTERVAL: 5s

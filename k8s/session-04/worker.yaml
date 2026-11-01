@@ -1,0 +1,64 @@
+# Worker: Session 3's Deployment, still with no Kubernetes Service, now with
+# requests and limits.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          # TODO: image. Your Worker image, as <repository>:worker-v1.0.0.
+          env:
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: WORKER_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: WORKER_INTERVAL
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGHOST
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          # Worker's tick writes one heartbeat every five seconds, so it asks for
+          # little, and may use a little more. Limits above requests: Burstable.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi

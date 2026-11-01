@@ -1,0 +1,22 @@
+# Container images for the tools that are not Go, pinned by digest. This is a
+# compose file only so that Dependabot keeps the pins current; nothing runs it.
+# scripts/lint-infra.sh, scripts/smoke.sh, scripts/publish.sh, and
+# scripts/validate-manifests.sh read the images from here.
+services:
+  # Renders the dashboard for Seam 1.
+  browser:
+    image: zenika/alpine-chrome:124@sha256:eb3378c1ed0079f94db054a5fe1aaa790a254ec0d6bbc67eda052420d86a179d
+  # Builds the published images for amd64 and arm64 at once.
+  buildkit:
+    image: moby/buildkit:v0.33.0@sha256:6c2fa84a6b61ccd72899dde4239f8d5717f05f9a8ca6f3cad185fb1a95a94de3
+  # A throwaway Kubernetes API server for the manifests' client-side dry-run, with
+  # kubectl inside. Keep its tag at the Kubernetes version of the workshop
+  # cluster's RKE2, not the newest k3s: the manifests are validated against it.
+  k3s:
+    image: rancher/k3s:v1.36.4-k3s1@sha256:edad48e12bf81c3a09ac1c05c0c0ffaaa22145980b989d6fae84543a76b83657
+  hadolint:
+    image: hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+  shellcheck:
+    image: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+  zizmor:
+    image: ghcr.io/zizmorcore/zizmor:1.30.1@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101

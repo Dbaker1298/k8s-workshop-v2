@@ -1,0 +1,13 @@
+# Lint and format rules for every Go module under app/. Run through `task lint`.
+version: "2"
+
+linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    - gosec
+    - modernize
+
+formatters:
+  enable:
+    - gofumpt

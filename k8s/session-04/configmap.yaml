@@ -1,0 +1,16 @@
+# Clusterboard's configuration: unchanged from Session 3. Nothing sensitive goes
+# here; that is secret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clusterboard
+data:
+  # How API and Worker reach Db. Db reads PGDATABASE and PGUSER too, under the
+  # names the postgres image expects: see db.yaml.
+  PGHOST: db
+  PGDATABASE: clusterboard
+  PGUSER: clusterboard
+  # How Web reaches API.
+  API_URL: http://api:8080
+  # How long Worker waits between ticks.
+  WORKER_INTERVAL: 5s

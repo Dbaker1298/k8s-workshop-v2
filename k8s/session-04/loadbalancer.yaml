@@ -1,0 +1,19 @@
+# A Kubernetes Service of type LoadBalancer, in front of Web. On a cloud with a
+# cloud controller, creating one makes the cloud build a load balancer and write
+# its address into the Kubernetes Service. Nothing in this cluster builds load
+# balancers, so nothing ever does: EXTERNAL-IP stays <pending> for as long as it
+# exists. That is the lesson, so leave it applied and look at it now and then.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-lb
+  labels:
+    app: web
+spec:
+  type: LoadBalancer
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

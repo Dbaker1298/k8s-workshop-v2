@@ -1,0 +1,86 @@
+# API: Session 2's Deployment, now on every node, with its Db settings from the
+# ConfigMap and the Secret, probes, and a Kubernetes Service named api that Web
+# reaches it by.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  # TODO: replicas. One per node, so the node column can show every node.
+  # docs/cluster.md says how many nodes there are.
+  selector:
+    # TODO: matchLabels. The labels of the pods this Deployment manages.
+    matchLabels: {}
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      # Prefer to put each replica on a different node. ScheduleAnyway makes it a
+      # preference, not a rule, so a replica still starts when a node is full or gone.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: api
+      containers:
+        - name: api
+          # TODO: image. Your API image, as <repository>:api-v1.0.0.
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            # How to reach Db: its Kubernetes Service name, database, and user from
+            # the ConfigMap, and its password from the Secret.
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGHOST
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          # TODO: readinessProbe. Can this replica serve right now? API's /healthz
+          # answers 503 while Db is unreachable.
+          #
+          # TODO: livenessProbe. Is this replica alive at all? Restarting API cannot
+          # fix Db, so this check must not depend on it. Every path API serves
+          # asks Db, and its image has no shell.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  type: ClusterIP
+  # TODO: selector. The labels of the pods this Kubernetes Service sends to.
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

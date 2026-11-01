@@ -1,0 +1,70 @@
+version: 2
+
+# Every update waits a week after its release before Dependabot proposes it, in case
+# the release turns out to be compromised. Each ecosystem's updates arrive as one
+# grouped pull request a week.
+updates:
+  # The SHA-pinned actions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  # API's and Worker's dependencies, and the pinned lint and security tools.
+  - package-ecosystem: gomod
+    directories:
+      - /app/*
+      - /tools/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      go:
+        patterns: ['*']
+
+  # Web's dependencies.
+  - package-ecosystem: npm
+    directory: /app/web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+
+  # Base images in the Dockerfiles, the images compose.yaml runs, and the pinned
+  # tool images in tools/images/compose.yaml.
+  - package-ecosystem: docker
+    directories:
+      - /app/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # Web builds on a long-term support Node, matching app/web/.node-version. Odd
+    # majors never get long-term support and 25 has already reached end of life,
+    # so wait for 26, which does.
+    ignore:
+      - dependency-name: node
+        versions: ['~> 25.0']
+    groups:
+      docker:
+        patterns: ['*']
+  - package-ecosystem: docker-compose
+    directories:
+      - /app
+      - /tools/images
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ['*']

@@ -1,0 +1,47 @@
+# Go
+*.exe
+*.test
+*.out
+/app/*/bin/
+coverage.*
+
+# Node
+node_modules/
+/app/web/dist/
+/app/web/build/
+npm-debug.log*
+.npm/
+.vite/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Credentials that must never be committed
+.env
+.env.*
+!.env.example
+*.kubeconfig
+kubeconfig
+kubeconfig.y*ml
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Pinned tools, installed by `task tools`, and Task's own checksum cache
+/.bin/
+/.task/
