@@ -2,7 +2,7 @@ module github.com/Dbaker1298/k8s-workshop/app/api
 
 go 1.26.0
 
-toolchain go1.27.1
+toolchain go1.27.3
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
