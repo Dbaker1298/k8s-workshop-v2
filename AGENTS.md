@@ -30,7 +30,7 @@ API server `task validate` dry-runs the manifests against) by digest in
 
 ## Instructor notes
 
-The instructor repo, `Dbaker1298/k8s-workshop-instructor`, cites this repo by file
+The instructor repo, `Dbaker1298/k8s-workshop-instructor-v2`, cites this repo by file
 path and line number, by section heading, and by command and expected output, in
 `facilitation/`, `planted-failures/`, and `docs/rehearsal-checklist.md`. Nothing
 checks those citations. Any change here that moves a line, renames a heading, or
