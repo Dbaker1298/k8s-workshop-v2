@@ -1,6 +1,6 @@
 # Clusterboard's images
 
-Under compose, Clusterboard's images are built on your compose VM and never
+Under compose, Clusterboard's images are built on your Student VM and never
 leave it. A cluster cannot use them there, so from Session 2 every image lives in
 a registry: your own Docker Hub repository, or the workshop's fallback repository
 if yours is not working.
@@ -82,7 +82,7 @@ done
 
 Check your repository's page on Docker Hub shows the six tags, and no `latest`.
 
-The cluster's nodes are amd64. If `uname -m` on your compose VM prints
+The cluster's nodes are amd64. If `uname -m` on your Student VM prints
 `aarch64`, your images are arm64 and will not start on a node: rebuild each with
 `--platform linux/amd64` added to `docker build` before pushing. The Dockerfiles
 cross-compile, so this is as quick as a normal build.

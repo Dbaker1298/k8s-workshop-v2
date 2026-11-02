@@ -49,7 +49,7 @@ write half a page answering:
 - What is the **container runtime interface**, and what problem did it solve for
   Kubernetes?
 - What is **containerd**, and how is it related to Docker Engine, which you ran
-  on your compose VM?
+  on your Student VM?
 - What was **dockershim**, why did Kubernetes remove it, and in which version?
 - What did its removal change for someone who builds images with Docker? For
   someone whose tools ran `docker` on the nodes?

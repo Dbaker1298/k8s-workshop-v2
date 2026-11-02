@@ -4,7 +4,7 @@ After [Session 1](../sessions/session-01.md): three hands-on pieces and one of
 research. Each names the [question bank](../interview/question-bank.md) entries
 it prepares you for: read them when you finish, and check your answers.
 
-Work on your compose VM, in your clone of this repo. The first two pieces delete
+Work on your Student VM, in your clone of this repo. The first two pieces delete
 a file the repo needs; `git restore` brings it back. Commit nothing: this is
 practice.
 
@@ -121,16 +121,16 @@ Using Docker's documentation, write half a page answering, for each of the
 three kinds of mount (a bind mount, a named volume, and a tmpfs mount):
 
 - Where does the data live, and who manages that place?
-- How long does it last: the container's life, the compose VM's, or until
+- How long does it last: the container's life, the Student VM's, or until
   someone deletes it?
 - What is it for? Give one real-work use.
 
 Then:
 
 - Why does Db use a named volume in `app/compose.yaml`, and what would change if
-  it used a bind mount to a directory on your compose VM?
+  it used a bind mount to a directory on your Student VM?
 - Which would you use to share your source code with a container while you edit
   it, and which to hold a secret that must never touch the disk?
-- All three live on one compose VM. What happens to Db's data if its disk fails?
+- All three live on one Student VM. What happens to Db's data if its disk fails?
   Keep your answer: it is the first half of a production question you meet again
   in Session 3.

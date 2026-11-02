@@ -42,7 +42,7 @@ Be ready to say, for each step:
 
 - **Steps 1 and 3**: a NodePort Kubernetes Service opens one port on every node
   and sends traffic to a ready Web pod, on whichever node it is. Under compose
-  this was `ports: "8000:8080"` on one compose VM.
+  this was `ports: "8000:8080"` on one Student VM.
 - **Step 4**: Web finds API by name. `api` is a ClusterIP Kubernetes Service,
   answered by cluster DNS, and it picks one of API's three ready pods. Under
   compose, `api` was a compose service name, answered by Docker's DNS. (D4)
@@ -129,7 +129,7 @@ Walk the diagrams. Pick decisions you can defend, and say why, not only what.
 - Which Kubernetes object replaced what, from compose to the cluster. (D5)
 - How traffic gets from the browser to Db. (D4, D12)
 - The one thing on the dashboard that shows what the cluster added over one
-  compose VM. (D7)
+  Student VM. (D7)
 
 > _Your answer:_
 

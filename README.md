@@ -12,7 +12,7 @@ in an interview:
 You should be comfortable in a terminal and able to read code. You do not need
 to have operated Kubernetes. Docker experience helps: Session 1 is a working
 session, not an install clinic. Run `docker run --rm hello-world` on your
-compose VM before the first call.
+Student VM before the first call.
 
 ## Clusterboard
 
@@ -21,7 +21,7 @@ self-referential: its dashboard shows which replica answered your request, which
 node that replica runs on, and which version it is. Together those three fields
 are **served-by**.
 
-Under docker-compose everything runs on your compose VM, so the node column shows
+Under docker-compose everything runs on your Student VM, so the node column shows
 one value. On the cluster it shows three, and the replica name changes whenever
 a pod is deleted. The dashboard shows you what an orchestrator adds.
 
@@ -41,7 +41,7 @@ Each session ends where the next one's problem begins.
 1. **Clusterboard in containers, on one VM.** Multi-stage Dockerfiles, build,
    run, logs, exec, port publishing, a named volume for Db, compose service DNS,
    and scaling API to three. It ends when you notice everything dies with the
-   compose VM.
+   Student VM.
 2. **Images, registries, and meet the cluster.** Layers, cache, tags, and pushing
    to your own Docker Hub account. Then the cluster: the control plane and worker
    nodes, containerd instead of Docker, namespaces, and deploying API alone, then
@@ -109,9 +109,9 @@ cd k8s-workshop
 task
 ```
 
-`task up` then runs Clusterboard on your compose VM. Open
+`task up` then runs Clusterboard on your Student VM. Open
 `http://<your-vm>:8000` in a browser: the dashboard shows which container served
-the page, which compose VM it ran on, its version, and the hit count, which goes
+the page, which Student VM it ran on, its version, and the hit count, which goes
 up as you refresh. On the cluster the same fields name a replica and its node.
 Web forwards `/api/` to API, so `curl localhost:8000/api/served-by` asks API the
 same question from the command line. The first `task up` writes your Db password
