@@ -99,29 +99,35 @@ there is no bare "service", only a **compose service** or a
 
 ## Getting started
 
-You need Docker with the compose plugin on your own VM,
-[Task](https://taskfile.dev/installation/), and `git`. Sessions 2 to 4 also need
-`kubectl` and the kubeconfig your instructor gives you.
+Start with the [student setup guide](docs/student-setup.md). It takes about 15
+minutes, on your laptop, and gets you a terminal on your Student VM. Every terminal
+there is recorded and kept for a year, so read its rule for secrets first.
+
+Your Student VM already has every tool the workshop uses, your kubeconfig, and a
+read-only deploy key for this repo, with SSH set to reach GitHub at `ssh.github.com`
+on port 443. So the clone asks you for nothing:
 
 ```sh
-git clone git@github.com:Dbaker1298/k8s-workshop.git
-cd k8s-workshop
+git clone git@github.com:Dbaker1298/k8s-workshop-v2.git
+cd k8s-workshop-v2
 task
 ```
 
-`task up` then runs Clusterboard on your Student VM. Open
-`http://<your-vm>:8000` in a browser: the dashboard shows which container served
-the page, which Student VM it ran on, its version, and the hit count, which goes
-up as you refresh. On the cluster the same fields name a replica and its node.
-Web forwards `/api/` to API, so `curl localhost:8000/api/served-by` asks API the
-same question from the command line. The first `task up` writes your Db password
-to `app/.env`, which is gitignored so credentials are never committed.
+A push to this repo will be refused. The guide shows how to keep your work in a
+private repo of your own.
 
-The other tasks also need Go 1.21 or newer, which downloads the exact toolchain
-pinned in the `go.mod` files on first use. `task test` and `task seam2` also need
-a C compiler (`gcc`) for the race detector. `task lint`, `task secrets`, and
-`task hooks` build the pinned tools into `.bin/` the first time. `task lint` also
-needs Node.js 24 or newer for Web.
+`task up` then runs Clusterboard on your Student VM. Forward port 8000 to your
+laptop, as in the guide, and open `http://localhost:18000` in a browser: the
+dashboard shows which container served the page, which Student VM it ran on, its
+version, and the hit count, which goes up as you refresh. On the cluster the same
+fields name a replica and its node. Web forwards `/api/` to API, so
+`curl localhost:8000/api/served-by` on your Student VM asks API the same question
+from the command line. The first `task up` writes your Db password to `app/.env`,
+which is gitignored so credentials are never committed.
+
+Go downloads the exact toolchain pinned in the `go.mod` files on first use.
+`task lint`, `task secrets`, and `task hooks` build the pinned tools into `.bin/`
+the first time.
 
 `task` on its own lists every command. The main ones:
 
