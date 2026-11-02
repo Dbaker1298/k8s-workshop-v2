@@ -1,6 +1,6 @@
 # Session 2: images, registries, and meet the cluster
 
-Session 1 ended with everything on one compose VM, gone when it goes. This
+Session 1 ended with everything on one Student VM, gone when it goes. This
 session is half Docker, half Kubernetes. First, images: what they are made of,
 how to keep them small and quick to build, and how to push them to a registry a
 cluster can pull from. Then the cluster: what it is made of, what you may do on
@@ -12,7 +12,7 @@ true of you.
 
 ## Before you start
 
-- Clusterboard's images on your compose VM, built by `task up` in Session 1.
+- Clusterboard's images on your Student VM, built by `task up` in Session 1.
   `docker image ls clusterboard` lists them.
 - Homework 1, parts 1 and 2, done, with `task seam1` passing. Part 3's size
   table is what *Layers, cache, and size* compares. Without it, use the sizes
@@ -83,7 +83,7 @@ true of you.
 - Check your repository on Docker Hub: three tags, no `latest`.
 - Read your pushed image's digest with
   `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
-- If your compose VM is arm64 (`uname -m` says `aarch64`), rebuild for
+- If your Student VM is arm64 (`uname -m` says `aarch64`), rebuild for
   `linux/amd64` before pushing: the cluster's nodes are amd64.
 - If your account or push fails, switch to the fallback,
   `platform1298/k8s-workshop`, and carry on. Only the repository changes.
@@ -180,7 +180,7 @@ has every command and its output. Along the way:
 - Delete the pod and watch a new one, with a new name, replace it. Say why the
   port-forward died with the old pod.
 - Explain the difference from Session 1: under compose, Docker **restarted** a
-  container on the same compose VM. Here a controller **replaced** a pod, and
+  container on the same Student VM. Here a controller **replaced** a pod, and
   the new one could land on any node.
 
 ## Planted failures in this session
@@ -204,7 +204,7 @@ container that never started, and that silence is the answer. Go back to
 - API is on the cluster, replaced when it dies. It is also alone: no Db, so
   every answer is a 503; no Web, so no dashboard; no Kubernetes Service, so the
   only way in is a port-forward to one pod, which dies with that pod.
-- Say what Clusterboard needs here to work as it did on your compose VM: every
+- Say what Clusterboard needs here to work as it did on your Student VM: every
   component, their configuration, Db's data somewhere that outlives its pod,
   and stable names for components to find each other. That is Session 3.
 
@@ -221,6 +221,6 @@ From [CONTEXT.md](../../CONTEXT.md): **image**, **tag**, and **digest** are
 three different things. New this session:
 **node**, **pod**, **Deployment**, **replica**, **namespace**, **kubeconfig**,
 **RKE2**, **containerd**, **container runtime interface**. A node is a machine
-of the cluster, never your compose VM. There is still no bare "service": this
+of the cluster, never your Student VM. There is still no bare "service": this
 session has no Kubernetes Service at all, and `api` in `app/compose.yaml` is a
 compose service.

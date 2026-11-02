@@ -33,7 +33,7 @@ spec:
           # says which.
           #
           # The configuration API needs to start. Under compose, NODE_NAME came from
-          # app/.env, one value for every container on the compose VM. Here each
+          # app/.env, one value for every container on the Student VM. Here each
           # value comes from the pod itself, through the Downward API, so every
           # replica reports its own name and its own node.
           env:

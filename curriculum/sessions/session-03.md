@@ -128,14 +128,14 @@ hand you.
 This is the moment the whole workshop has been building towards. Stop and look.
 
 - Open the dashboard ("Open the dashboard" in the README) and refresh. Under
-  compose the node field named your compose VM every time; now it names three
+  compose the node field named your Student VM every time; now it names three
   nodes.
 - Match each replica name and node on the dashboard to a row of
   `kubectl get pods -l app=api -o wide`.
 - Say why three: the topology spread constraint in `api.yaml` spreads API's
   replicas by `kubernetes.io/hostname`.
 - Say what this proves that Session 1's three containers could not: losing one
-  machine leaves two answering. Under compose, all three died with the compose
+  machine leaves two answering. Under compose, all three died with the Student
   VM.
 - Say where each node name comes from: `NODE_NAME`, filled in by the Downward
   API from `spec.nodeName`. One image, told a different node by each pod.
@@ -167,7 +167,7 @@ This is the moment the whole workshop has been building towards. Stop and look.
 - Read `8080:31711/TCP`, or yours, in `kubectl get service web`: a port
   Kubernetes picked from a range, open on every node, forwarded to wherever Web
   runs. Compare `ports: "8000:8080"` under compose: one port you chose, on one
-  compose VM.
+  Student VM.
 - Say why the NodePort comes before an Ingress here: it shows exactly how
   traffic reaches a pod, with nothing in between. Session 4 adds the Ingress.
 
@@ -357,4 +357,4 @@ Kubernetes Service, and so are `db` and `web`. New this session: **ConfigMap**,
 **Secret**, **configuration**, **PersistentVolumeClaim**, **PersistentVolume**,
 **StorageClass**, **Kubernetes Service**. In prose say "PersistentVolumeClaim"
 or "claim"; `pvc` is for commands. A Deployment is an object; deploying is what
-you did with it. The machines are nodes; the compose VM is not one of them.
+you did with it. The machines are nodes; the Student VM is not one of them.
