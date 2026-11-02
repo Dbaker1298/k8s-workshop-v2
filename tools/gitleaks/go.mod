@@ -2,7 +2,7 @@ module github.com/Dbaker1298/k8s-workshop/tools/gitleaks
 
 go 1.26.0
 
-toolchain go1.27.1
+toolchain go1.27.3
 
 tool github.com/zricethezav/gitleaks/v8
 

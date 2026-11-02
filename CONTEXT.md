@@ -1,7 +1,7 @@
 # Docker + Kubernetes Workshop
 
 A four-session workshop that migrates **Clusterboard**, a 3-tier application, from
-docker-compose on a single VM to an RKE2 cluster on three nodes. This glossary exists
+docker-compose on a single VM to an RKE2 cluster. This glossary exists
 because the workshop teaches two systems that use the same words for different things,
 and a student who conflates them stays confused for the remaining sessions.
 
@@ -80,7 +80,7 @@ _Avoid_: bare "service"; "load balancer" (that is one exposure type, not the con
 
 **Bridge network**:
 The private network compose creates on one host, where each compose service's
-containers answer to its name. It ends at the edge of the compose VM.
+containers answer to its name. It ends at the edge of the Student VM.
 _Avoid_: network (ambiguous), cluster network
 
 **Cluster network**:
@@ -96,9 +96,9 @@ Kubernetes Service's name to it. Also the default type of Kubernetes Service.
 _Avoid_: pod IP, internal IP
 
 **Node**:
-A machine in the Kubernetes cluster. When the machine is the single VM running
-docker-compose, call it the **compose VM**, never a node.
-_Avoid_: using "node" for the compose VM, or for a server generally
+A machine in the Kubernetes cluster. The **Student VM**, where compose runs, is
+never a node.
+_Avoid_: using "node" for the Student VM, or for a server generally
 
 **Deployment**:
 The Kubernetes object that maintains a desired number of replicas of a pod. Distinct
@@ -226,8 +226,8 @@ _Avoid_: Ingress (the rules, not the router)
 
 **Cloud controller**:
 The part of a cluster that asks a cloud for infrastructure, such as a load balancer
-for a LoadBalancer Kubernetes Service. This cluster's has no cloud behind it, so
-`EXTERNAL-IP` stays `<pending>`.
+for a LoadBalancer Kubernetes Service. This cluster runs on AWS, but its cloud
+controller is not connected to AWS, so `EXTERNAL-IP` stays `<pending>`.
 _Avoid_: cloud provider, load balancer
 
 ## Platform
@@ -251,12 +251,39 @@ _Avoid_: CRI in prose (fine in commands), runtime shim
 **Namespace**:
 A scope within the cluster. In this workshop it is also the unit of per-student
 tenancy: one namespace per student, and the boundary their permissions stop at.
-_Avoid_: project, tenant, environment
+Each is named after its student's **Student Handle**, but it is a place, not an identity.
+_Avoid_: project, tenant, environment; "your handle" when your namespace is meant
 
 **Kubeconfig**:
 The credential and connection details a student uses to reach the cluster. Each one is
-scoped to a single namespace, and is the only access students are given.
+scoped to a single namespace, and is the only access to the cluster students are given.
 _Avoid_: config, cluster credentials, cert
+
+**Student VM**:
+The one virtual machine each student works from, provided by the instructor. It runs
+compose in Session 1 and `kubectl` throughout. It is not a node.
+_Avoid_: compose VM, node, your VM, workstation
+
+**Student Handle**:
+A student's short unique name, such as `s01-jdoe`: their username on their Student VM,
+and the name they give AWS commands. Who a student is, where a **namespace** is where
+their work lives.
+_Avoid_: username, student ID; "handle" in Kubernetes material, which says "your namespace"
+
+**Terminal**:
+A shell on a Student VM, opened through Session Manager. AWS calls it a session; here
+that word belongs to a **Session** of the workshop.
+_Avoid_: session, SSH, shell session
+
+**Forward**:
+A connection from a port on a student's laptop, through Session Manager, to a port on
+their Student VM or a node. The only way their browser reaches anything in the workshop.
+_Avoid_: tunnel, SSH tunnel; using it for `kubectl port-forward`, always written in full
+
+**Lab Hours**:
+The scheduled times the Student VMs and the cluster are running. Outside them, both are
+stopped.
+_Avoid_: uptime, schedule, session hours
 
 ## Workshop
 
@@ -267,7 +294,7 @@ _Avoid_: class, team, users
 **Session**:
 One three-hour block of instruction. There are four, described by goals rather than
 timings.
-_Avoid_: lesson, class, module, lecture
+_Avoid_: lesson, class, module, lecture; using it for a **terminal**
 
 **Homework**:
 Work assigned after a session, either hands-on reproduction or research, each tagged
@@ -275,7 +302,8 @@ with the interview questions it feeds.
 _Avoid_: assignment, exercise, lab
 
 **Lab**:
-Hands-on work done during a session, with the instructor present.
+Hands-on work done during a session, with the instructor present. Not **Lab Hours**,
+the times the machines are running.
 _Avoid_: exercise, activity, demo (a demo is watched, a lab is done)
 
 **Planted failure**:
