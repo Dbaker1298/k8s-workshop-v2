@@ -144,7 +144,7 @@ a new one, with a new name, on any node, even if the old node is gone.
 ### D6. How did your data survive a restart?
 
 **Model answer.** Under compose, Postgres writes to the named volume `db-data` on
-the compose VM, which outlives the container: `docker compose down` then `up`
+the Student VM, which outlives the container: `docker compose down` then `up`
 keeps the hit count, and only `down --volumes` loses it. On the cluster, Db mounts
 a PersistentVolumeClaim, which the local-path StorageClass satisfied with a
 directory on the node where Db first ran. A deleted Db pod comes back with the
@@ -165,8 +165,8 @@ On the cluster the Deployment fills them in from the Downward API: the pod's
 `metadata.name` and its `spec.nodeName`. The version is not configuration: it is
 stamped into the binary at build time, so one image always reports one version.
 Under compose the replica name falls back to the hostname, the container ID, and
-`NODE_NAME` is the compose VM's hostname from `app/.env`. Both places return the
-same three fields; only the values change, from one compose VM to three nodes.
+`NODE_NAME` is the Student VM's hostname from `app/.env`. Both places return the
+same three fields; only the values change, from one Student VM to three nodes.
 That change is the project's whole point.
 
 **A weak answer.** "It calls the Kubernetes API to look itself up."
@@ -299,7 +299,7 @@ standard format any compliant runtime can pull and run. On each node the kubelet
 has the runtime pull images and run containers through the container runtime
 interface, the contract Kubernetes defines for talking to whichever runtime a node
 has. On RKE2 that runtime is containerd. Docker Engine itself runs containers
-through containerd, so in a sense the same runtime ran Clusterboard on my compose
+through containerd, so in a sense the same runtime ran Clusterboard on my Student
 VM and on the cluster. Kubernetes once talked to Docker directly through
 dockershim, an adapter built into the kubelet, because Docker predated the
 container runtime interface and never implemented it. Kubernetes removed

@@ -4,7 +4,7 @@ Session 2 ran API alone, with no Db and no way in but a port-forward. This
 directory is all of Clusterboard, each component a Deployment, configured by a
 ConfigMap and a Secret, with Db's data on a PersistentVolumeClaim and
 Kubernetes Services joining them. Apply it at once and open the dashboard: the
-node column, your compose VM all through Session 1, now shows three nodes.
+node column, your Student VM all through Session 1, now shows three nodes.
 
 ## What this directory contains
 
@@ -56,7 +56,7 @@ reproduce this table from memory.
 | The named volume `db-data`                                       | The PersistentVolumeClaim `db-data`, on the local-path StorageClass               |
 | The compose service name `db` or `api`, answered by Docker's DNS | The ClusterIP Kubernetes Service `db` or `api`, answered by cluster DNS           |
 | The network `clusterboard`                                       | Your namespace: inside it, a bare name like `db` finds that Kubernetes Service    |
-| `ports: "8000:8080"` on `web`, one port on your compose VM       | The NodePort Kubernetes Service `web`, one port on every node                     |
+| `ports: "8000:8080"` on `web`, one port on your Student VM       | The NodePort Kubernetes Service `web`, one port on every node                     |
 | No `ports:` on `worker`                                          | No Kubernetes Service for Worker                                                  |
 | `healthcheck:` on `web`                                          | `readinessProbe` and `livenessProbe` on Web, and on API, which had no healthcheck |
 | `depends_on:`                                                    | Nothing. Each component retries or is restarted, and readiness holds traffic back |

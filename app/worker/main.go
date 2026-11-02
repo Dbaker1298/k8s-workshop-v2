@@ -8,7 +8,7 @@
 //
 //	REPLICA_NAME     the name its heartbeats carry; defaults to the hostname, which
 //	                 is the container ID under compose and the pod name under Kubernetes
-//	NODE_NAME        the machine Worker runs on: the compose VM, or a node
+//	NODE_NAME        the machine Worker runs on: the Student VM, or a node
 //	WORKER_INTERVAL  how long between ticks, e.g. 5s; defaults to 5s
 //	PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
 //	                 how to reach Db, read by the Postgres driver itself
@@ -122,7 +122,7 @@ func workerIdentity() (identity, error) {
 	}
 	node := os.Getenv("NODE_NAME")
 	if node == "" {
-		return identity{}, errors.New("NODE_NAME is not set: it must name the compose VM or the node")
+		return identity{}, errors.New("NODE_NAME is not set: it must name the Student VM or the node")
 	}
 	return identity{Replica: replica, Node: node, Version: version}, nil
 }

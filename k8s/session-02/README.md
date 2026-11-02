@@ -14,7 +14,7 @@ replaces the `api` compose service in `app/compose.yaml`:
 
 | Compose                                    | Here                                                       |
 | ------------------------------------------ | ---------------------------------------------------------- |
-| `image:`, built on your compose VM         | `image:`, pulled from Docker Hub by the node               |
+| `image:`, built on your Student VM         | `image:`, pulled from Docker Hub by the node               |
 | `docker compose up --scale api=3`          | `replicas:`, kept true by the Deployment                   |
 | `restart: unless-stopped`                  | The Deployment replacing a pod that is gone                |
 | `NODE_NAME` from `app/.env`, one value     | `NODE_NAME` from the Downward API, the pod's own node      |
@@ -47,7 +47,7 @@ over and over: `kubectl get pods` shows `Error` or `CrashLoopBackOff`, and the
 restart count climbing. `kubectl logs deployment/api` says why:
 
 ```
-NODE_NAME is not set: it must name the compose VM or the node
+NODE_NAME is not set: it must name the Student VM or the node
 ```
 
 With an image that does not exist, it is accepted, but the pod never starts.
@@ -145,7 +145,7 @@ to the Deployment: it picked one pod at start, and that pod is gone. Restart the
 port-forward and ask again. The replica name has changed, and maybe the node.
 
 Under compose, an exited container came back because its restart policy told
-Docker on your compose VM to restart it. This pod was not restarted. It was
+Docker on your Student VM to restart it. This pod was not restarted. It was
 replaced, by a controller watching the whole cluster, and the new one could
 have landed on any node.
 
