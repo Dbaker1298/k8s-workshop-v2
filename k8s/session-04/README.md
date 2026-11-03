@@ -228,8 +228,8 @@ kubectl rollout undo deployment/worker
 ## Scale API
 
 The dashboard asks API who is serving on each page load and each **Ask again**.
-Press it a few times: the replica name varies among three, on more than one
-node. Now ask for five replicas:
+Press it a few times: the replica name varies among three, each with its node.
+Now ask for five replicas:
 
 ```sh
 kubectl scale deployment api --replicas=5
@@ -246,8 +246,8 @@ api-847bbd47c9-j8tmp   1/1     Running   0          11s     10.42.1.11   k8s-wor
 api-847bbd47c9-z6cdv   1/1     Running   0          2m      10.42.0.13   k8s-workshop-control-plane   <none>           <none>
 ```
 
-Spread as the constraint prefers, with no number on each node promised. Ask
-again a dozen times, and five replica names come back. Now one:
+The spread constraint prefers different nodes, but promises no number on any.
+Ask again a dozen times, and five replica names come back. Now one:
 
 ```sh
 kubectl scale deployment api --replicas=1
