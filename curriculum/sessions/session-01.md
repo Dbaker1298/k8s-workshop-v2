@@ -105,8 +105,8 @@ one out: nobody ever sends it a request.
 - Bring Clusterboard up with `task up`. It writes `app/.env` (your Student VM's
   hostname and a random Db password, never committed), then runs
   `docker compose up -d --build`.
-- Open `http://<your-vm>:8000` and read the dashboard: served-by, the hit count,
-  and Worker's heartbeats.
+- [Forward](../../docs/browser-access.md) Clusterboard under compose, open
+  `http://localhost:18000`, and read served-by, the hit count, and Worker's heartbeats.
 - Read `app/compose.yaml` beside what is running, and account for every compose
   service: image, build, `environment:`, `restart:` policy, and network.
 - Explain why only Web publishes a port (`8000:8080`), and why API publishing
