@@ -20,7 +20,7 @@ These sit alongside the triage roles and don't replace them. An issue carries on
 
 | Label                | Use it for                                                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `aws-migration`      | Vultr-to-AWS work tracked by Dbaker1298/still-learning#70                                                  |
+| `aws-migration`      | AWS edition work tracked by Dbaker1298/still-learning#70                                                   |
 | `workshop-1-blocker` | Must be done before Workshop 1 on 2026-11-09                                                               |
 | `instructor-sync`    | Moves a line, heading, command or output the instructor repo cites: needs `task sync` and a citation check |
 | `area:curriculum`    | `curriculum/`: sessions, homework, question bank                                                           |
