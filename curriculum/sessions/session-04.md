@@ -29,6 +29,8 @@ true of you.
   will not say which, or how. An empty namespace got a broken Clusterboard.
 - Climb the [diagnostic ladder](../../docs/diagnostic-ladder.md) from the first
   rung, and log the symptom, diagnosis, and fix.
+- Open the dashboard through a fresh
+  [NodePort forward](../../docs/browser-access.md#nodeport), at `http://localhost:18082`.
 - The dashboard may look fine: old pods can keep serving while their
   replacements fail. Start from `kubectl get pods` anyway.
 - Fix it with `kubectl rollout undo` or `kubectl edit`, until
@@ -104,14 +106,14 @@ version: Docker has no scheduler to refuse a container.
 
 ### Scale API up and down
 
-- Press **Ask again** a few times: three replica names, three nodes.
-- Scale to six ("Scale API" in the README), and read
-  `kubectl get pods -l app=api -o wide`: two per node, from the spread
-  constraint. Ask again a dozen times; six names come back.
+- Press **Ask again** a few times: three replica names, each with its node.
+- Scale to five ("Scale API" in the README), and read
+  `kubectl get pods -l app=api -o wide`: spread, as the constraint prefers,
+  not a set number per node. Ask again a dozen times; five names come back.
 - Scale to one: every answer comes from one replica, on one node, as under
   compose. Put it back to three.
 - Compare `docker compose up -d --scale api=3`: the same idea, but here the
-  replicas can be on three machines.
+  replicas can be on different machines.
 - `kubectl scale` did not change `api.yaml`, which still says three. Say what
   the next `kubectl apply` would do, and why at work you change the file and
   apply it.
@@ -211,8 +213,9 @@ diagnostic log, and the round's time limit.
 
   That deletes Db's claim and data; the planted failure brings its own.
   Deleting events clears your oom-kill and pending-request from round one.
-- When your failure is in, find the dashboard's port with
-  `kubectl get service web`. Rounds have no Ingress: the NodePort is the way in.
+- When your failure is in, restart your NodePort forward
+  ([When the NodePort changes](../../docs/browser-access.md#when-the-nodeport-changes)),
+  and open `http://localhost:18082`. Rounds have no Ingress.
 - Climb the ladder from the first rung, every round, whatever you suspect:
   - Write the **symptom** first, exactly: what the dashboard did, and the line
     `kubectl get pods` gave you.
@@ -288,7 +291,7 @@ mostly on a different component than before, one at a time, and unnamed.
 
 ## End on what you would change
 
-- Clusterboard is on three nodes, sized, scaled, updated, rolled back, and
+- Clusterboard is on the cluster, sized, scaled, updated, rolled back, and
   routed by path. You have diagnosed failures nobody named for you.
 - It is still a dev environment. Say, a sentence each, the defects you would
   fix before anyone relied on it: homework 4's memo, and the second half of
