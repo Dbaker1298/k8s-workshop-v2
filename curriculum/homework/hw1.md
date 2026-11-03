@@ -34,8 +34,8 @@ rm app/compose.yaml
 Write `app/compose.yaml`. It is done when:
 
 - `task up` builds all three images from source and starts all four components,
-  and the dashboard at `http://<your-vm>:8000` shows served-by, a climbing hit
-  count, and Worker's heartbeats.
+  and the dashboard at `http://localhost:18000`, [through a forward](../../docs/browser-access.md),
+  shows served-by, a climbing hit count, and Worker's heartbeats.
 - Only Web publishes a port.
 - Db's data is on a named volume: `docker compose down` then `up -d` keeps the
   hit count, and `down --volumes` loses it.

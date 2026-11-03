@@ -116,8 +116,8 @@ task
 A push to this repo will be refused. The guide shows how to keep your work in a
 private repo of your own.
 
-`task up` then runs Clusterboard on your Student VM. Forward port 8000 to your
-laptop, as in the guide, and open `http://localhost:18000` in a browser: the
+`task up` then runs Clusterboard on your Student VM. Start its
+[forward](docs/browser-access.md) and open `http://localhost:18000` in a browser: the
 dashboard shows which container served the page, which Student VM it ran on, its
 version, and the hit count, which goes up as you refresh. On the cluster the same
 fields name a replica and its node. Web forwards `/api/` to API, so
