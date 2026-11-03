@@ -13,7 +13,7 @@ services:
   # kubectl inside. Keep its tag at the Kubernetes version of the workshop
   # cluster's RKE2, not the newest k3s: the manifests are validated against it.
   k3s:
-    image: rancher/k3s:v1.36.4-k3s1@sha256:edad48e12bf81c3a09ac1c05c0c0ffaaa22145980b989d6fae84543a76b83657
+    image: rancher/k3s:v1.37.1-k3s1@sha256:ca7f37d993d82ef0dcdcfecb2e0e2618ea541dbaffc620c8cedebe01a82acd0d
   hadolint:
     image: hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
   shellcheck:
