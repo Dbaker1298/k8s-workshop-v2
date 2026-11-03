@@ -81,7 +81,7 @@ package is one a scanner can flag and an attacker can use.
 ### D3. Why are there two Go components instead of one?
 
 **Model answer.** They have different jobs and scale differently. API answers
-requests: stateless, behind a Kubernetes Service, and scaled to three and six
+requests: stateless, behind a Kubernetes Service, and scaled to three and five
 replicas. Worker listens on nothing; on a timer, each tick counts the last
 minute's hits and writes a heartbeat to Db. Split, scaling API does not multiply
 Worker's work, a Worker crash does not take requests down, and each rolls out on
