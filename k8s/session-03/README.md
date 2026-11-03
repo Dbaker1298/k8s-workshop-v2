@@ -4,7 +4,7 @@ Session 2 ran API alone, with no Db and no way in but a port-forward. This
 directory is all of Clusterboard, each component a Deployment, configured by a
 ConfigMap and a Secret, with Db's data on a PersistentVolumeClaim and
 Kubernetes Services joining them. Apply it at once and open the dashboard: the
-node column, your Student VM all through Session 1, now shows three nodes.
+node column, your Student VM all through Session 1, now shows more than one.
 
 ## What this directory contains
 
@@ -21,15 +21,15 @@ node column, your Student VM all through Session 1, now shows three nodes.
 
 `api.yaml` is Session 2's, grown. Every change in the diff is one of these:
 
-- **replicas** is three, one per node.
+- **replicas** is three, spread across the nodes.
 - **Db's settings** arrive as environment variables, as under compose:
   `PGHOST`, `PGDATABASE`, and `PGUSER` from the ConfigMap, and `PGPASSWORD`
   from the Secret.
 - **Probes**: a readiness probe and a liveness probe, which you write.
 - **A Kubernetes Service**, `api`, so Web can reach API by name.
-- **A topology spread constraint**, asking the scheduler to put each replica on
-  its own node. Without it, two can share a node, and the node column shows two
-  values where it could show three.
+- **A topology spread constraint**, asking the scheduler to prefer a different
+  node for each replica. It is a preference, not a rule: on a busy cluster two
+  can still share a node, which is normal scheduling, not a fault.
 - **The selector is a gap.** Session 2 gave you `matchLabels`; here you write
   it, in every Deployment and Kubernetes Service.
 - The port and `NODE_NAME` are filled in: you wrote them in Session 2. The
@@ -83,7 +83,7 @@ Every file but `configmap.yaml` is a manifest skeleton. The gaps:
   traffic to. Its `selector` takes them directly, with no `matchLabels`.
 - **db.yaml, claimName**: which PersistentVolumeClaim is the `data` volume in
   Db's pod.
-- **api.yaml, replicas**: enough for the node column to show every node.
+- **api.yaml, replicas**: three, so the node column shows more than one node.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, as in Session 2.
   See [docs/images.md](../../docs/images.md).
 - **api.yaml, readinessProbe and livenessProbe**: "Readiness and liveness",
@@ -128,7 +128,7 @@ Db pulls Postgres and starts. API's three replicas start at once and show
 exits if Db is not answering when it starts, so it may restart once or twice.
 Nothing waits, as `depends_on:` made it under compose; each retries, or is
 restarted, until it works. `-o wide` shows each pod's node: API's three
-replicas should be on three different nodes.
+replicas usually land on different nodes. Two sharing one is not a fault.
 
 ## Open the dashboard
 
@@ -145,18 +145,17 @@ web    NodePort   10.43.154.117  <none>        8080:31711/TCP   1m
 ```
 
 `8080:31711` means port 31711 on every node leads to the Kubernetes Service's
-port 8080. `kubectl get nodes` is Forbidden to you, but your kubeconfig holds a
-node's address, the control plane node's:
+port 8080. Nothing outside the cluster's network reaches a node, so your
+laptop's browser arrives through a forward to that port:
 
-```sh
-kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'
-```
+- **Target**: a node's NodePort, the port above.
+- **URL**: <http://localhost:18082>.
 
-It prints `https://<address>:6443`, the Kubernetes API. Open
-`http://<address>:<the port>` in a browser and refresh a few times. The replica
-name and node change as API's Kubernetes Service picks a replica per request,
-and the hit count climbs: three nodes, where compose showed one. Web itself
-runs on only one; any node's port leads to it.
+[Browser access](../../docs/browser-access.md#nodeport) has the command. Open
+the URL and refresh a few times. The replica name and node change as API's
+Kubernetes Service picks a replica per request, and the hit count climbs: more
+than one node, where compose showed one. Web itself runs on only one; any
+node's port leads to it.
 
 ## Readiness and liveness
 
