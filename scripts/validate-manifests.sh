@@ -39,7 +39,7 @@ if [ ${#dirs[@]} -eq 0 ]; then
 fi
 
 image="$(scripts/tool-image.sh k3s)"
-# rancher/k3s:v1.36.4-k3s1@sha256:... is Kubernetes 1.36.4.
+# rancher/k3s:v1.37.1-k3s1@sha256:... is Kubernetes 1.37.1.
 version="${image#*:v}"
 version="${version%%-*}"
 
