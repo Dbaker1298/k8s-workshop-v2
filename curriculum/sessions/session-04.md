@@ -29,8 +29,8 @@ true of you.
   will not say which, or how. An empty namespace got a broken Clusterboard.
 - Climb the [diagnostic ladder](../../docs/diagnostic-ladder.md) from the first
   rung, and log the symptom, diagnosis, and fix.
-- Open the dashboard through a fresh [NodePort forward](../../docs/browser-access.md#nodeport),
-  at `http://localhost:18082`: check the port first, as `web` may be new.
+- Open the dashboard through a fresh
+  [NodePort forward](../../docs/browser-access.md#nodeport), at `http://localhost:18082`.
 - The dashboard may look fine: old pods can keep serving while their
   replacements fail. Start from `kubectl get pods` anyway.
 - Fix it with `kubectl rollout undo` or `kubectl edit`, until
@@ -106,7 +106,7 @@ version: Docker has no scheduler to refuse a container.
 
 ### Scale API up and down
 
-- Press **Ask again** a few times: three replica names, on more than one node.
+- Press **Ask again** a few times: three replica names, each with its node.
 - Scale to five ("Scale API" in the README), and read
   `kubectl get pods -l app=api -o wide`: spread, as the constraint prefers,
   not a set number per node. Ask again a dozen times; five names come back.
@@ -213,11 +213,9 @@ diagnostic log, and the round's time limit.
 
   That deletes Db's claim and data; the planted failure brings its own.
   Deleting events clears your oom-kill and pending-request from round one.
-- When your failure is in, restart your NodePort forward, as in
-  [When the NodePort changes](../../docs/browser-access.md#when-the-nodeport-changes):
-  `web` was recreated, so its port changed. Rounds have no Ingress: the
-  dashboard is at `http://localhost:18082`. Last round's forward may show
-  nothing, or another student's dashboard.
+- When your failure is in, restart your NodePort forward
+  ([When the NodePort changes](../../docs/browser-access.md#when-the-nodeport-changes)),
+  and open `http://localhost:18082`. Rounds have no Ingress.
 - Climb the ladder from the first rung, every round, whatever you suspect:
   - Write the **symptom** first, exactly: what the dashboard did, and the line
     `kubectl get pods` gave you.
