@@ -286,8 +286,9 @@ Kubernetes Service, which stayed `<pending>`: that is P8.
 
 **The follow-up.** "Why did everyone's Ingress need its own host name?" A good
 answer: one Traefik reads every Ingress in the cluster, so two rules for the same
-host and `/` collide. The host was the namespace under `sslip.io`, a public DNS
-name that resolves to the IP address written into it.
+host and `/` collide. The host was the namespace under `localhost`: the browser
+resolves that to the laptop, and the forward carries the name to Traefik, which
+only reads it.
 
 **Source:** `k8s/session-03/web.yaml`, `k8s/session-04/ingress.yaml`,
 `k8s/session-04/README.md`.
