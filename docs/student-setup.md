@@ -197,41 +197,11 @@ Git asks for a username and a password. The username is your GitHub name. The pa
 
 ## 7. Forward a port to your laptop
 
-Clusterboard under compose serves its dashboard on your Student VM, on port 8000. To open it in your laptop's browser, forward that port. Clusterboard runs **on the Student VM**, in your step 5 terminal, never on your laptop.
+Your laptop's browser reaches a page in the workshop through a **forward**. Each Session names the target and the URL, and [Browser access](browser-access.md) holds the command for every target, and what to do when a forward closes.
 
-First find your Student VM's instance ID. The command is the same in PowerShell and Bash:
+Clusterboard runs **on the Student VM** or on the cluster, never on your laptop. A forward runs in a **second** PowerShell or Bash window on your laptop, beside your step 5 terminal.
 
-```sh
-aws ec2 describe-instances --profile sl-lab-student --filters "Name=tag:sl:student,Values=YOUR-HANDLE" "Name=instance-state-name,Values=running" --query "Reservations[].Instances[].InstanceId" --output text
-```
-
-It prints one ID, such as `i-0abc123def4567890`. It changes if your Student VM is rebuilt, so look it up again rather than saving it.
-
-Then, in a **second** PowerShell or Bash window on your laptop, replacing `INSTANCE-ID` and keeping the quotes:
-
-```sh
-aws ssm start-session --profile sl-lab-student --target INSTANCE-ID --document-name AWS-StartPortForwardingSession --parameters "portNumber=8000,localPortNumber=18000"
-```
-
-`portNumber` is the port on the Student VM. `localPortNumber` is the one on your laptop: a different number avoids clashing with anything already running locally. Leave it running and open <http://localhost:18000>. Press Ctrl+C in that window to close the forward.
-
-## 8. Forward a port to the cluster
-
-In the Kubernetes labs Clusterboard runs on the cluster, not on your Student VM. To open it in your laptop's browser, forward a port to a node. The forward still goes through your own Student VM, so use the same `INSTANCE-ID` as in step 7.
-
-For Clusterboard behind an Ingress, whose host is `YOUR-NAMESPACE.localhost` (your namespace is named after your Student Handle), forward port 80, in a **second** PowerShell or Bash window:
-
-```sh
-aws ssm start-session --profile sl-lab-student --target INSTANCE-ID --document-name sl-workshop-port-forward --parameters "host=10.200.0.10,portNumber=80,localPortNumber=18081"
-```
-
-Leave it running and open `http://YOUR-NAMESPACE.localhost:18081` in Chrome, Edge or Firefox.
-
-For a NodePort Kubernetes Service, put its port (between 30000 and 32767) in `portNumber` and use `localPortNumber=18082`, then open <http://localhost:18082>.
-
-`host` can be any node, and `10.200.0.10` always is one. Any host that isn't a node, or any other port, is refused.
-
-## 9. Final check
+## 8. Final check
 
 Do this once, a few days before the workshop, so there's time to fix anything.
 
@@ -239,7 +209,7 @@ Do this once, a few days before the workshop, so there's time to fix anything.
 - [ ] In a terminal, `docker run --rm hello-world` prints `Hello from Docker!`
 - [ ] `go version`, `node --version`, `task --version` and `kubectl version --client` each print a version.
 - [ ] Ctrl+C stops `sleep 30` without closing the terminal.
-- [ ] With `docker run --rm -p 8000:80 nginx:alpine` running in a terminal, the step 7 forward shows **Welcome to nginx!** at <http://localhost:18000>. Press Ctrl+C in both afterwards.
+- [ ] With `docker run --rm -p 8000:80 nginx:alpine` running in a terminal, the [forward for Clusterboard under compose](browser-access.md#clusterboard-under-compose) shows **Welcome to nginx!** at <http://localhost:18000>. Press Ctrl+C in both afterwards.
 
 Stuck? Send the instructor the command you ran and everything it printed, with any secret left out.
 
