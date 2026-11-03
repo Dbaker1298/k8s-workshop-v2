@@ -35,9 +35,11 @@ running system tells you what is wrong: that is the point.
 It is done when:
 
 - `kubectl get pods -o wide` shows every pod `1/1 Running`, and API's three
-  replicas on three different nodes.
-- The dashboard, through the NodePort, shows three nodes in the node column, a
-  climbing hit count, and Worker's heartbeats.
+  replicas on more than one node.
+- The dashboard, through a forward to the NodePort at <http://localhost:18082>
+  ([Browser access](../../docs/browser-access.md#nodeport)), shows API's
+  replicas answering from more than one node, a climbing hit count, and Worker's
+  heartbeats.
 - `kubectl describe service api` lists three endpoints, and `kubectl describe
   service db` lists one.
 - `kubectl delete pod -l app=db` brings Db back with the hit count intact, on
