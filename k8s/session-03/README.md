@@ -128,7 +128,7 @@ Db pulls Postgres and starts. API's three replicas start at once and show
 exits if Db is not answering when it starts, so it may restart once or twice.
 Nothing waits, as `depends_on:` made it under compose; each retries, or is
 restarted, until it works. `-o wide` shows each pod's node: API's three
-replicas usually land on different nodes. Two sharing one is not a fault.
+replicas are spread across the nodes, as the constraint prefers.
 
 ## Open the dashboard
 

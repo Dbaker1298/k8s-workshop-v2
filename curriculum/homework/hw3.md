@@ -36,8 +36,9 @@ It is done when:
 
 - `kubectl get pods -o wide` shows every pod `1/1 Running`, and API's three
   replicas on more than one node.
-- The dashboard, at <http://localhost:18082> through the NodePort, shows more
-  than one node in the node column, a climbing hit count, and Worker's
+- The dashboard, through a forward to the NodePort at <http://localhost:18082>
+  ([Browser access](../../docs/browser-access.md#nodeport)), shows API's
+  replicas answering from more than one node, a climbing hit count, and Worker's
   heartbeats.
 - `kubectl describe service api` lists three endpoints, and `kubectl describe
   service db` lists one.
