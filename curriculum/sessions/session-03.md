@@ -132,8 +132,8 @@ This is the moment the whole workshop has been building towards. Stop and look.
   than one.
 - Match each replica name and node on the dashboard to a row of
   `kubectl get pods -l app=api -o wide`.
-- Say why they differ: the spread constraint in `api.yaml` prefers a different
-  node per replica, by `kubernetes.io/hostname`; two sharing one is not a fault.
+- Say why the nodes differ: the spread constraint in `api.yaml` prefers a
+  different node for each replica, by `kubernetes.io/hostname`.
 - Say what this proves that Session 1's three containers could not: losing one
   machine leaves the others answering. Under compose, all three died with the
   Student VM.
