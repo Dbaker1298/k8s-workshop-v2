@@ -48,10 +48,10 @@ them in place: Db keeps its claim, and the hit count carries on.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, at v1.0.0.
 - **api.yaml and web.yaml, limits**: each pod Burstable, and Web's memory at 64Mi.
   Db's and Worker's `resources:` show how they are written.
-- **ingress.yaml, host**: a name yours alone, in the form
-  `<your namespace>.<node address>.sslip.io`. Your namespace is
-  `kubectl config view --minify -o jsonpath='{..namespace}'`; the node address is
-  the one Session 3 used for the NodePort. See below for why.
+- **ingress.yaml, host**: a name yours alone, `<your namespace>.localhost`. Your
+  namespace is `kubectl config view --minify -o jsonpath='{..namespace}'`. A host
+  under `localhost` looks like a mistake in a manifest; it is not. See below for
+  why.
 - **ingress.yaml, paths**: requests for `/api` to API, everything else to Web. Run
   `kubectl explain ingress.spec.rules.http.paths` for the fields.
 
@@ -268,22 +268,26 @@ every node, reads every Ingress in the cluster and sends each request to the
 Kubernetes Service whose rule matches its host and path.
 
 Everyone's rules share Traefik, so each needs a host its owner's alone, or two
-students' `/` would collide. The host in `ingress.yaml` is your namespace before
-a node address, under `sslip.io`, a public DNS server that resolves a name ending
-in an address to that address. Nothing needs setting up: any node's address
-works, since Traefik is on all three.
+students' `/` would collide. The host in `ingress.yaml`,
+`<your namespace>.localhost`, looks wrong for a cluster, and is deliberate. Your
+browser resolves any name under `localhost` to your laptop, where the forward
+takes the request, host name and all, to port 80 on a node. Traefik never looks
+the name up: it only reads it.
 
 ```sh
 kubectl get ingress
 ```
 
 ```
-NAME           CLASS     HOSTS                              ADDRESS   PORTS   AGE
-clusterboard   traefik   <namespace>.<address>.sslip.io               80      3m43s
+NAME           CLASS     HOSTS                     ADDRESS   PORTS   AGE
+clusterboard   traefik   <namespace>.localhost               80      3m43s
 ```
 
-Open `http://<namespace>.<address>.sslip.io/`: the dashboard, with no port
-number. The two paths go to different places:
+Start the [Ingress forward](../../docs/browser-access.md#ingress), and open
+`http://<your namespace>.localhost:18081` in Chrome, Edge, or Firefox: the
+dashboard. `18081` is your laptop's end of the forward, which the cluster never
+sees; on the cluster, the whole cohort shares port 80. The two paths go to
+different places:
 
 ```sh
 kubectl describe ingress clusterboard
@@ -291,11 +295,11 @@ kubectl describe ingress clusterboard
 
 ```
 Rules:
-  Host                            Path  Backends
-  ----                            ----  --------
-  <namespace>.<address>.sslip.io
-                                  /api   api:http (10.42.0.13:8080,10.42.1.12:8080,10.42.2.18:8080)
-                                  /      web:http (10.42.2.14:8080)
+  Host                   Path  Backends
+  ----                   ----  --------
+  <namespace>.localhost
+                         /api   api:http (10.42.0.13:8080,10.42.1.12:8080,10.42.2.18:8080)
+                         /      web:http (10.42.2.14:8080)
 ```
 
 Web serves the page, but its calls to `/api/served-by` now go from Traefik
@@ -303,8 +307,16 @@ straight to API, not through Web's nginx as on the NodePort. The longest matchin
 path wins, so `/api` is not swallowed by `/`. Both ways in work, with one hit
 count.
 
-A request matching no rule, such as a mistyped host or the bare address, gets
-Traefik's `404 page not found`.
+On your Student VM, `<your namespace>.localhost` means the VM itself, so `curl`
+there names a node and sets the host instead:
+
+```sh
+curl -H "Host: <your namespace>.localhost" http://10.200.0.10/
+```
+
+It prints Web's page, the HTML your browser starts from. A request matching no
+rule, such as a mistyped host or none at all, gets Traefik's
+`404 page not found`: try `curl http://10.200.0.10/`.
 
 `ingressClassName: traefik` says which ingress controller the rules are for.
 Traefik is this cluster's only one, and its class is the default, so an Ingress
@@ -312,7 +324,16 @@ naming no class is given `traefik` and works anyway. Write it out regardless: on
 a cluster with two ingress controllers, an Ingress that names neither is a guess.
 
 There is no TLS in this workshop: the dashboard is plain `http://`. Traefik also
-answers on port 443, with a certificate your browser will not trust. You will be
+answers on port 443, which no forward reaches. See it once, from your Student VM:
+
+```sh
+curl -vk https://10.200.0.10/
+```
+
+`-v` prints the TLS handshake, in lines starting `*`; `-k` lets curl carry on
+past a certificate it cannot verify. Look for the server certificate's subject
+and issuer: Traefik's own default certificate, issued for no name of yours and by
+no authority your Student VM trusts. Without `-k`, curl stops there. You will be
 asked how you would issue real certificates.
 
 ## Roll out v2.0.0
@@ -437,16 +458,23 @@ web-lb   LoadBalancer   10.43.87.22    <pending>     8080:31176/TCP   7m33s
 
 `web-lb` asks for a load balancer. On a cloud, the cloud controller sees the
 request, has the cloud build one, and writes its address into `EXTERNAL-IP`.
-Here the nodes are plain virtual machines and nothing builds load balancers:
-RKE2's cloud controller has no cloud behind it, and ServiceLB, RKE2's stand-in
-for one, is switched off. So `EXTERNAL-IP` stays `<pending>` for as long as the
-Kubernetes Service exists. `kubectl describe service web-lb` shows no events:
-nothing failed, because nothing tried.
+This cluster runs on AWS, but nothing connects it to AWS: its cloud controller is
+not AWS's, and ServiceLB, RKE2's stand-in for one, is switched off. So
+`EXTERNAL-IP` stays `<pending>` for as long as the Kubernetes Service exists.
+`kubectl describe service web-lb` shows no events: nothing failed, because
+nothing tried.
+
+For a real one, the cluster would need AWS's cloud controller running, the nodes
+started knowing a cloud controller will set them up, permission in AWS to build
+load balancers, and its subnets tagged so the controller knows which to use. And
+a load balancer the internet can reach would expose a cluster full of
+deliberately broken workloads, which is why this one has none.
 
 It still works. `8080:31176` shows a LoadBalancer Kubernetes Service is also a
-NodePort one: `http://<address>:31176/` opens the dashboard like `web`'s port. A
-load balancer is built on top of the node ports. Leave `web-lb` applied, and look
-again before you clean up: still pending.
+NodePort one. From your Student VM, `curl http://10.200.0.10:31176/`, with your
+own port, prints Web's page, as `web`'s port does. A load balancer is built on
+top of the node ports. Leave `web-lb` applied, and look again before you clean
+up: still pending.
 
 ## Clean up
 
