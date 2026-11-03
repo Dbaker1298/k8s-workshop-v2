@@ -123,20 +123,20 @@ hand you.
   retries or is restarted until it works, and readiness holds traffic back
   until then.
 
-### Watch the node column go from one to three
+### Watch the node column go from one node to several
 
 This is the moment the whole workshop has been building towards. Stop and look.
 
 - Open the dashboard ("Open the dashboard" in the README) and refresh. Under
-  compose the node field named your Student VM every time; now it names three
-  nodes.
+  compose the node field named your Student VM every time; now it names more
+  than one.
 - Match each replica name and node on the dashboard to a row of
   `kubectl get pods -l app=api -o wide`.
-- Say why three: the topology spread constraint in `api.yaml` spreads API's
-  replicas by `kubernetes.io/hostname`.
+- Say why the nodes differ: the spread constraint in `api.yaml` prefers a
+  different node for each replica, by `kubernetes.io/hostname`.
 - Say what this proves that Session 1's three containers could not: losing one
-  machine leaves two answering. Under compose, all three died with the Student
-  VM.
+  machine leaves the others answering. Under compose, all three died with the
+  Student VM.
 - Say where each node name comes from: `NODE_NAME`, filled in by the Downward
   API from `spec.nodeName`. One image, told a different node by each pod.
 
@@ -168,6 +168,8 @@ This is the moment the whole workshop has been building towards. Stop and look.
   Kubernetes picked from a range, open on every node, forwarded to wherever Web
   runs. Compare `ports: "8000:8080"` under compose: one port you chose, on one
   Student VM.
+- Open it through a forward: target the NodePort, URL <http://localhost:18082>.
+  [Browser access](../../docs/browser-access.md#nodeport) has the command.
 - Say why the NodePort comes before an Ingress here: it shows exactly how
   traffic reaches a pod, with nothing in between. Session 4 adds the Ingress.
 
@@ -334,8 +336,8 @@ the right path on the wrong port. The plant's name is still `readiness-path`.
 
 ## End on the problem Session 4 starts from
 
-- Clusterboard runs on three nodes, and survives losing a pod. Say what nobody
-  has decided yet:
+- Clusterboard runs across several nodes, and survives losing a pod. Say what
+  nobody has decided yet:
   - how much of a node each component may use: every pod is `BestEffort`;
   - how to change the number of API replicas, and what happens to the file;
   - how to ship v2.0.0 while it serves, and how to take it back;
