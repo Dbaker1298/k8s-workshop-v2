@@ -20,9 +20,9 @@ true of you.
 - A Docker Hub account, made before the session if you can: sign-up checks can
   be slow. If yours fails, use the workshop's fallback repository and lose
   nothing.
-- `kubectl`, within one minor version of the cluster's, and the kubeconfig your
-  instructor sends. `export KUBECONFIG=<path to it>`, and keep it private: it is
-  your credential.
+- `kubectl` and your kubeconfig, both already on your Student VM, with nothing
+  to install or export. The kubeconfig is at `~/.kube/config`. Keep it private:
+  it is your credential.
 - Commands run from the repo root.
 
 ## Goals: images
@@ -111,14 +111,14 @@ true of you.
 - Connect: `kubectl version` shows your kubectl's version and the cluster's;
   `kubectl config view --minify` shows the cluster's address and the namespace
   your kubeconfig names.
-- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): three
-  nodes, one control plane node and two worker nodes, running RKE2. (A worker
+- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): one
+  control plane node and the worker nodes, all running RKE2. (A worker
   node is a machine; Worker is a Clusterboard component. They are unrelated.)
 - Say what the control plane does and where it runs: the API server every
   `kubectl` command talks to, etcd holding the cluster's state, the scheduler
   picking a node for each pod, and the controllers making what runs match what
   you asked for. Here the control plane node also runs pods, so yours can land
-  on any of the three.
+  on any node.
 - Say what every node runs: the kubelet, which starts and watches the
   containers of pods scheduled there, and **containerd**, which runs them.
 - Explain why no node has Docker, yet your Docker-built images run: an image is
@@ -160,7 +160,7 @@ true of you.
 - Explain why this is not a mistake to fix: on a shared cluster, the boundary
   stops one student deleting another's work. The error names the exact missing
   verb, resource, and scope: what you would need to write a Role allowing it.
-  See [ADR 0002](../../docs/adr/0002-shared-cluster-namespace-tenancy.md).
+  See [ADR 0003](../../docs/adr/0003-shared-private-cluster-through-a-student-vm.md).
 
 ### Deploy API alone, then delete its pod
 

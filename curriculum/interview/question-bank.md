@@ -166,7 +166,7 @@ On the cluster the Deployment fills them in from the Downward API: the pod's
 stamped into the binary at build time, so one image always reports one version.
 Under compose the replica name falls back to the hostname, the container ID, and
 `NODE_NAME` is the Student VM's hostname from `app/.env`. Both places return the
-same three fields; only the values change, from one Student VM to three nodes.
+same three fields; only the values change, from one Student VM to many nodes.
 That change is the project's whole point.
 
 **A weak answer.** "It calls the Kubernetes API to look itself up."
@@ -316,8 +316,8 @@ converted."
 runtime interface to whatever runtime the node has: `crictl ps`, `crictl logs`,
 `crictl images`. Or containerd's own `ctr`, knowing that Kubernetes' containers
 are in the containerd namespace `k8s.io`, containerd's own grouping, not a
-Kubernetes namespace. In this workshop only the instructor has SSH to a node, so
-kubectl is the only way in, as it should be.
+Kubernetes namespace. In this workshop only the instructor can open a shell on a
+node, so kubectl is the only way in, as it should be.
 
 **Source:** `docs/cluster.md`, "Cluster anatomy" in
 `curriculum/sessions/session-02.md`, homework 2.
@@ -493,7 +493,7 @@ Why?" A good answer: an egress default deny also blocks DNS. Allow egress to the
 cluster DNS pods on port 53, UDP and TCP.
 
 **Source:** the shared cluster in
-`docs/adr/0002-shared-cluster-namespace-tenancy.md`, and the manifests under
+`docs/adr/0003-shared-private-cluster-through-a-student-vm.md`, and the manifests under
 `k8s/`, none of which is a NetworkPolicy.
 
 ### P12. How would you know something was wrong before users told you?
