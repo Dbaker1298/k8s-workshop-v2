@@ -1,7 +1,7 @@
 # Docker + Kubernetes Workshop
 
 Four sessions that take one application from docker-compose on a single VM to a
-three-node Kubernetes cluster. By the end you should be able to say, and defend
+shared Kubernetes cluster. By the end you should be able to say, and defend
 in an interview:
 
 > I can containerize Clusterboard, run it under compose, and deploy it to
@@ -83,7 +83,7 @@ Both are deliberate. Please don't "fix" them.
   Ingress, through Traefik, comes later, in Session 4.
 
 The cluster is shared: you get one namespace, a kubeconfig scoped to it, and no
-SSH to any node. See [ADR 0002](docs/adr/0002-shared-cluster-namespace-tenancy.md).
+SSH to any node. See [ADR 0003](docs/adr/0003-shared-private-cluster-through-a-student-vm.md).
 [docs/cluster.md](docs/cluster.md) describes the cluster and how it is built.
 
 When something on the cluster breaks, as it will, sometimes on purpose, climb
