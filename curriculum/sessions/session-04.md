@@ -18,7 +18,7 @@ true of you.
   workshop's fallback repository, `platform1298/k8s-workshop`.
 - Your homework 3 diagnostic log, and your Session 3 list of what you would not
   run in production.
-- Your kubeconfig, and a kubectl within one minor version of the cluster's.
+- Your kubeconfig and kubectl, both already on your Student VM.
 - Commands below run from the root of this repo.
 
 ## Goals

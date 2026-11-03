@@ -84,7 +84,7 @@ on.
 ## What approval would need beyond time
 
 Both sessions need the cluster prepared in advance. Each student is bound to the
-`edit` role in their own namespace and nothing more, and ADR 0002 explains why
+`edit` role in their own namespace and nothing more, and ADR 0003 explains why
 that should stay so. The instructor would install cert-manager and its issuers,
 a metrics stack, and a GitOps controller before the session, as the course does
 now with local-path storage. The `edit` role already lets students create

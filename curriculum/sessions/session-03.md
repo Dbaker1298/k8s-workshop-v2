@@ -13,7 +13,7 @@ true of you.
 
 ## Before you start
 
-- Your kubeconfig, as in Session 2: `export KUBECONFIG=<path to it>`, and
+- Your kubeconfig, as in Session 2, already on your Student VM, and
   `kubectl version` answers.
 - `task hooks`, so the gitleaks hook is installed. This session writes Db's
   password into `k8s/session-03/secret.yaml`. The hook refuses a commit that
