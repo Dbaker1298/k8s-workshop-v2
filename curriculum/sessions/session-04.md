@@ -124,10 +124,16 @@ version: Docker has no scheduler to refuse a container.
   README): one shared port, 80, for the cohort, routed by host and path.
 - **Traefik**, the ingress controller RKE2 runs on every node, reads your
   Ingress. The Ingress is only the rules.
-- Your host, `<your namespace>.<node address>.sslip.io`, is yours alone:
-  everyone's rules share one Traefik, and two students' `/` would collide.
-- Open `http://<your host>/`, with no port, and read
+- Your host, `<your namespace>.localhost`, is yours alone: everyone's rules
+  share one Traefik, and two students' `/` would collide. Say why it looks
+  wrong in a manifest, and why it works: your browser sends it through the
+  forward, and Traefik only reads it.
+- Open `http://<your namespace>.localhost:18081` through the
+  [Ingress forward](../../docs/browser-access.md#ingress). `18081` is your
+  laptop's end; on the cluster, the cohort shares port 80. Read
   `kubectl describe ingress clusterboard`: `/api` to API's pods, `/` to Web's.
+- From your Student VM, where that name means the VM itself, name a node and
+  set the host: `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/`.
 - `/api` is not swallowed by `/`: the longest matching path wins. The
   dashboard's calls to API now go from Traefik straight to API, bypassing
   Web's nginx.
@@ -135,6 +141,9 @@ version: Docker has no scheduler to refuse a container.
 - `ingressClassName: traefik` is written out though this cluster would guess
   it: on a cluster with two ingress controllers, an Ingress naming neither is a
   guess.
+- See Traefik's certificate on 443 once, from your Student VM, with
+  `curl -vk https://10.200.0.10/`: its own default one, trusted by nothing.
+  TLS stays a question here; this workshop does not set it up.
 
 ### Roll out v2.0.0 while it serves
 
@@ -189,10 +198,11 @@ version: Docker has no scheduler to refuse a container.
   nothing tried.
 - On a cloud, the **cloud controller** sees a LoadBalancer Kubernetes Service,
   has the cloud build a load balancer, and writes its address into
-  `EXTERNAL-IP`. Here the nodes are plain virtual machines, RKE2's cloud
-  controller has no cloud behind it, and ServiceLB, RKE2's stand-in, is off.
-- `web-lb` works anyway through its node port: a LoadBalancer Kubernetes
-  Service is also a NodePort one, and a load balancer is built on node ports.
+  `EXTERNAL-IP`. This cluster is on AWS, but its cloud controller is not
+  connected to AWS, and ServiceLB, RKE2's stand-in, is off.
+- `web-lb` works anyway through its node port: check it with `curl` from your
+  Student VM. A LoadBalancer Kubernetes Service is also a NodePort one, and a
+  load balancer is built on node ports.
 - Say what this cluster would need for `EXTERNAL-IP` to fill in, and check
   `web-lb` before you clear your namespace: still `<pending>`.
 

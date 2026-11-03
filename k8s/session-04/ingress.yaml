@@ -17,9 +17,9 @@ spec:
   # more than one ingress controller, and naming it says which.
   ingressClassName: traefik
   rules:
-    # TODO: host. A name that is yours alone, as
-    # <your namespace>.<node address>.sslip.io. Your kubeconfig names both:
-    # its namespace, and its server's address.
+    # TODO: host. A name that is yours alone: <your namespace>.localhost. It
+    # looks wrong in a manifest, and is deliberate: your browser sends it through
+    # your forward. Your kubeconfig names your namespace.
     - http:
         # TODO: paths. Every request whose path starts with /api (all of API's
         # routes do) to API, and everything else to Web.
