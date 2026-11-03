@@ -99,7 +99,7 @@ when its node goes away (D6, P1).
 
 ```mermaid
 flowchart LR
-  B(["Browser"]) -- "port 80, your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
+  B(["Browser"]) -- "a forward to port 80,<br/>your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
   T -- "/" --> W["web Kubernetes Service"]
   T -- "/api" --> A["api Kubernetes Service"]
 ```
