@@ -81,8 +81,9 @@ Every file but `configmap.yaml` is a manifest skeleton. The gaps:
   Deployment's own pod template.
 - **Every Kubernetes Service, selector**: the labels of the pods it sends
   traffic to. Its `selector` takes them directly, with no `matchLabels`.
-- **db.yaml, claimName**: which PersistentVolumeClaim is the `data` volume in
-  Db's pod.
+- **db.yaml, the claim**: the `data` volume in Db's pod is a
+  `persistentVolumeClaim`, whose `claimName` is the PersistentVolumeClaim at the
+  top of the file.
 - **api.yaml, replicas**: three, so the node column shows more than one node.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, as in Session 2.
   See [docs/images.md](../../docs/images.md).
@@ -112,23 +113,41 @@ Error: couldn't find key password in Secret <your namespace>/db
 Add the password and apply again. The pods start without being deleted: the
 kubelet keeps retrying.
 
-With a Kubernetes Service's selector left out, nothing is behind it:
-`kubectl describe service api` shows `Endpoints: <none>`, and the dashboard's
-calls to API get `502 Bad Gateway` from Web.
+With a Kubernetes Service's selector left out, nothing is behind it, and
+`kubectl describe service <name>` shows an empty `Endpoints` line. What you see
+depends on which one:
+
+- **web**: every pod can be `1/1 Running`, and the dashboard does not load at
+  all. The NodePort has no pod to send to.
+- **db**: Db's pod is `1/1 Running`, but API's replicas stay `0/1`, because
+  their readiness probe asks Db, and Worker may restart. The dashboard loads, and
+  its calls to API get `502 Bad Gateway` from Web.
+- **api**: every pod `1/1 Running`, and the dashboard's calls to API get
+  `502 Bad Gateway` from Web.
 
 ## Apply it
 
+In the session, apply `api.yaml` alone, after your instructor's load:
+
 ```sh
-kubectl apply -f k8s/session-03/
+kubectl apply -f k8s/session-03/api.yaml
 kubectl get pods -o wide --watch     # Ctrl-C once every pod is 1/1 Running
 ```
+
+Do not apply the whole directory in the session. Your `db.yaml`, `web.yaml`, and
+`worker.yaml` are still skeletons, and applying them over the objects your
+instructor loaded strips those objects back toward the skeletons: Web's
+Kubernetes Service, for one, loses its NodePort. Set the db and web Kubernetes
+Service selectors in the cluster instead, with `kubectl edit service db` and
+`kubectl edit service web`. In homework 3, where you fill every file,
+`kubectl apply -f k8s/session-03/` applies them all.
 
 Db pulls Postgres and starts. API's three replicas start at once and show
 `0/1` until each reaches Db: the readiness probe holding traffic back. Worker
 exits if Db is not answering when it starts, so it may restart once or twice.
 Nothing waits, as `depends_on:` made it under compose; each retries, or is
 restarted, until it works. `-o wide` shows each pod's node: API's three
-replicas are spread across the nodes, as the constraint prefers.
+replicas usually land on different nodes, as the constraint prefers.
 
 ## Open the dashboard
 

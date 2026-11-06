@@ -19,7 +19,8 @@ spec:
   rules:
     # TODO: host. A name that is yours alone: <your namespace>.localhost. It
     # looks wrong in a manifest, and is deliberate: your browser sends it through
-    # your forward. Your kubeconfig names your namespace.
+    # your forward. Your kubeconfig names your namespace. Fill it before the
+    # paths: a rule with no host matches every host, other students' too.
     - http:
         # TODO: paths. Every request whose path starts with /api (all of API's
         # routes do) to API, and everything else to Web.
