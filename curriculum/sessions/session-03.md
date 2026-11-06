@@ -75,18 +75,33 @@ hand you.
   The ConfigMap, the Secret, the claim, and the three Kubernetes Services are
   accepted. Explain why: a Kubernetes Service whose selector misses is created,
   and quietly sends its traffic nowhere.
-- Once `k8s/session-03/secret.yaml` holds a password, keep it out of git.
-  `git status` shows it modified; leave it that way. `task hooks` refuses the
-  commit if you forget.
+- Put a password in `k8s/session-03/secret.yaml`, and apply that file alone:
+
+  ```sh
+  kubectl apply -f k8s/session-03/secret.yaml
+  ```
+
+  Keep it out of git: `git status` shows it modified; leave it that way. The
+  hook `task hooks` installed refuses the commit if you forget.
 - Fill `api.yaml`: replicas, image, the Deployment selector, both probes, and
   the api Kubernetes Service selector. Say why those selectors are yours to
-  write: nothing checks that they agree.
+  write: nothing checks that a Kubernetes Service's selector matches any pod.
 - The instructor then loads Db, Web, Worker, the ConfigMap, the claim, and
   the db and web Kubernetes Services, already filled, including their
   Deployment selectors. The db and web Kubernetes Service selectors are left
   empty until you set them. Apply your `api.yaml` after that load. Setting a
   Kubernetes Service selector that was empty is the selector-mismatch lesson,
   on an object you did not have to build from nothing.
+- Read what each empty selector does before you fix it. With web's, the
+  dashboard does not load at all. With db's, API's replicas stay `0/1`, because
+  their readiness asks Db, and the dashboard's calls to API get `502`. Either
+  way, `kubectl describe service <name>` shows an empty `Endpoints` line. Set
+  them in the cluster, `app: db` and `app: web`:
+
+  ```sh
+  kubectl edit service db
+  kubectl edit service web
+  ```
 
 ### Replace compose's configuration with a ConfigMap and a Secret
 
@@ -109,34 +124,40 @@ hand you.
 
 ### Apply it, and watch it come up without `depends_on`
 
-- Apply the directory and watch ("Apply it" in the README):
+- Watch the pods you applied `api.yaml` to, after the load ("Apply it" in
+  the README):
 
   ```sh
-  kubectl apply -f k8s/session-03/
   kubectl get pods -o wide --watch
   ```
 
-- Read the order things become ready in: Db pulls Postgres and starts; API's
-  three replicas show `0/1` until each reaches Db; Worker may restart once or
-  twice first.
+  Do not apply the whole directory here. Your other files are still
+  skeletons, and applying them over the instructor's load strips those objects
+  back toward the skeletons: Web's Kubernetes Service, for one, loses its
+  NodePort. Homework 3, with every file filled, applies the directory.
+
+- Read the order things became ready in: Db pulled Postgres and started
+  when the instructor loaded it, and Worker may have restarted while Db was
+  starting. API's three replicas show `0/1` until each reaches Db, which they
+  cannot until db's Kubernetes Service selects Db's pod.
 - Explain why nothing waited: Kubernetes has no `depends_on`. Each component
   retries or is restarted until it works, and readiness holds traffic back
   until then.
 
-### Watch the node column go from one to three
+### Watch the node column go from one node to several
 
 This is the moment the whole workshop has been building towards. Stop and look.
 
 - Open the dashboard ("Open the dashboard" in the README) and refresh. Under
-  compose the node field named your Student VM every time; now it names three
-  nodes.
+  compose the node field named your Student VM every time; now it names more
+  than one.
 - Match each replica name and node on the dashboard to a row of
   `kubectl get pods -l app=api -o wide`.
-- Say why three: the topology spread constraint in `api.yaml` spreads API's
-  replicas by `kubernetes.io/hostname`.
+- Say why the nodes differ: the spread constraint in `api.yaml` prefers a
+  different node for each replica, by `kubernetes.io/hostname`.
 - Say what this proves that Session 1's three containers could not: losing one
-  machine leaves two answering. Under compose, all three died with the Student
-  VM.
+  machine leaves the others answering. Under compose, all three died with the
+  Student VM.
 - Say where each node name comes from: `NODE_NAME`, filled in by the Downward
   API from `spec.nodeName`. One image, told a different node by each pod.
 
@@ -164,10 +185,12 @@ This is the moment the whole workshop has been building towards. Stop and look.
 
 ### Reach the dashboard through a NodePort
 
-- Read `8080:31711/TCP`, or yours, in `kubectl get service web`: a port
+- Read `8080:32063/TCP`, or yours, in `kubectl get service web`: a port
   Kubernetes picked from a range, open on every node, forwarded to wherever Web
   runs. Compare `ports: "8000:8080"` under compose: one port you chose, on one
   Student VM.
+- Open it through a forward: target the NodePort, URL <http://localhost:18082>.
+  [Browser access](../../docs/browser-access.md#nodeport) has the command.
 - Say why the NodePort comes before an Ingress here: it shows exactly how
   traffic reaches a pod, with nothing in between. Session 4 adds the Ingress.
 
@@ -259,11 +282,11 @@ every production question about storage starts here.
     Read its Events from the bottom:
 
     ```
-    0/3 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 2 node(s) didn't match Pod's node affinity/selector.
+    0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
     ```
 
     The PersistentVolume rules out one node: the data is not there. The pod
-    rules out the other two: you told it not to go there. No node satisfies
+    rules out the other four: you told it not to go there. No node satisfies
     both.
   - **get**, again, on the claim: `kubectl get pvc db-data` is still `Bound`,
     naming the old node. The claim is not broken.
@@ -282,7 +305,7 @@ every production question about storage starts here.
   use, your Db pod deleted, and its replacement with nowhere to go:
 
   ```
-  0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) didn't match PersistentVolume's node affinity.
+  0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
   ```
 
 - Say what this means in production: with local-path storage, losing one node
@@ -319,7 +342,7 @@ Each comes from a step above; the README shows each exact output.
 | Planted failure   | How you meet it                            | Symptom                                                            | Rung that resolves it             |
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------------ | --------------------------------- |
 | config-key        | `secret.yaml` applied without its password | Every pod but Web's `CreateContainerConfigError`                   | describe                          |
-| selector-mismatch | A Kubernetes Service's selector left out   | Every pod `Running`; `Endpoints: <none>`; the dashboard gets `502` | describe (the Kubernetes Service) |
+| selector-mismatch | A Kubernetes Service's selector left out   | Empty `Endpoints`. web's: no dashboard. db's: API `0/1`, `502`     | describe (the Kubernetes Service) |
 | not-ready         | Db scaled to zero                          | API `Running` but `0/1`, no restarts; the dashboard gets `502`     | describe (its Events)             |
 | bad-probe         | API's readiness probe on `/health`         | One new API replica `0/1`, no restarts; the rollout stalls         | describe (its Events)             |
 | stranded-pvc      | Db patched onto a node its data is not on  | Db `Pending`; API `0/1`; the dashboard's calls to API fail         | describe (its Events)             |
@@ -327,15 +350,17 @@ Each comes from a step above; the README shows each exact output.
 For each, log three lines: symptom, diagnosis, fix. **not-ready** means the
 probe is right and the dependency is down: API's readiness asks Db, and Db is
 gone. **bad-probe** means the probe itself is wrong. selector-mismatch and
-both of those look the same from the browser. One question tells the first
-apart from the other two: are the pods ready? The Events line tells not-ready
-(`503`) from bad-probe (`404`). Session 4's rounds plant a bad probe that asks
+both of those look the same from the browser. Follow the chain to the first
+Kubernetes Service with an empty `Endpoints` line, and ask whether the pods it
+should select are ready. Ready pods behind it is selector-mismatch; pods at
+`0/1` is one of the other two, and the Events line tells not-ready (`503`) from
+bad-probe (`404`). Session 4's rounds plant a bad probe that asks
 the right path on the wrong port. The plant's name is still `readiness-path`.
 
 ## End on the problem Session 4 starts from
 
-- Clusterboard runs on three nodes, and survives losing a pod. Say what nobody
-  has decided yet:
+- Clusterboard runs across several nodes, and survives losing a pod. Say what
+  nobody has decided yet:
   - how much of a node each component may use: every pod is `BestEffort`;
   - how to change the number of API replicas, and what happens to the file;
   - how to ship v2.0.0 while it serves, and how to take it back;

@@ -58,6 +58,12 @@ DOCKER_USER=your-docker-hub-user
 docker login -u "$DOCKER_USER"
 ```
 
+At the password prompt, paste a Docker Hub personal access token, not your
+account password: in Docker Hub, **Account settings > Personal access tokens**,
+with Read & Write access. Docker keeps what you enter in `~/.docker/config.json`
+on your Student VM, and a token, unlike your password, can be revoked on its
+own. Revoke it when the workshop ends.
+
 `task up` has already built v1.0.0 of each image, named after the tag it will
 be pushed under, in a local repository called `clusterboard` (or `IMAGE_REPO` in
 `app/.env`, if set). A tag is only a pointer, so to push under your own name, add

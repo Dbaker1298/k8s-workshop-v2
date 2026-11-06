@@ -34,7 +34,7 @@ Open `http://<your namespace>.localhost:18081` in Chrome, Edge, or Firefox. Your
 
 ## NodePort
 
-`kubectl get service web`, in a terminal on your Student VM, shows the port, between 30000 and 32767: in `8080:31711/TCP`, it is `31711`. Replace `YOUR-HANDLE` with your Student Handle and `YOUR-PORT` with that port:
+`kubectl get service web`, in a terminal on your Student VM, shows the port, between 30000 and 32767: in `8080:32063/TCP`, it is `32063`. Replace `YOUR-HANDLE` with your Student Handle and `YOUR-PORT` with that port:
 
 ```sh
 aws ssm start-session --profile sl-lab-student --target $(aws ec2 describe-instances --profile sl-lab-student --filters "Name=tag:sl:student,Values=YOUR-HANDLE" "Name=instance-state-name,Values=running" --query "Reservations[].Instances[].InstanceId" --output text) --document-name sl-workshop-port-forward --parameters "host=10.200.0.10,portNumber=YOUR-PORT,localPortNumber=18082"

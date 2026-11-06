@@ -39,7 +39,9 @@ Write `app/compose.yaml`. It is done when:
 - Only Web publishes a port.
 - Db's data is on a named volume: `docker compose down` then `up -d` keeps the
   hit count, and `down --volumes` loses it.
-- Components find each other by compose service name, never by address.
+- Components find each other by compose service name, never by address. The
+  names are `web`, `api`, `worker`, and `db`: Web's `API_URL` and the smoke test
+  both expect them.
 - `docker compose up -d --scale api=3` works, and served-by rotates between three
   containers.
 - The password comes from `app/.env`, never from the file itself.

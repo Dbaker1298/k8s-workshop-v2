@@ -32,9 +32,13 @@ and change what students do to see it. Prose avoids the node count, which is sta
   Chrome, Edge, or Firefox is required, because `*.localhost` depends on it.
 - **API keeps three replicas, and scales up to five, not six.** Three replicas spread
   across more than one node still show the idea. The spread constraint is a preference,
-  so no check requires three different nodes. All 30 students at six replicas would
-  request 18.3 of about 20 vCPUs, and a `Pending` replica would look like a planted
-  failure; five requests 16.8. Six becomes safe if the class is well under 30.
+  so no check requires three different nodes. Five `c6a.xlarge` allocate 20 vCPUs, and
+  `kube-system` requests about 3.7 of them (rehearsal 3), leaving about 16.3. Each
+  namespace requests 560m at five replicas, plus a 50m surge pod during a rollout, so
+  five fit 29 students, or 26 if every namespace rolls out at once. At 30, seven
+  replicas stayed `Pending`, which would look like a planted failure. Workshop 1's 26
+  students keep five; a larger class needs more CPU (Dbaker1298/still-learning#136)
+  or fewer replicas.
 - **Homework 2's cost research prices AWS, and asks what stopping leaves running.**
   `docs/cluster.md` gives the instance type, region, disk, public address, and Lab Hours,
   but no prices. Students read prices on their laptop, since the Student VM's DNS
@@ -57,12 +61,17 @@ These decisions rest on behaviour nobody has yet seen on the real cluster:
 
 - The dashboard at `<your namespace>.localhost:18081`, with hits climbing, and
   **Ask again** still showing different replicas through a forward.
-- `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/` from a Student VM, a
-  404 for an unmatched host, and the real output of `curl -vk https://10.200.0.10/`.
+- `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/` from a Student VM.
 - Whether idle and 3-hour limits close a forward, and whether one survives
   `docker compose down` and `up`. How long restarting one takes in a round.
-- CPU requested with a full cohort's namespaces at five replicas.
 - A throwaway secret typed at git's and `docker login`'s prompts stays out of the
   session log, and whether logs are truncated without `screen`.
 - A clone with a deploy key over port 443, and a refused push.
-- How long a full rebuild takes, for `docs/cluster.md`.
+
+Seen since, and recorded where they are used:
+
+- CPU requested with a full cohort's namespaces at five replicas: rehearsal 3, in
+  Decisions above.
+- How long a full rebuild takes: `docs/cluster.md` (rehearsal, 2026-11-04).
+- A 404 for an unmatched host, and the real output of `curl -vk https://10.200.0.10/`:
+  `k8s/session-04/README.md`, re-recorded on the AWS cluster.

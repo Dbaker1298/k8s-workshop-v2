@@ -29,6 +29,8 @@ true of you.
   will not say which, or how. An empty namespace got a broken Clusterboard.
 - Climb the [diagnostic ladder](../../docs/diagnostic-ladder.md) from the first
   rung, and log the symptom, diagnosis, and fix.
+- Open the dashboard through a fresh
+  [NodePort forward](../../docs/browser-access.md#nodeport), at `http://localhost:18082`.
 - The dashboard may look fine: old pods can keep serving while their
   replacements fail. Start from `kubectl get pods` anyway.
 - Fix it with `kubectl rollout undo` or `kubectl edit`, until
@@ -38,8 +40,7 @@ true of you.
 ### Say how much of a node each component may use
 
 - First ask Session 3's pods for their quality of service class ("Apply it"
-  in
-  [k8s/session-04/README.md](../../k8s/session-04/README.md):
+  in [k8s/session-04/README.md](../../k8s/session-04/README.md)):
 
   ```sh
   kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
@@ -95,7 +96,7 @@ version: Docker has no scheduler to refuse a container.
   still `Running`; **describe** the `Pending` one, and read under Events:
 
   ```
-  0/3 nodes are available: 3 Insufficient memory. ... preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+  0/5 nodes are available: 5 Insufficient memory. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
   ```
 
 - Resolved on **describe**. Heartbeats never stopped: a rolling update stops
@@ -104,14 +105,14 @@ version: Docker has no scheduler to refuse a container.
 
 ### Scale API up and down
 
-- Press **Ask again** a few times: three replica names, three nodes.
-- Scale to six ("Scale API" in the README), and read
-  `kubectl get pods -l app=api -o wide`: two per node, from the spread
-  constraint. Ask again a dozen times; six names come back.
+- Press **Ask again** a few times: three replica names, each with its node.
+- Scale to five ("Scale API" in the README), and read
+  `kubectl get pods -l app=api -o wide`: spread, as the constraint prefers,
+  not a set number per node. Ask again a dozen times; five names come back.
 - Scale to one: every answer comes from one replica, on one node, as under
   compose. Put it back to three.
 - Compare `docker compose up -d --scale api=3`: the same idea, but here the
-  replicas can be on three machines.
+  replicas can be on different machines.
 - `kubectl scale` did not change `api.yaml`, which still says three. Say what
   the next `kubectl apply` would do, and why at work you change the file and
   apply it.
@@ -122,10 +123,16 @@ version: Docker has no scheduler to refuse a container.
   README): one shared port, 80, for the cohort, routed by host and path.
 - **Traefik**, the ingress controller RKE2 runs on every node, reads your
   Ingress. The Ingress is only the rules.
-- Your host, `<your namespace>.<node address>.sslip.io`, is yours alone:
-  everyone's rules share one Traefik, and two students' `/` would collide.
-- Open `http://<your host>/`, with no port, and read
+- Your host, `<your namespace>.localhost`, is yours alone: everyone's rules
+  share one Traefik, and two students' `/` would collide. Say why it looks
+  wrong in a manifest, and why it works: your browser sends it through the
+  forward, and Traefik only reads it.
+- Open `http://<your namespace>.localhost:18081` through the
+  [Ingress forward](../../docs/browser-access.md#ingress). `18081` is your
+  laptop's end; on the cluster, the cohort shares port 80. Read
   `kubectl describe ingress clusterboard`: `/api` to API's pods, `/` to Web's.
+- From your Student VM, where that name means the VM itself, name a node and
+  set the host: `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/`.
 - `/api` is not swallowed by `/`: the longest matching path wins. The
   dashboard's calls to API now go from Traefik straight to API, bypassing
   Web's nginx.
@@ -133,6 +140,9 @@ version: Docker has no scheduler to refuse a container.
 - `ingressClassName: traefik` is written out though this cluster would guess
   it: on a cluster with two ingress controllers, an Ingress naming neither is a
   guess.
+- See Traefik's certificate on 443 once, from your Student VM, with
+  `curl -vk https://10.200.0.10/`: its own default one, trusted by nothing.
+  TLS stays a question here; this workshop does not set it up.
 
 ### Roll out v2.0.0 while it serves
 
@@ -187,10 +197,11 @@ version: Docker has no scheduler to refuse a container.
   nothing tried.
 - On a cloud, the **cloud controller** sees a LoadBalancer Kubernetes Service,
   has the cloud build a load balancer, and writes its address into
-  `EXTERNAL-IP`. Here the nodes are plain virtual machines, RKE2's cloud
-  controller has no cloud behind it, and ServiceLB, RKE2's stand-in, is off.
-- `web-lb` works anyway through its node port: a LoadBalancer Kubernetes
-  Service is also a NodePort one, and a load balancer is built on node ports.
+  `EXTERNAL-IP`. This cluster is on AWS, but its cloud controller is not
+  connected to AWS, and ServiceLB, RKE2's stand-in, is off.
+- `web-lb` works anyway through its node port: check it with `curl` from your
+  Student VM. A LoadBalancer Kubernetes Service is also a NodePort one, and a
+  load balancer is built on node ports.
 - Say what this cluster would need for `EXTERNAL-IP` to fill in, and check
   `web-lb` before you clear your namespace: still `<pending>`.
 
@@ -211,8 +222,9 @@ diagnostic log, and the round's time limit.
 
   That deletes Db's claim and data; the planted failure brings its own.
   Deleting events clears your oom-kill and pending-request from round one.
-- When your failure is in, find the dashboard's port with
-  `kubectl get service web`. Rounds have no Ingress: the NodePort is the way in.
+- When your failure is in, restart your NodePort forward
+  ([When the NodePort changes](../../docs/browser-access.md#when-the-nodeport-changes)),
+  and open `http://localhost:18082`. Rounds have no Ingress.
 - Climb the ladder from the first rung, every round, whatever you suspect:
   - Write the **symptom** first, exactly: what the dashboard did, and the line
     `kubectl get pods` gave you.
@@ -259,8 +271,8 @@ aloud, to three minutes.
 - From memory, draw these two from
   [your project story](../interview/project-story.md), on the shared whiteboard
   or on paper held to the camera. Narrate as you draw.
-  1. One request, from the browser to Db.
-  2. Where the configuration and the data live.
+  - Picture 1, one request, from the browser to Db.
+  - Picture 3, where the configuration and the data live.
 - Answer those two pictures' questions: how does Web find API, and what
   happens to Db when its node goes.
 - Worker, and Traefik, stay in the project story. Draw them when you rehearse
@@ -288,7 +300,7 @@ mostly on a different component than before, one at a time, and unnamed.
 
 ## End on what you would change
 
-- Clusterboard is on three nodes, sized, scaled, updated, rolled back, and
+- Clusterboard is on the cluster, sized, scaled, updated, rolled back, and
   routed by path. You have diagnosed failures nobody named for you.
 - It is still a dev environment. Say, a sentence each, the defects you would
   fix before anyone relied on it: homework 4's memo, and the second half of

@@ -14,6 +14,8 @@ So there is one rule for any secret on your Student VM, such as a Docker Hub tok
 - **Never in a command.** No `docker login -p`, no token in a URL, no `export TOKEN=...`.
 - **Never printed.** No `cat` or `echo` of a file or variable that holds it.
 
+One exception, on purpose: Db's workshop password, the one you make up for the Secret `db` in Session 3. That Session prints it, to show that a Secret is encoded, not encrypted. It protects nothing but your own lab, so use it nowhere else. A Docker Hub or GitHub token is never the exception.
+
 If a secret does reach your terminal, revoke it where you created it, make a new one, and tell the instructor.
 
 ## What you'll get from the instructor
@@ -176,7 +178,17 @@ It must print one commit.
 
 ### A push will be refused
 
-A deploy key can only read, so `git push` to this repo fails with an error from GitHub. Nothing is wrong with your clone or your Student VM. Your Student VM is deleted when the workshop closes, so to keep your work, push it to a private repo of your own.
+A deploy key can only read, so `git push` to this repo fails with an error from GitHub:
+
+```
+ERROR: The key you are authenticating with has been marked as read only.
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+```
+
+Nothing is wrong with your clone or your Student VM. Your Student VM is deleted when the workshop closes, so to keep your work, push it to a private repo of your own.
 
 **In your laptop's browser:**
 

@@ -81,7 +81,7 @@ package is one a scanner can flag and an attacker can use.
 ### D3. Why are there two Go components instead of one?
 
 **Model answer.** They have different jobs and scale differently. API answers
-requests: stateless, behind a Kubernetes Service, and scaled to three and six
+requests: stateless, behind a Kubernetes Service, and scaled to three and five
 replicas. Worker listens on nothing; on a timer, each tick counts the last
 minute's hits and writes a heartbeat to Db. Split, scaling API does not multiply
 Worker's work, a Worker crash does not take requests down, and each rolls out on
@@ -286,8 +286,9 @@ Kubernetes Service, which stayed `<pending>`: that is P8.
 
 **The follow-up.** "Why did everyone's Ingress need its own host name?" A good
 answer: one Traefik reads every Ingress in the cluster, so two rules for the same
-host and `/` collide. The host was the namespace under `sslip.io`, a public DNS
-name that resolves to the IP address written into it.
+host and `/` collide. The host was the namespace under `localhost`: the browser
+resolves that to the laptop, and the forward carries the name to Traefik, which
+only reads it.
 
 **Source:** `k8s/session-03/web.yaml`, `k8s/session-04/ingress.yaml`,
 `k8s/session-04/README.md`.

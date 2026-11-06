@@ -34,13 +34,16 @@ VMs, and the security groups. On first boot each node installs RKE2. The
 instructor then installs local-path, runs a checklist against the cluster, and
 gives each of you a namespace, with a kubeconfig placed on your Student VM. One
 change to the instructor's configuration destroys it all, so every cohort gets a
-fresh cluster.
+fresh cluster. Built from nothing, all five nodes were ready 15 minutes after that
+change, and 30 Student VMs were online at 11 minutes (rehearsal, 2026-11-04).
 
 ## What you get, and what you don't
 
 - **One namespace and one kubeconfig scoped to it.** In your namespace you can
   create and delete any workload, ConfigMap, Secret, PersistentVolumeClaim,
   Kubernetes Service, or Ingress. Nothing outside it is yours to read or change.
+  One Secret is not yours to delete: `student-token` holds the credential your
+  kubeconfig uses, and deleting it locks you out of your namespace.
 - **Pod Security `baseline`, enforced in your namespace.** A privileged pod, or
   one that mounts a node's filesystem or joins its network, is refused: each
   would step past the namespace boundary onto the node.

@@ -23,7 +23,17 @@ is made in the file, as it would be in git at work, and you capture what happens
 as evidence.
 
 Start from Session 4's directory, filled in with your images at v1.0.0 and
-applied to a clear namespace, and make a directory for the evidence:
+applied to a clear namespace. Clear it first, as between troubleshooting rounds:
+the last round's Db, and its password, may still be there. Do not delete every
+Secret: `student-token` is your access.
+
+```sh
+kubectl delete -f k8s/session-04/
+kubectl delete -f k8s/session-03/
+kubectl delete events --all
+```
+
+Then apply, and make a directory for the evidence:
 
 ```sh
 kubectl apply -f k8s/session-04/
@@ -32,12 +42,14 @@ mkdir -p ~/hw4
 ```
 
 In a second terminal, for the whole of this part, ask API twice a second who
-is serving, through the NodePort (`kubectl get service web` for the port), and
-keep every answer:
+is serving, through the NodePort on a node, and keep every answer. Run this on
+your Student VM, where `10.200.0.10` is a node; `localhost` there is the VM,
+which has no NodePort:
 
 ```sh
+port=$(kubectl get service web -o jsonpath='{.spec.ports[0].nodePort}')
 while sleep 0.5; do
-  echo "$(date +%T) $(curl -s -m 2 -w ' %{http_code}' http://<address>:<port>/api/served-by | tr -d '\n')"
+  echo "$(date +%T) $(curl -s -m 2 -w ' %{http_code}' "http://10.200.0.10:${port}/api/served-by" | tr -d '\n')"
 done | tee ~/hw4/requests.txt
 ```
 
@@ -46,7 +58,8 @@ terminal:
 
 1. **Roll forward, from the file.** In `k8s/session-04/api.yaml`, change the
    image's tag to `api-v2.0.0`, and give the Deployment an annotation, under
-   `metadata:`, saying why:
+   its own top-level `metadata:`, beside `labels:` (not the pod template's,
+   which would replace every pod), saying why:
 
    ```yaml
    annotations:

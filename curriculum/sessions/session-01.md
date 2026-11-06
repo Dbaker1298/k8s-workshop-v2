@@ -195,7 +195,7 @@ Db, dying and restarting over and over. You cause it yourself.
 
 - Resolved on the **logs** rung. The first line is the fastest route: Worker
   names the Db it wants before failing to find it.
-- Fix it: `git restore app/compose.yaml`, `docker compose up -d`, and watch the
+- Fix it: `git restore compose.yaml` (from `app/`), `docker compose up -d`, and watch the
   heartbeats resume.
 - Explain who restarted Worker: Docker on your Student VM, following its
   `restart: unless-stopped` policy.
@@ -233,9 +233,11 @@ Db, dying and restarting over and over. You cause it yourself.
 - Explain the limit of `restart: unless-stopped`: it restarts a container on
   this Student VM. Nothing restarts the Student VM, and nothing else can run
   Clusterboard, because nothing else knows it exists.
-- Power off your Student VM, or stop Docker, and watch everything go: Web,
-  every API container, Worker, and Db. It returns only with the Student VM, and
-  Db's data is only as safe as that one disk.
+- Watch the instructor stop Docker on their own Student VM, and everything go:
+  Web, every API container, Worker, and Db. You have no root on yours to do the
+  same, and a Student VM you powered off would not come back until Lab Hours
+  next start. It all returns only with the Student VM, and Db's data is only as
+  safe as that one disk.
 - Say in a sentence what you want instead: several machines, and something
   watching them that puts Clusterboard back on whichever is still up. That is
   the cluster, from Session 2.

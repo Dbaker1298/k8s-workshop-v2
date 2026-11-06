@@ -7,8 +7,8 @@ and nothing here is an answer to copy: an answer learnt by heart sounds it.
 
 Copy this file, fill it in, and say it aloud, timed, until it fits in three
 minutes without notes (homework 4). Rehearse with the architecture diagrams, then
-without: at Session 4's interview debrief you draw them from memory on a
-whiteboard.
+without: at Session 4's interview debrief you draw two of them, 1 and 3, from
+memory on a whiteboard.
 
 ## The architecture
 
@@ -99,7 +99,7 @@ when its node goes away (D6, P1).
 
 ```mermaid
 flowchart LR
-  B(["Browser"]) -- "port 80, your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
+  B(["Browser"]) -- "a forward to port 80,<br/>your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
   T -- "/" --> W["web Kubernetes Service"]
   T -- "/api" --> A["api Kubernetes Service"]
 ```
@@ -136,7 +136,8 @@ Walk the diagrams. Pick decisions you can defend, and say why, not only what.
 ## 3. What broke, and how you found out why (about 60 seconds)
 
 The part interviewers remember. Take one real failure you diagnosed, from your
-homework 3 diagnostic log, and tell it as symptom, diagnosis, fix.
+homework 3 diagnostic log or a troubleshooting round, and tell it as symptom,
+diagnosis, fix.
 
 - What did you see first, exactly? Which command, and what did it say?
 - Which rung of the diagnostic ladder explained it, and what did it show?
