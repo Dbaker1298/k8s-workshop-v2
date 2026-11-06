@@ -14,6 +14,8 @@ So there is one rule for any secret on your Student VM, such as a Docker Hub tok
 - **Never in a command.** No `docker login -p`, no token in a URL, no `export TOKEN=...`.
 - **Never printed.** No `cat` or `echo` of a file or variable that holds it.
 
+One exception, on purpose: Db's workshop password, the one you make up for the Secret `db` in Session 3. That Session prints it, to show that a Secret is encoded, not encrypted. It protects nothing but your own lab, so use it nowhere else. A Docker Hub or GitHub token is never the exception.
+
 If a secret does reach your terminal, revoke it where you created it, make a new one, and tell the instructor.
 
 ## What you'll get from the instructor

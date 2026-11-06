@@ -273,6 +273,11 @@ browser resolves any name under `localhost` to your laptop, where the forward
 takes the request, host name and all, to port 80 on a node. Traefik never looks
 the name up: it only reads it.
 
+Apply the Ingress only once its host is set. A rule with no host matches every
+host, so a half-filled `ingress.yaml`, paths and no host, can take requests
+meant for other students' names. If you applied one, delete it at once with
+`kubectl delete ingress clusterboard`, then fill the host and apply again.
+
 ```sh
 kubectl get ingress
 ```
