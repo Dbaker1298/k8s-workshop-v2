@@ -40,8 +40,7 @@ true of you.
 ### Say how much of a node each component may use
 
 - First ask Session 3's pods for their quality of service class ("Apply it"
-  in
-  [k8s/session-04/README.md](../../k8s/session-04/README.md):
+  in [k8s/session-04/README.md](../../k8s/session-04/README.md)):
 
   ```sh
   kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
@@ -272,8 +271,8 @@ aloud, to three minutes.
 - From memory, draw these two from
   [your project story](../interview/project-story.md), on the shared whiteboard
   or on paper held to the camera. Narrate as you draw.
-  1. One request, from the browser to Db.
-  2. Where the configuration and the data live.
+  - Picture 1, one request, from the browser to Db.
+  - Picture 3, where the configuration and the data live.
 - Answer those two pictures' questions: how does Web find API, and what
   happens to Db when its node goes.
 - Worker, and Traefik, stay in the project story. Draw them when you rehearse

@@ -75,12 +75,17 @@ hand you.
   The ConfigMap, the Secret, the claim, and the three Kubernetes Services are
   accepted. Explain why: a Kubernetes Service whose selector misses is created,
   and quietly sends its traffic nowhere.
-- Once `k8s/session-03/secret.yaml` holds a password, keep it out of git.
-  `git status` shows it modified; leave it that way. `task hooks` refuses the
-  commit if you forget.
+- Put a password in `k8s/session-03/secret.yaml`, and apply that file alone:
+
+  ```sh
+  kubectl apply -f k8s/session-03/secret.yaml
+  ```
+
+  Keep it out of git: `git status` shows it modified; leave it that way. The
+  hook `task hooks` installed refuses the commit if you forget.
 - Fill `api.yaml`: replicas, image, the Deployment selector, both probes, and
   the api Kubernetes Service selector. Say why those selectors are yours to
-  write: nothing checks that they agree.
+  write: nothing checks that a Kubernetes Service's selector matches any pod.
 - The instructor then loads Db, Web, Worker, the ConfigMap, the claim, and
   the db and web Kubernetes Services, already filled, including their
   Deployment selectors. The db and web Kubernetes Service selectors are left
@@ -119,10 +124,10 @@ hand you.
 
 ### Apply it, and watch it come up without `depends_on`
 
-- Apply your `api.yaml`, alone, and watch ("Apply it" in the README):
+- Watch the pods you applied `api.yaml` to, after the load ("Apply it" in
+  the README):
 
   ```sh
-  kubectl apply -f k8s/session-03/api.yaml
   kubectl get pods -o wide --watch
   ```
 
@@ -131,9 +136,10 @@ hand you.
   back toward the skeletons: Web's Kubernetes Service, for one, loses its
   NodePort. Homework 3, with every file filled, applies the directory.
 
-- Read the order things become ready in: Db pulls Postgres and starts; API's
-  three replicas show `0/1` until each reaches Db; Worker may restart once or
-  twice first.
+- Read the order things became ready in: Db pulled Postgres and started
+  when the instructor loaded it, and Worker may have restarted while Db was
+  starting. API's three replicas show `0/1` until each reaches Db, which they
+  cannot until db's Kubernetes Service selects Db's pod.
 - Explain why nothing waited: Kubernetes has no `depends_on`. Each component
   retries or is restarted until it works, and readiness holds traffic back
   until then.
@@ -344,9 +350,11 @@ Each comes from a step above; the README shows each exact output.
 For each, log three lines: symptom, diagnosis, fix. **not-ready** means the
 probe is right and the dependency is down: API's readiness asks Db, and Db is
 gone. **bad-probe** means the probe itself is wrong. selector-mismatch and
-both of those look the same from the browser. One question tells the first
-apart from the other two: are the pods ready? The Events line tells not-ready
-(`503`) from bad-probe (`404`). Session 4's rounds plant a bad probe that asks
+both of those look the same from the browser. Follow the chain to the first
+Kubernetes Service with an empty `Endpoints` line, and ask whether the pods it
+should select are ready. Ready pods behind it is selector-mismatch; pods at
+`0/1` is one of the other two, and the Events line tells not-ready (`503`) from
+bad-probe (`404`). Session 4's rounds plant a bad probe that asks
 the right path on the wrong port. The plant's name is still `readiness-path`.
 
 ## End on the problem Session 4 starts from
