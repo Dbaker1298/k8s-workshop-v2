@@ -8,7 +8,7 @@ services:
     image: zenika/alpine-chrome:124@sha256:eb3378c1ed0079f94db054a5fe1aaa790a254ec0d6bbc67eda052420d86a179d
   # Builds the published images for amd64 and arm64 at once.
   buildkit:
-    image: moby/buildkit:v0.33.0@sha256:6c2fa84a6b61ccd72899dde4239f8d5717f05f9a8ca6f3cad185fb1a95a94de3
+    image: moby/buildkit:v0.34.1@sha256:99368f3e46177c6405b9740e4461d91cee004128daeecca78d4ceac50ec1da5c
   # A throwaway Kubernetes API server for the manifests' client-side dry-run, with
   # kubectl inside. Keep its tag at the Kubernetes version of the workshop
   # cluster's RKE2, not the newest k3s: the manifests are validated against it.
@@ -19,4 +19,4 @@ services:
   shellcheck:
     image: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
   zizmor:
-    image: ghcr.io/zizmorcore/zizmor:1.30.1@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101
+    image: ghcr.io/zizmorcore/zizmor:1.32.0@sha256:3014cc8f68f663935f69b3c3e0e41f5ce102b268d97db13db0f62208747f860d
