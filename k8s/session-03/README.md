@@ -145,8 +145,9 @@ web    NodePort   10.43.154.117  <none>        8080:31711/TCP   1m
 ```
 
 `8080:31711` means port 31711 on every node leads to the Kubernetes Service's
-port 8080. Nothing outside the cluster's network reaches a node, so your
-laptop's browser arrives through a forward to that port:
+port 8080. Kubernetes picks the port from 30000 to 32767, so yours differs.
+Nothing outside the cluster's network reaches a node, so your laptop's browser
+arrives through a forward to that port:
 
 - **Target**: a node's NodePort, the port above.
 - **URL**: <http://localhost:18082>.

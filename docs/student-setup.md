@@ -176,7 +176,17 @@ It must print one commit.
 
 ### A push will be refused
 
-A deploy key can only read, so `git push` to this repo fails with an error from GitHub. Nothing is wrong with your clone or your Student VM. Your Student VM is deleted when the workshop closes, so to keep your work, push it to a private repo of your own.
+A deploy key can only read, so `git push` to this repo fails with an error from GitHub:
+
+```
+ERROR: The key you are authenticating with has been marked as read only.
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+```
+
+Nothing is wrong with your clone or your Student VM. Your Student VM is deleted when the workshop closes, so to keep your work, push it to a private repo of your own.
 
 **In your laptop's browser:**
 

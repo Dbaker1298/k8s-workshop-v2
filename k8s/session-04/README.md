@@ -127,13 +127,13 @@ kubectl top pods
 ```
 
 ```
-NAME                      CPU(cores)   MEMORY(bytes)
-api-847bbd47c9-4vqjs      1m           4Mi
-api-847bbd47c9-d8qnd      1m           6Mi
-api-847bbd47c9-z6cdv      2m           6Mi
-db-6868678b6f-qvpl9       2m           29Mi
-web-5bf987cdf6-kk5f8      1m           5Mi
-worker-6658644955-k929t   1m           4Mi
+NAME                     CPU(cores)   MEMORY(bytes)
+api-6cf5bc4984-bbxml     1m           6Mi
+api-6cf5bc4984-nxcp6     1m           4Mi
+api-6cf5bc4984-r2xfw     1m           4Mi
+db-599676cd48-mg7jg      2m           27Mi
+web-6c89549cd4-klbfz     1m           4Mi
+worker-7b5f9f79c-f7k29   1m           4Mi
 ```
 
 `1m` is a thousandth of a CPU. `kubectl describe pod -l app=api` shows the
@@ -174,7 +174,7 @@ kubectl describe pod -l app=web | grep -A 3 'Last State'
 
 ```
 NAME                   READY   STATUS    RESTARTS     AGE
-web-5bf987cdf6-kk5f8   1/1     Running   1 (8s ago)   119s
+web-6c89549cd4-klbfz   1/1     Running   1 (6s ago)   72s
     Last State:     Terminated
       Reason:       OOMKilled
       Exit Code:    137
@@ -237,13 +237,12 @@ kubectl get pods -l app=api -o wide
 ```
 
 ```
-NAME                   READY   STATUS    RESTARTS   AGE     IP           NODE                         NOMINATED NODE   READINESS GATES
-api-847bbd47c9-4vqjs   1/1     Running   0          2m10s   10.42.1.10   k8s-workshop-worker-1        <none>           <none>
-api-847bbd47c9-82vhc   1/1     Running   0          11s     10.42.0.14   k8s-workshop-control-plane   <none>           <none>
-api-847bbd47c9-bz5j5   1/1     Running   0          11s     10.42.2.17   k8s-workshop-worker-2        <none>           <none>
-api-847bbd47c9-d8qnd   1/1     Running   0          2m27s   10.42.2.13   k8s-workshop-worker-2        <none>           <none>
-api-847bbd47c9-j8tmp   1/1     Running   0          11s     10.42.1.11   k8s-workshop-worker-1        <none>           <none>
-api-847bbd47c9-z6cdv   1/1     Running   0          2m      10.42.0.13   k8s-workshop-control-plane   <none>           <none>
+NAME                   READY   STATUS    RESTARTS   AGE    IP           NODE                          NOMINATED NODE   READINESS GATES
+api-6cf5bc4984-b4b2p   1/1     Running   0          11s    10.42.0.60   ip-10-200-0-10.ec2.internal   <none>           <none>
+api-6cf5bc4984-bbxml   1/1     Running   0          112s   10.42.5.90   ip-10-200-0-13.ec2.internal   <none>           <none>
+api-6cf5bc4984-bs226   1/1     Running   0          11s    10.42.1.96   ip-10-200-0-11.ec2.internal   <none>           <none>
+api-6cf5bc4984-nxcp6   1/1     Running   0          2m9s   10.42.3.85   ip-10-200-0-14.ec2.internal   <none>           <none>
+api-6cf5bc4984-r2xfw   1/1     Running   0          102s   10.42.4.91   ip-10-200-0-12.ec2.internal   <none>           <none>
 ```
 
 The spread constraint prefers different nodes, but promises no number on any.
@@ -278,9 +277,11 @@ the name up: it only reads it.
 kubectl get ingress
 ```
 
+Shown here for the namespace `david2`; yours names your own.
+
 ```
-NAME           CLASS     HOSTS                     ADDRESS   PORTS   AGE
-clusterboard   traefik   <namespace>.localhost               80      3m43s
+NAME           CLASS     HOSTS              ADDRESS   PORTS   AGE
+clusterboard   traefik   david2.localhost             80      2m9s
 ```
 
 Start the [Ingress forward](../../docs/browser-access.md#ingress), and open
@@ -295,11 +296,11 @@ kubectl describe ingress clusterboard
 
 ```
 Rules:
-  Host                   Path  Backends
-  ----                   ----  --------
-  <namespace>.localhost
-                         /api   api:http (10.42.0.13:8080,10.42.1.12:8080,10.42.2.18:8080)
-                         /      web:http (10.42.2.14:8080)
+  Host              Path  Backends
+  ----              ----  --------
+  david2.localhost
+                    /api   api:http (10.42.3.85:8080,10.42.5.90:8080,10.42.4.91:8080 + 2 more...)
+                    /      web:http (10.42.3.86:8080)
 ```
 
 Web serves the page, but its calls to `/api/served-by` now go from Traefik
@@ -333,8 +334,20 @@ curl -vk https://10.200.0.10/
 `-v` prints the TLS handshake, in lines starting `*`; `-k` lets curl carry on
 past a certificate it cannot verify. Look for the server certificate's subject
 and issuer: Traefik's own default certificate, issued for no name of yours and by
-no authority your Student VM trusts. Without `-k`, curl stops there. You will be
-asked how you would issue real certificates.
+no authority your Student VM trusts:
+
+```
+*  subject: CN=TRAEFIK DEFAULT CERT
+*  issuer: CN=TRAEFIK DEFAULT CERT
+```
+
+Without `-k`, curl stops there:
+
+```
+curl: (60) SSL certificate problem: self-signed certificate
+```
+
+You will be asked how you would issue real certificates.
 
 ## Roll out v2.0.0
 
