@@ -81,7 +81,7 @@ package is one a scanner can flag and an attacker can use.
 ### D3. Why are there two Go components instead of one?
 
 **Model answer.** They have different jobs and scale differently. API answers
-requests: stateless, behind a Kubernetes Service, and scaled to three and six
+requests: stateless, behind a Kubernetes Service, and scaled to three and five
 replicas. Worker listens on nothing; on a timer, each tick counts the last
 minute's hits and writes a heartbeat to Db. Split, scaling API does not multiply
 Worker's work, a Worker crash does not take requests down, and each rolls out on
@@ -144,7 +144,7 @@ a new one, with a new name, on any node, even if the old node is gone.
 ### D6. How did your data survive a restart?
 
 **Model answer.** Under compose, Postgres writes to the named volume `db-data` on
-the compose VM, which outlives the container: `docker compose down` then `up`
+the Student VM, which outlives the container: `docker compose down` then `up`
 keeps the hit count, and only `down --volumes` loses it. On the cluster, Db mounts
 a PersistentVolumeClaim, which the local-path StorageClass satisfied with a
 directory on the node where Db first ran. A deleted Db pod comes back with the
@@ -165,8 +165,8 @@ On the cluster the Deployment fills them in from the Downward API: the pod's
 `metadata.name` and its `spec.nodeName`. The version is not configuration: it is
 stamped into the binary at build time, so one image always reports one version.
 Under compose the replica name falls back to the hostname, the container ID, and
-`NODE_NAME` is the compose VM's hostname from `app/.env`. Both places return the
-same three fields; only the values change, from one compose VM to three nodes.
+`NODE_NAME` is the Student VM's hostname from `app/.env`. Both places return the
+same three fields; only the values change, from one Student VM to many nodes.
 That change is the project's whole point.
 
 **A weak answer.** "It calls the Kubernetes API to look itself up."
@@ -286,8 +286,9 @@ Kubernetes Service, which stayed `<pending>`: that is P8.
 
 **The follow-up.** "Why did everyone's Ingress need its own host name?" A good
 answer: one Traefik reads every Ingress in the cluster, so two rules for the same
-host and `/` collide. The host was the namespace under `sslip.io`, a public DNS
-name that resolves to the IP address written into it.
+host and `/` collide. The host was the namespace under `localhost`: the browser
+resolves that to the laptop, and the forward carries the name to Traefik, which
+only reads it.
 
 **Source:** `k8s/session-03/web.yaml`, `k8s/session-04/ingress.yaml`,
 `k8s/session-04/README.md`.
@@ -299,7 +300,7 @@ standard format any compliant runtime can pull and run. On each node the kubelet
 has the runtime pull images and run containers through the container runtime
 interface, the contract Kubernetes defines for talking to whichever runtime a node
 has. On RKE2 that runtime is containerd. Docker Engine itself runs containers
-through containerd, so in a sense the same runtime ran Clusterboard on my compose
+through containerd, so in a sense the same runtime ran Clusterboard on my Student
 VM and on the cluster. Kubernetes once talked to Docker directly through
 dockershim, an adapter built into the kubelet, because Docker predated the
 container runtime interface and never implemented it. Kubernetes removed
@@ -316,8 +317,8 @@ converted."
 runtime interface to whatever runtime the node has: `crictl ps`, `crictl logs`,
 `crictl images`. Or containerd's own `ctr`, knowing that Kubernetes' containers
 are in the containerd namespace `k8s.io`, containerd's own grouping, not a
-Kubernetes namespace. In this workshop only the instructor has SSH to a node, so
-kubectl is the only way in, as it should be.
+Kubernetes namespace. In this workshop only the instructor can open a shell on a
+node, so kubectl is the only way in, as it should be.
 
 **Source:** `docs/cluster.md`, "Cluster anatomy" in
 `curriculum/sessions/session-02.md`, homework 2.
@@ -493,7 +494,7 @@ Why?" A good answer: an egress default deny also blocks DNS. Allow egress to the
 cluster DNS pods on port 53, UDP and TCP.
 
 **Source:** the shared cluster in
-`docs/adr/0002-shared-cluster-namespace-tenancy.md`, and the manifests under
+`docs/adr/0003-shared-private-cluster-through-a-student-vm.md`, and the manifests under
 `k8s/`, none of which is a NetworkPolicy.
 
 ### P12. How would you know something was wrong before users told you?

@@ -1,9 +1,9 @@
 # Session 1: Clusterboard in containers, on one VM
 
 You take Clusterboard from source to all four components under docker-compose
-on your compose VM: Db's data surviving a restart, components finding each other
+on your Student VM: Db's data surviving a restart, components finding each other
 by name, three API containers taking turns. Then you see what happens if the
-compose VM goes away.
+Student VM goes away.
 
 These are goals, not a timetable. Do them in the order below. If you fall
 behind, jump to the heading the instructor names. By the end, each should be
@@ -11,7 +11,7 @@ true of you.
 
 ## Before you start
 
-- Docker, with the compose plugin, on your compose VM: `docker compose version`
+- Docker, with the compose plugin, on your Student VM: `docker compose version`
   answers.
 - [Task](https://taskfile.dev/installation/), `git`, and a clone of this repo.
   See "Getting started" in the [README](../../README.md).
@@ -26,7 +26,7 @@ true of you.
   find each one's source under `app/`.
 - Say what **served-by** is, and where API gets its three fields
   (`app/api/main.go`): replica name from `REPLICA_NAME`, else the hostname;
-  node from `NODE_NAME`, here your compose VM; version, stamped into the binary
+  node from `NODE_NAME`, here your Student VM; version, stamped into the binary
   at build time.
 - Find how Web reaches API: nginx serves the dashboard and forwards everything
   under `/api/` to `API_URL` (`app/web/nginx/default.conf.template`).
@@ -92,21 +92,21 @@ one out: nobody ever sends it a request.
   the binary.
 - Use `docker inspect api-alone` to find its state, its user (`65532:65532`,
   not root), its environment, and its published ports.
-- Explain `-p 8080:8080`: a compose VM port forwarded into the container.
+- Explain `-p 8080:8080`: a Student VM port forwarded into the container.
   Remove it with `docker rm -f api-alone`, rerun without `-p`, and show `curl`
   can no longer reach it.
 - Start it without `NODE_NAME`, with `docker run --rm clusterboard:api-v1.0.0`,
   and read why it exits at once:
-  `NODE_NAME is not set: it must name the compose VM or the node`.
+  `NODE_NAME is not set: it must name the Student VM or the node`.
 - Clean up with `docker rm -f api-alone`.
 
 ### Run the whole stack with compose
 
-- Bring Clusterboard up with `task up`. It writes `app/.env` (your compose VM's
+- Bring Clusterboard up with `task up`. It writes `app/.env` (your Student VM's
   hostname and a random Db password, never committed), then runs
   `docker compose up -d --build`.
-- Open `http://<your-vm>:8000` and read the dashboard: served-by, the hit count,
-  and Worker's heartbeats.
+- [Forward](../../docs/browser-access.md) Clusterboard under compose, open
+  `http://localhost:18000`, and read served-by, the hit count, and Worker's heartbeats.
 - Read `app/compose.yaml` beside what is running, and account for every compose
   service: image, build, `environment:`, `restart:` policy, and network.
 - Explain why only Web publishes a port (`8000:8080`), and why API publishing
@@ -123,7 +123,7 @@ one out: nobody ever sends it a request.
 - Note the hit count. Run `docker compose down`, then `docker compose up -d`:
   the count carries on.
 - Find the named volume, `clusterboard_db-data`, with `docker volume ls`, and
-  its location on your compose VM with `docker volume inspect`.
+  its location on your Student VM with `docker volume inspect`.
 - Run `docker compose down --volumes` (what `task down` does), then
   `docker compose up -d`: the count starts again.
 - Explain the difference: the container is disposable; the named volume is not,
@@ -141,10 +141,10 @@ one out: nobody ever sends it a request.
   ```
 
   The trailing dot in `api.` means "exactly this name": without it, `nslookup`
-  may try your compose VM's search domains first and report those failures.
+  may try your Student VM's search domains first and report those failures.
 - Explain who answered: Docker's DNS server, at `127.0.0.11` in every container
   on the network, which knows each compose service's name.
-- Show that `curl http://api:8080` from the compose VM itself fails: the name
+- Show that `curl http://api:8080` from the Student VM itself fails: the name
   exists only on the compose network.
 
 ### Scale API, and watch served-by rotate
@@ -160,11 +160,11 @@ one out: nobody ever sends it a request.
 - Refresh the dashboard, or `curl localhost:8000/api/served-by` a few times, and watch the
   replica name rotate between three container IDs. These are containers of one
   compose service, not replicas: that word is Kubernetes'.
-- Note what does not change: the node field names your compose VM every time.
-  Three containers, one compose VM.
+- Note what does not change: the node field names your Student VM every time.
+  Three containers, one Student VM.
 - Try `docker compose up -d --scale web=2`, and explain the failure,
   `Bind for 0.0.0.0:8000 failed: port is already allocated`: one port on one
-  compose VM can be published by only one container.
+  Student VM can be published by only one container.
 - Scale back with `docker compose up -d --scale api=1 --scale web=1`.
 
 ### Break Worker, and climb the ladder under compose
@@ -195,9 +195,9 @@ Db, dying and restarting over and over. You cause it yourself.
 
 - Resolved on the **logs** rung. The first line is the fastest route: Worker
   names the Db it wants before failing to find it.
-- Fix it: `git restore app/compose.yaml`, `docker compose up -d`, and watch the
+- Fix it: `git restore compose.yaml` (from `app/`), `docker compose up -d`, and watch the
   heartbeats resume.
-- Explain who restarted Worker: Docker on your compose VM, following its
+- Explain who restarted Worker: Docker on your Student VM, following its
   `restart: unless-stopped` policy.
 - Write it up in three lines, symptom, diagnosis, and fix, as the ladder's
   "Keeping a diagnostic log" describes: the first entry in your diagnostic log.
@@ -229,13 +229,15 @@ Db, dying and restarting over and over. You cause it yourself.
 ### End on the problem Session 2 starts from
 
 - Say where every part of Clusterboard is: every container, the named volume,
-  the network, and the only published port are on one compose VM.
+  the network, and the only published port are on one Student VM.
 - Explain the limit of `restart: unless-stopped`: it restarts a container on
-  this compose VM. Nothing restarts the compose VM, and nothing else can run
+  this Student VM. Nothing restarts the Student VM, and nothing else can run
   Clusterboard, because nothing else knows it exists.
-- Power off your compose VM, or stop Docker, and watch everything go: Web,
-  every API container, Worker, and Db. It returns only with the compose VM, and
-  Db's data is only as safe as that one disk.
+- Watch the instructor stop Docker on their own Student VM, and everything go:
+  Web, every API container, Worker, and Db. You have no root on yours to do the
+  same, and a Student VM you powered off would not come back until Lab Hours
+  next start. It all returns only with the Student VM, and Db's data is only as
+  safe as that one disk.
 - Say in a sentence what you want instead: several machines, and something
   watching them that puts Clusterboard back on whichever is still up. That is
   the cluster, from Session 2.
@@ -260,7 +262,7 @@ the three kinds of Docker mount.
 ## Words to get right
 
 From [CONTEXT.md](../../CONTEXT.md): **image**, **container**, **tag**,
-**compose service**, **named volume**, **compose VM**, **served-by**, **hit**,
+**compose service**, **named volume**, **Student VM**, **served-by**, **hit**,
 **heartbeat**, **tick**. There is no bare "service": `api` in `app/compose.yaml`
-is a compose service. The machine running docker-compose is your compose VM,
+is a compose service. The machine running docker-compose is your Student VM,
 never a node: nodes arrive in Session 2.

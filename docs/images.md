@@ -1,6 +1,6 @@
 # Clusterboard's images
 
-Under compose, Clusterboard's images are built on your compose VM and never
+Under compose, Clusterboard's images are built on your Student VM and never
 leave it. A cluster cannot use them there, so from Session 2 every image lives in
 a registry: your own Docker Hub repository, or the workshop's fallback repository
 if yours is not working.
@@ -58,6 +58,12 @@ DOCKER_USER=your-docker-hub-user
 docker login -u "$DOCKER_USER"
 ```
 
+At the password prompt, paste a Docker Hub personal access token, not your
+account password: in Docker Hub, **Account settings > Personal access tokens**,
+with Read & Write access. Docker keeps what you enter in `~/.docker/config.json`
+on your Student VM, and a token, unlike your password, can be revoked on its
+own. Revoke it when the workshop ends.
+
 `task up` has already built v1.0.0 of each image, named after the tag it will
 be pushed under, in a local repository called `clusterboard` (or `IMAGE_REPO` in
 `app/.env`, if set). A tag is only a pointer, so to push under your own name, add
@@ -82,7 +88,7 @@ done
 
 Check your repository's page on Docker Hub shows the six tags, and no `latest`.
 
-The cluster's nodes are amd64. If `uname -m` on your compose VM prints
+The cluster's nodes are amd64. If `uname -m` on your Student VM prints
 `aarch64`, your images are arm64 and will not start on a node: rebuild each with
 `--platform linux/amd64` added to `docker build` before pushing. The Dockerfiles
 cross-compile, so this is as quick as a normal build.

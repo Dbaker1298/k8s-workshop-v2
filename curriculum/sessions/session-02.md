@@ -1,6 +1,6 @@
 # Session 2: images, registries, and meet the cluster
 
-Session 1 ended with everything on one compose VM, gone when it goes. This
+Session 1 ended with everything on one Student VM, gone when it goes. This
 session is half Docker, half Kubernetes. First, images: what they are made of,
 how to keep them small and quick to build, and how to push them to a registry a
 cluster can pull from. Then the cluster: what it is made of, what you may do on
@@ -12,7 +12,7 @@ true of you.
 
 ## Before you start
 
-- Clusterboard's images on your compose VM, built by `task up` in Session 1.
+- Clusterboard's images on your Student VM, built by `task up` in Session 1.
   `docker image ls clusterboard` lists them.
 - Homework 1, parts 1 and 2, done, with `task seam1` passing. Part 3's size
   table is what *Layers, cache, and size* compares. Without it, use the sizes
@@ -20,9 +20,9 @@ true of you.
 - A Docker Hub account, made before the session if you can: sign-up checks can
   be slow. If yours fails, use the workshop's fallback repository and lose
   nothing.
-- `kubectl`, within one minor version of the cluster's, and the kubeconfig your
-  instructor sends. `export KUBECONFIG=<path to it>`, and keep it private: it is
-  your credential.
+- `kubectl` and your kubeconfig, both already on your Student VM, with nothing
+  to install or export. The kubeconfig is at `~/.kube/config`. Keep it private:
+  it is your credential.
 - Commands run from the repo root.
 
 ## Goals: images
@@ -83,7 +83,7 @@ true of you.
 - Check your repository on Docker Hub: three tags, no `latest`.
 - Read your pushed image's digest with
   `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
-- If your compose VM is arm64 (`uname -m` says `aarch64`), rebuild for
+- If your Student VM is arm64 (`uname -m` says `aarch64`), rebuild for
   `linux/amd64` before pushing: the cluster's nodes are amd64.
 - If your account or push fails, switch to the fallback,
   `platform1298/k8s-workshop`, and carry on. Only the repository changes.
@@ -111,14 +111,14 @@ true of you.
 - Connect: `kubectl version` shows your kubectl's version and the cluster's;
   `kubectl config view --minify` shows the cluster's address and the namespace
   your kubeconfig names.
-- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): three
-  nodes, one control plane node and two worker nodes, running RKE2. (A worker
+- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): one
+  control plane node and the worker nodes, all running RKE2. (A worker
   node is a machine; Worker is a Clusterboard component. They are unrelated.)
 - Say what the control plane does and where it runs: the API server every
   `kubectl` command talks to, etcd holding the cluster's state, the scheduler
   picking a node for each pod, and the controllers making what runs match what
   you asked for. Here the control plane node also runs pods, so yours can land
-  on any of the three.
+  on any node.
 - Say what every node runs: the kubelet, which starts and watches the
   containers of pods scheduled there, and **containerd**, which runs them.
 - Explain why no node has Docker, yet your Docker-built images run: an image is
@@ -160,7 +160,7 @@ true of you.
 - Explain why this is not a mistake to fix: on a shared cluster, the boundary
   stops one student deleting another's work. The error names the exact missing
   verb, resource, and scope: what you would need to write a Role allowing it.
-  See [ADR 0002](../../docs/adr/0002-shared-cluster-namespace-tenancy.md).
+  See [ADR 0003](../../docs/adr/0003-shared-private-cluster-through-a-student-vm.md).
 
 ### Deploy API alone, then delete its pod
 
@@ -180,7 +180,7 @@ has every command and its output. Along the way:
 - Delete the pod and watch a new one, with a new name, replace it. Say why the
   port-forward died with the old pod.
 - Explain the difference from Session 1: under compose, Docker **restarted** a
-  container on the same compose VM. Here a controller **replaced** a pod, and
+  container on the same Student VM. Here a controller **replaced** a pod, and
   the new one could land on any node.
 
 ## Planted failures in this session
@@ -204,7 +204,7 @@ container that never started, and that silence is the answer. Go back to
 - API is on the cluster, replaced when it dies. It is also alone: no Db, so
   every answer is a 503; no Web, so no dashboard; no Kubernetes Service, so the
   only way in is a port-forward to one pod, which dies with that pod.
-- Say what Clusterboard needs here to work as it did on your compose VM: every
+- Say what Clusterboard needs here to work as it did on your Student VM: every
   component, their configuration, Db's data somewhere that outlives its pod,
   and stable names for components to find each other. That is Session 3.
 
@@ -221,6 +221,6 @@ From [CONTEXT.md](../../CONTEXT.md): **image**, **tag**, and **digest** are
 three different things. New this session:
 **node**, **pod**, **Deployment**, **replica**, **namespace**, **kubeconfig**,
 **RKE2**, **containerd**, **container runtime interface**. A node is a machine
-of the cluster, never your compose VM. There is still no bare "service": this
+of the cluster, never your Student VM. There is still no bare "service": this
 session has no Kubernetes Service at all, and `api` in `app/compose.yaml` is a
 compose service.

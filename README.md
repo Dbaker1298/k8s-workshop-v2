@@ -1,7 +1,7 @@
 # Docker + Kubernetes Workshop
 
 Four sessions that take one application from docker-compose on a single VM to a
-three-node Kubernetes cluster. By the end you should be able to say, and defend
+shared Kubernetes cluster. By the end you should be able to say, and defend
 in an interview:
 
 > I can containerize Clusterboard, run it under compose, and deploy it to
@@ -12,7 +12,7 @@ in an interview:
 You should be comfortable in a terminal and able to read code. You do not need
 to have operated Kubernetes. Docker experience helps: Session 1 is a working
 session, not an install clinic. Run `docker run --rm hello-world` on your
-compose VM before the first call.
+Student VM before the first call.
 
 ## Clusterboard
 
@@ -21,7 +21,7 @@ self-referential: its dashboard shows which replica answered your request, which
 node that replica runs on, and which version it is. Together those three fields
 are **served-by**.
 
-Under docker-compose everything runs on your compose VM, so the node column shows
+Under docker-compose everything runs on your Student VM, so the node column shows
 one value. On the cluster it shows three, and the replica name changes whenever
 a pod is deleted. The dashboard shows you what an orchestrator adds.
 
@@ -41,7 +41,7 @@ Each session ends where the next one's problem begins.
 1. **Clusterboard in containers, on one VM.** Multi-stage Dockerfiles, build,
    run, logs, exec, port publishing, a named volume for Db, compose service DNS,
    and scaling API to three. It ends when you notice everything dies with the
-   compose VM.
+   Student VM.
 2. **Images, registries, and meet the cluster.** Layers, cache, tags, and pushing
    to your own Docker Hub account. Then the cluster: the control plane and worker
    nodes, containerd instead of Docker, namespaces, and deploying API alone, then
@@ -83,7 +83,7 @@ Both are deliberate. Please don't "fix" them.
   Ingress, through Traefik, comes later, in Session 4.
 
 The cluster is shared: you get one namespace, a kubeconfig scoped to it, and no
-SSH to any node. See [ADR 0002](docs/adr/0002-shared-cluster-namespace-tenancy.md).
+SSH to any node. See [ADR 0003](docs/adr/0003-shared-private-cluster-through-a-student-vm.md).
 [docs/cluster.md](docs/cluster.md) describes the cluster and how it is built.
 
 When something on the cluster breaks, as it will, sometimes on purpose, climb
@@ -99,29 +99,35 @@ there is no bare "service", only a **compose service** or a
 
 ## Getting started
 
-You need Docker with the compose plugin on your own VM,
-[Task](https://taskfile.dev/installation/), and `git`. Sessions 2 to 4 also need
-`kubectl` and the kubeconfig your instructor gives you.
+Start with the [student setup guide](docs/student-setup.md). It takes about 15
+minutes, on your laptop, and gets you a terminal on your Student VM. Every terminal
+there is recorded and kept for a year, so read its rule for secrets first.
+
+Your Student VM already has every tool the workshop uses, your kubeconfig, and a
+read-only deploy key for this repo, with SSH set to reach GitHub at `ssh.github.com`
+on port 443. So the clone asks you for nothing:
 
 ```sh
-git clone git@github.com:Dbaker1298/k8s-workshop.git
-cd k8s-workshop
+git clone git@github.com:Dbaker1298/k8s-workshop-v2.git
+cd k8s-workshop-v2
 task
 ```
 
-`task up` then runs Clusterboard on your compose VM. Open
-`http://<your-vm>:8000` in a browser: the dashboard shows which container served
-the page, which compose VM it ran on, its version, and the hit count, which goes
-up as you refresh. On the cluster the same fields name a replica and its node.
-Web forwards `/api/` to API, so `curl localhost:8000/api/served-by` asks API the
-same question from the command line. The first `task up` writes your Db password
-to `app/.env`, which is gitignored so credentials are never committed.
+A push to this repo will be refused. The guide shows how to keep your work in a
+private repo of your own.
 
-The other tasks also need Go 1.21 or newer, which downloads the exact toolchain
-pinned in the `go.mod` files on first use. `task test` and `task seam2` also need
-a C compiler (`gcc`) for the race detector. `task lint`, `task secrets`, and
-`task hooks` build the pinned tools into `.bin/` the first time. `task lint` also
-needs Node.js 24 or newer for Web.
+`task up` then runs Clusterboard on your Student VM. Start its
+[forward](docs/browser-access.md) and open `http://localhost:18000` in a browser: the
+dashboard shows which container served the page, which Student VM it ran on, its
+version, and the hit count, which goes up as you refresh. On the cluster the same
+fields name a replica and its node. Web forwards `/api/` to API, so
+`curl localhost:8000/api/served-by` on your Student VM asks API the same question
+from the command line. The first `task up` writes your Db password to `app/.env`,
+which is gitignored so credentials are never committed.
+
+Go downloads the exact toolchain pinned in the `go.mod` files on first use.
+`task lint`, `task secrets`, and `task hooks` build the pinned tools into `.bin/`
+the first time.
 
 `task` on its own lists every command. The main ones:
 

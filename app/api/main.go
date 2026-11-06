@@ -7,7 +7,7 @@
 //
 //	REPLICA_NAME  the name served-by reports; defaults to the hostname, which is
 //	              the container ID under compose and the pod name under Kubernetes
-//	NODE_NAME     the machine API runs on: the compose VM, or a node
+//	NODE_NAME     the machine API runs on: the Student VM, or a node
 //	PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
 //	              how to reach Db, read by the Postgres driver itself
 //
@@ -90,7 +90,7 @@ func identity() (servedBy, error) {
 	}
 	node := os.Getenv("NODE_NAME")
 	if node == "" {
-		return servedBy{}, errors.New("NODE_NAME is not set: it must name the compose VM or the node")
+		return servedBy{}, errors.New("NODE_NAME is not set: it must name the Student VM or the node")
 	}
 	return servedBy{Replica: replica, Node: node, Version: version}, nil
 }

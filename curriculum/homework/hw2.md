@@ -49,13 +49,13 @@ write half a page answering:
 - What is the **container runtime interface**, and what problem did it solve for
   Kubernetes?
 - What is **containerd**, and how is it related to Docker Engine, which you ran
-  on your compose VM?
+  on your Student VM?
 - What was **dockershim**, why did Kubernetes remove it, and in which version?
 - What did its removal change for someone who builds images with Docker? For
   someone whose tools ran `docker` on the nodes?
 - Why does RKE2 ship containerd rather than Docker?
 - On a node with no `docker` command, how would you list its containers? (You
-  have no SSH, so answer on paper.)
+  cannot open a shell on a node, so answer on paper.)
 
 Check your evidence: `kubectl describe pod` on your Session 2 pod showed a
 **Container ID** and an **Image ID**. Explain both.
@@ -84,16 +84,20 @@ Kubernetes?" wants it said aloud, with the reason for each row.
 
 **Feeds:** P10.
 
-[docs/cluster.md](../../docs/cluster.md) describes your cluster: three Vultr
-instances, and the plan each is on. Using Vultr's published pricing, answer:
+[docs/cluster.md](../../docs/cluster.md) gives your cluster's instance type,
+region, disk, public address, and Lab Hours, but no prices. Read AWS's published
+prices on your laptop: your Student VM's DNS blocks the pricing pages. Answer:
 
-- What does one node cost an hour? What does the whole cluster cost an hour, a
-  day, and for two weeks, if left running from Session 1 to Session 4?
-- When does billing stop? Does powering the instances off stop it?
-- What destroys the whole cluster, and how long would it take to get it back?
-  What is lost, and why does that not matter here?
-- The cluster has one control plane node. What would three cost, and what would
-  they buy? Keep your answer for P10.
+- What does one node cost for an hour of running, with its disk and address? What
+  does the whole cluster cost an hour, and for one week of Lab Hours?
+- What is the difference between stopping an instance and destroying it? Which
+  charges does each end, and which keep running? What is lost when the whole
+  cluster is destroyed, and why does that not matter here?
+- The cluster stops most nights. What survives a nightly stop, and what does
+  not? Think about your pods, your Db's data, and each node's addresses.
+- The cluster has one control plane node. Could two of today's nodes join the
+  control plane, making three, and at what cost? What would that buy? Keep your
+  answer for P10.
 
 Give the source and the date you read each price: a price without both is a
 guess.
