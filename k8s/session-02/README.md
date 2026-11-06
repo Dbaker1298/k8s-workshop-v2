@@ -63,7 +63,7 @@ Failed to pull image "platform1298/k8s-workshop:api-v1.0": ... docker.io/platfor
 A repository that does not exist, or is private, `k8s-worksop`:
 
 ```
-Failed to pull image "platform1298/k8s-worksop:api-v1.0.0": ... pull access denied, repository does not exist or may require authorization
+Failed to pull image "platform1298/k8s-worksop:api-v1.0.0": ... pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
 ```
 
 Fix the image in `api.yaml` and apply again. [The diagnostic
@@ -121,7 +121,7 @@ curl -s localhost:8080/api/served-by
 ```
 
 ```json
-{"error":"Db unavailable","served_by":{"replica":"api-5b7f9fd448-9mtk8","node":"k8s-workshop-worker-1","version":"v1.0.0"}}
+{"error":"Db unavailable","served_by":{"replica":"api-9fd57d7dd-hxr52","node":"ip-10-200-0-14.ec2.internal","version":"v1.0.0"}}
 ```
 
 The 503 and the error are both correct: with no Db here, API cannot count the
