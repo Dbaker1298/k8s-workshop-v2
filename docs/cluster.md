@@ -42,6 +42,8 @@ change, and 30 Student VMs were online at 11 minutes (rehearsal, 2026-11-04).
 - **One namespace and one kubeconfig scoped to it.** In your namespace you can
   create and delete any workload, ConfigMap, Secret, PersistentVolumeClaim,
   Kubernetes Service, or Ingress. Nothing outside it is yours to read or change.
+  One Secret is not yours to delete: `student-token` holds the credential your
+  kubeconfig uses, and deleting it locks you out of your namespace.
 - **Pod Security `baseline`, enforced in your namespace.** A privileged pod, or
   one that mounts a node's filesystem or joins its network, is refused: each
   would step past the namespace boundary onto the node.

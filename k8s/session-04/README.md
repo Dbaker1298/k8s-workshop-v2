@@ -42,9 +42,13 @@ them in place: Db keeps its claim, and the hit count carries on.
 
 ## Fill in the TODOs
 
-- **secret.yaml, password**: Session 3's password, if its Db is still running.
-  Postgres set it when it first created its data, which is on the claim this
-  directory keeps. A new password locks API and Worker out of Db.
+- **secret.yaml, password**: the password of the Db running in your namespace,
+  if one is. Postgres set it when it first created its data, which is on the
+  claim this directory keeps, and a new password locks API and Worker out of Db.
+  If the instructor's warm-up filled an empty namespace, that Db's password is
+  not yours, so read it from the cluster rather than from memory:
+  `kubectl get secret db -o jsonpath='{.data.password}' | base64 -d`. With no Db
+  running, make one up.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, at v1.0.0.
 - **api.yaml and web.yaml, limits**: each pod Burstable, and Web's memory at 64Mi.
   Db's and Worker's `resources:` show how they are written.

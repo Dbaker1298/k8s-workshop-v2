@@ -22,7 +22,7 @@ spec:
     # your forward. Your kubeconfig names your namespace. Fill it before the
     # paths: a rule with no host matches every host, other students' too.
     - http:
-        # TODO: paths. Every request whose path starts with /api (all of API's
-        # routes do) to API, and everything else to Web.
+        # TODO: paths. Every request whose path starts with /api (every API
+        # route the dashboard calls does) to API, and everything else to Web.
         # `kubectl explain ingress.spec.rules.http.paths` shows the fields.
         paths: []
