@@ -164,7 +164,7 @@ This is the moment the whole workshop has been building towards. Stop and look.
 
 ### Reach the dashboard through a NodePort
 
-- Read `8080:31711/TCP`, or yours, in `kubectl get service web`: a port
+- Read `8080:32063/TCP`, or yours, in `kubectl get service web`: a port
   Kubernetes picked from a range, open on every node, forwarded to wherever Web
   runs. Compare `ports: "8000:8080"` under compose: one port you chose, on one
   Student VM.
@@ -261,11 +261,11 @@ every production question about storage starts here.
     Read its Events from the bottom:
 
     ```
-    0/3 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 2 node(s) didn't match Pod's node affinity/selector.
+    0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
     ```
 
     The PersistentVolume rules out one node: the data is not there. The pod
-    rules out the other two: you told it not to go there. No node satisfies
+    rules out the other four: you told it not to go there. No node satisfies
     both.
   - **get**, again, on the claim: `kubectl get pvc db-data` is still `Bound`,
     naming the old node. The claim is not broken.
@@ -284,7 +284,7 @@ every production question about storage starts here.
   use, your Db pod deleted, and its replacement with nowhere to go:
 
   ```
-  0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) didn't match PersistentVolume's node affinity.
+  0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
   ```
 
 - Say what this means in production: with local-path storage, losing one node

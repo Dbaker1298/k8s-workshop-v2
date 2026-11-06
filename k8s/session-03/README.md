@@ -141,12 +141,13 @@ kubectl get service web
 
 ```
 NAME   TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
-web    NodePort   10.43.154.117  <none>        8080:31711/TCP   1m
+web    NodePort   10.43.15.131   <none>        8080:32063/TCP   15s
 ```
 
-`8080:31711` means port 31711 on every node leads to the Kubernetes Service's
-port 8080. Nothing outside the cluster's network reaches a node, so your
-laptop's browser arrives through a forward to that port:
+`8080:32063` means port 32063 on every node leads to the Kubernetes Service's
+port 8080. Kubernetes picks the port from 30000 to 32767, so yours differs.
+Nothing outside the cluster's network reaches a node, so your laptop's browser
+arrives through a forward to that port:
 
 - **Target**: a node's NodePort, the port above.
 - **URL**: <http://localhost:18082>.
@@ -265,14 +266,14 @@ The old pod stops, and its replacement stays `Pending` forever.
 `kubectl describe pod -l app=db` says why:
 
 ```
-0/3 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 2 node(s) didn't match Pod's node affinity/selector.
+0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
 ```
 
 The instructor will show the same from the other side: a node really taken
 out of use, your Db pod deleted, and its replacement with nowhere to go:
 
 ```
-0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) didn't match PersistentVolume's node affinity.
+0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
 ```
 
 Either way, Db's data is on one node, and Db cannot start anywhere else. Every
