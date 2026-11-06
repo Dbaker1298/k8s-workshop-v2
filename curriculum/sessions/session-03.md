@@ -87,6 +87,16 @@ hand you.
   empty until you set them. Apply your `api.yaml` after that load. Setting a
   Kubernetes Service selector that was empty is the selector-mismatch lesson,
   on an object you did not have to build from nothing.
+- Read what each empty selector does before you fix it. With web's, the
+  dashboard does not load at all. With db's, API's replicas stay `0/1`, because
+  their readiness asks Db, and the dashboard's calls to API get `502`. Either
+  way, `kubectl describe service <name>` shows an empty `Endpoints` line. Set
+  them in the cluster, `app: db` and `app: web`:
+
+  ```sh
+  kubectl edit service db
+  kubectl edit service web
+  ```
 
 ### Replace compose's configuration with a ConfigMap and a Secret
 
@@ -109,12 +119,17 @@ hand you.
 
 ### Apply it, and watch it come up without `depends_on`
 
-- Apply the directory and watch ("Apply it" in the README):
+- Apply your `api.yaml`, alone, and watch ("Apply it" in the README):
 
   ```sh
-  kubectl apply -f k8s/session-03/
+  kubectl apply -f k8s/session-03/api.yaml
   kubectl get pods -o wide --watch
   ```
+
+  Do not apply the whole directory here. Your other files are still
+  skeletons, and applying them over the instructor's load strips those objects
+  back toward the skeletons: Web's Kubernetes Service, for one, loses its
+  NodePort. Homework 3, with every file filled, applies the directory.
 
 - Read the order things become ready in: Db pulls Postgres and starts; API's
   three replicas show `0/1` until each reaches Db; Worker may restart once or
@@ -321,7 +336,7 @@ Each comes from a step above; the README shows each exact output.
 | Planted failure   | How you meet it                            | Symptom                                                            | Rung that resolves it             |
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------------ | --------------------------------- |
 | config-key        | `secret.yaml` applied without its password | Every pod but Web's `CreateContainerConfigError`                   | describe                          |
-| selector-mismatch | A Kubernetes Service's selector left out   | Every pod `Running`; `Endpoints: <none>`; the dashboard gets `502` | describe (the Kubernetes Service) |
+| selector-mismatch | A Kubernetes Service's selector left out   | Empty `Endpoints`. web's: no dashboard. db's: API `0/1`, `502`     | describe (the Kubernetes Service) |
 | not-ready         | Db scaled to zero                          | API `Running` but `0/1`, no restarts; the dashboard gets `502`     | describe (its Events)             |
 | bad-probe         | API's readiness probe on `/health`         | One new API replica `0/1`, no restarts; the rollout stalls         | describe (its Events)             |
 | stranded-pvc      | Db patched onto a node its data is not on  | Db `Pending`; API `0/1`; the dashboard's calls to API fail         | describe (its Events)             |

@@ -124,6 +124,7 @@ curl -s localhost:8080/api/served-by
 {"error":"Db unavailable","served_by":{"replica":"api-9fd57d7dd-hxr52","node":"ip-10-200-0-14.ec2.internal","version":"v1.0.0"}}
 ```
 
+`-s` hides the status line; `curl -si` shows it: `503 Service Unavailable`.
 The 503 and the error are both correct: with no Db here, API cannot count the
 hit. It still says who served you: a replica named after its pod, on a cluster
 node. Db and the hit count arrive in Session 3.
