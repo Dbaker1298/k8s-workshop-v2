@@ -36,7 +36,7 @@ and change what students do to see it. Prose avoids the node count, which is sta
   `kube-system` requests about 3.7 of them (rehearsal 3), leaving about 16.3. Each
   namespace requests 560m at five replicas, plus a 50m surge pod during a rollout, so
   five fit 29 students, or 26 if every namespace rolls out at once. At 30, seven
-  replicas stayed `Pending`, which would look like a planted failure. Workshop 1's 24
+  replicas stayed `Pending`, which would look like a planted failure. Workshop 1's 26
   students keep five; a larger class needs more CPU (Dbaker1298/still-learning#136)
   or fewer replicas.
 - **Homework 2's cost research prices AWS, and asks what stopping leaves running.**
