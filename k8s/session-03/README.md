@@ -3,8 +3,8 @@
 Session 2 ran API alone, with no Db and no way in but a port-forward. This
 directory is all of Clusterboard, each component a Deployment, configured by a
 ConfigMap and a Secret, with Db's data on a PersistentVolumeClaim and
-Kubernetes Services joining them. Apply it at once and open the dashboard: the
-node column, your compose VM all through Session 1, now shows three nodes.
+Kubernetes Services joining them. Open the dashboard once it is running: the
+node column, your Student VM all through Session 1, now shows more than one.
 
 ## What this directory contains
 
@@ -21,15 +21,15 @@ node column, your compose VM all through Session 1, now shows three nodes.
 
 `api.yaml` is Session 2's, grown. Every change in the diff is one of these:
 
-- **replicas** is three, one per node.
+- **replicas** is three, spread across the nodes.
 - **Db's settings** arrive as environment variables, as under compose:
   `PGHOST`, `PGDATABASE`, and `PGUSER` from the ConfigMap, and `PGPASSWORD`
   from the Secret.
 - **Probes**: a readiness probe and a liveness probe, which you write.
 - **A Kubernetes Service**, `api`, so Web can reach API by name.
-- **A topology spread constraint**, asking the scheduler to put each replica on
-  its own node. Without it, two can share a node, and the node column shows two
-  values where it could show three.
+- **A topology spread constraint**, asking the scheduler to prefer a different
+  node for each replica. It is a preference, not a rule: on a busy cluster two
+  can still share a node, which is normal scheduling, not a fault.
 - **The selector is a gap.** Session 2 gave you `matchLabels`; here you write
   it, in every Deployment and Kubernetes Service.
 - The port and `NODE_NAME` are filled in: you wrote them in Session 2. The
@@ -37,8 +37,8 @@ node column, your compose VM all through Session 1, now shows three nodes.
 
 Everything else is new. Session 2's directory is unchanged: the two repeat
 each other on purpose, so the diff is the lesson. Your Session 2 Deployment is
-also called `api`, so applying this directory updates it rather than adding a
-second.
+also called `api`, so applying this directory's `api.yaml` updates it rather
+than adding a second.
 
 ## Compose to Kubernetes
 
@@ -56,7 +56,7 @@ reproduce this table from memory.
 | The named volume `db-data`                                       | The PersistentVolumeClaim `db-data`, on the local-path StorageClass               |
 | The compose service name `db` or `api`, answered by Docker's DNS | The ClusterIP Kubernetes Service `db` or `api`, answered by cluster DNS           |
 | The network `clusterboard`                                       | Your namespace: inside it, a bare name like `db` finds that Kubernetes Service    |
-| `ports: "8000:8080"` on `web`, one port on your compose VM       | The NodePort Kubernetes Service `web`, one port on every node                     |
+| `ports: "8000:8080"` on `web`, one port on your Student VM       | The NodePort Kubernetes Service `web`, one port on every node                     |
 | No `ports:` on `worker`                                          | No Kubernetes Service for Worker                                                  |
 | `healthcheck:` on `web`                                          | `readinessProbe` and `livenessProbe` on Web, and on API, which had no healthcheck |
 | `depends_on:`                                                    | Nothing. Each component retries or is restarted, and readiness holds traffic back |
@@ -81,16 +81,17 @@ Every file but `configmap.yaml` is a manifest skeleton. The gaps:
   Deployment's own pod template.
 - **Every Kubernetes Service, selector**: the labels of the pods it sends
   traffic to. Its `selector` takes them directly, with no `matchLabels`.
-- **db.yaml, claimName**: which PersistentVolumeClaim is the `data` volume in
-  Db's pod.
-- **api.yaml, replicas**: enough for the node column to show every node.
+- **db.yaml, the claim**: the `data` volume in Db's pod is a
+  `persistentVolumeClaim`, whose `claimName` is the PersistentVolumeClaim at the
+  top of the file.
+- **api.yaml, replicas**: three, so the node column shows more than one node.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, as in Session 2.
   See [docs/images.md](../../docs/images.md).
 - **api.yaml, readinessProbe and livenessProbe**: "Readiness and liveness",
   below, says what each should ask; Web's probes in `web.yaml` show the form.
 - **web.yaml, type**: the type that opens a port on every node.
 
-Selectors are how every piece of Kubernetes finds every other, and nothing
+Selectors are how every piece of Kubernetes finds every other, and little
 checks that they agree. A Deployment whose selector misses its own pod template
 is refused; a Kubernetes Service whose selector misses is created, and quietly
 sends its traffic nowhere.
@@ -109,26 +110,47 @@ With everything but the password filled in, every pod except Web's sits in
 Error: couldn't find key password in Secret <your namespace>/db
 ```
 
-Add the password and apply again. The pods start without being deleted: the
-kubelet keeps retrying.
+Add the password and apply the Secret, `kubectl apply -f
+k8s/session-03/secret.yaml`. The pods start without being deleted: the kubelet
+keeps retrying.
 
-With a Kubernetes Service's selector left out, nothing is behind it:
-`kubectl describe service api` shows `Endpoints: <none>`, and the dashboard's
-calls to API get `502 Bad Gateway` from Web.
+With a Kubernetes Service's selector left out, nothing is behind it, and
+`kubectl describe service <name>` shows an empty `Endpoints` line. What you see
+depends on which one:
+
+- **web**: every pod can be `1/1 Running`, and the dashboard does not load at
+  all. The NodePort has no pod to send to.
+- **db**: Db's pod is `1/1 Running`, but API's replicas stay `0/1`, because
+  their readiness probe asks Db, and Worker may restart. The dashboard loads, and
+  its calls to API get `502 Bad Gateway` from Web.
+- **api**: every pod `1/1 Running`, and the dashboard's calls to API get
+  `502 Bad Gateway` from Web.
 
 ## Apply it
 
+In the session, apply `api.yaml` alone, after your instructor's load:
+
 ```sh
-kubectl apply -f k8s/session-03/
+kubectl apply -f k8s/session-03/api.yaml
 kubectl get pods -o wide --watch     # Ctrl-C once every pod is 1/1 Running
 ```
 
-Db pulls Postgres and starts. API's three replicas start at once and show
-`0/1` until each reaches Db: the readiness probe holding traffic back. Worker
-exits if Db is not answering when it starts, so it may restart once or twice.
-Nothing waits, as `depends_on:` made it under compose; each retries, or is
+Do not apply the whole directory in the session. Your `db.yaml`, `web.yaml`, and
+`worker.yaml` are still skeletons, and applying them over the objects your
+instructor loaded strips those objects back toward the skeletons: Web's
+Kubernetes Service, for one, loses its NodePort. Set the db and web Kubernetes
+Service selectors in the cluster instead, with `kubectl edit service db` and
+`kubectl edit service web`. In homework 3, where you fill every file,
+`kubectl apply -f k8s/session-03/` applies them all.
+
+Db pulled Postgres and started when your instructor loaded it. Worker exits if
+Db is not answering when it starts, so it may have restarted once or twice. API's
+three replicas start at once and show `0/1` until each reaches Db, the readiness
+probe holding traffic back, and none can until db's Kubernetes Service selects
+Db's pod. In homework 3, applying the whole directory, you see all of it in one
+watch. Nothing waits, as `depends_on:` made it under compose; each retries, or is
 restarted, until it works. `-o wide` shows each pod's node: API's three
-replicas should be on three different nodes.
+replicas usually land on different nodes, as the constraint prefers.
 
 ## Open the dashboard
 
@@ -141,22 +163,22 @@ kubectl get service web
 
 ```
 NAME   TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
-web    NodePort   10.43.154.117  <none>        8080:31711/TCP   1m
+web    NodePort   10.43.15.131   <none>        8080:32063/TCP   15s
 ```
 
-`8080:31711` means port 31711 on every node leads to the Kubernetes Service's
-port 8080. `kubectl get nodes` is Forbidden to you, but your kubeconfig holds a
-node's address, the control plane node's:
+`8080:32063` means port 32063 on every node leads to the Kubernetes Service's
+port 8080. Kubernetes picks the port from 30000 to 32767, so yours differs.
+Nothing outside the cluster's network reaches a node, so your laptop's browser
+arrives through a forward to that port:
 
-```sh
-kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'
-```
+- **Target**: a node's NodePort, the port above.
+- **URL**: <http://localhost:18082>.
 
-It prints `https://<address>:6443`, the Kubernetes API. Open
-`http://<address>:<the port>` in a browser and refresh a few times. The replica
-name and node change as API's Kubernetes Service picks a replica per request,
-and the hit count climbs: three nodes, where compose showed one. Web itself
-runs on only one; any node's port leads to it.
+[Browser access](../../docs/browser-access.md#nodeport) has the command. Open
+the URL and refresh a few times. The replica name and node change as API's
+Kubernetes Service picks a replica per request, and the hit count climbs: more
+than one node, where compose showed one. Web itself runs on only one; any
+node's port leads to it.
 
 ## Readiness and liveness
 
@@ -266,14 +288,14 @@ The old pod stops, and its replacement stays `Pending` forever.
 `kubectl describe pod -l app=db` says why:
 
 ```
-0/3 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 2 node(s) didn't match Pod's node affinity/selector.
+0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
 ```
 
 The instructor will show the same from the other side: a node really taken
 out of use, your Db pod deleted, and its replacement with nowhere to go:
 
 ```
-0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) didn't match PersistentVolume's node affinity.
+0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
 ```
 
 Either way, Db's data is on one node, and Db cannot start anywhere else. Every

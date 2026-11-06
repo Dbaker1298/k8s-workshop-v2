@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0003
 ---
 
 # One shared cluster with namespace-per-student tenancy, and no student SSH

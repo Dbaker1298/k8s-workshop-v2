@@ -7,11 +7,11 @@ custom 3-tier app ("Clusterboard") from docker-compose on a single VM to an RKE2
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `Dbaker1298/k8s-workshop`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `Dbaker1298/k8s-workshop-v2`, via the `gh` CLI (moving to `Still-Learning-LLC/k8s-workshop-v2` before students are invited). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+The five canonical triage roles, each label string equal to its name, plus repo-specific labels for scope and area. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -30,7 +30,7 @@ API server `task validate` dry-runs the manifests against) by digest in
 
 ## Instructor notes
 
-The instructor repo, `Dbaker1298/k8s-workshop-instructor`, cites this repo by file
+The instructor repo, `Dbaker1298/k8s-workshop-instructor-v2`, cites this repo by file
 path and line number, by section heading, and by command and expected output, in
 `facilitation/`, `planted-failures/`, and `docs/rehearsal-checklist.md`. Nothing
 checks those citations. Any change here that moves a line, renames a heading, or

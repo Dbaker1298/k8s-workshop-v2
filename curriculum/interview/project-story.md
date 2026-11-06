@@ -7,8 +7,8 @@ and nothing here is an answer to copy: an answer learnt by heart sounds it.
 
 Copy this file, fill it in, and say it aloud, timed, until it fits in three
 minutes without notes (homework 4). Rehearse with the architecture diagrams, then
-without: at Session 4's interview debrief you draw them from memory on a
-whiteboard.
+without: at Session 4's interview debrief you draw two of them, 1 and 3, from
+memory on a whiteboard.
 
 ## The architecture
 
@@ -42,7 +42,7 @@ Be ready to say, for each step:
 
 - **Steps 1 and 3**: a NodePort Kubernetes Service opens one port on every node
   and sends traffic to a ready Web pod, on whichever node it is. Under compose
-  this was `ports: "8000:8080"` on one compose VM.
+  this was `ports: "8000:8080"` on one Student VM.
 - **Step 4**: Web finds API by name. `api` is a ClusterIP Kubernetes Service,
   answered by cluster DNS, and it picks one of API's three ready pods. Under
   compose, `api` was a compose service name, answered by Docker's DNS. (D4)
@@ -99,7 +99,7 @@ when its node goes away (D6, P1).
 
 ```mermaid
 flowchart LR
-  B(["Browser"]) -- "port 80, your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
+  B(["Browser"]) -- "a forward to port 80,<br/>your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
   T -- "/" --> W["web Kubernetes Service"]
   T -- "/api" --> A["api Kubernetes Service"]
 ```
@@ -129,14 +129,15 @@ Walk the diagrams. Pick decisions you can defend, and say why, not only what.
 - Which Kubernetes object replaced what, from compose to the cluster. (D5)
 - How traffic gets from the browser to Db. (D4, D12)
 - The one thing on the dashboard that shows what the cluster added over one
-  compose VM. (D7)
+  Student VM. (D7)
 
 > _Your answer:_
 
 ## 3. What broke, and how you found out why (about 60 seconds)
 
 The part interviewers remember. Take one real failure you diagnosed, from your
-homework 3 diagnostic log, and tell it as symptom, diagnosis, fix.
+homework 3 diagnostic log or a troubleshooting round, and tell it as symptom,
+diagnosis, fix.
 
 - What did you see first, exactly? Which command, and what did it say?
 - Which rung of the diagnostic ladder explained it, and what did it show?
