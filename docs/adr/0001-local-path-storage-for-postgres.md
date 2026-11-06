@@ -6,8 +6,8 @@ status: accepted
 
 RKE2 ships no default StorageClass, so the workshop must pick one for Db's
 PersistentVolumeClaim. We use Rancher's local-path provisioner, fully aware that it
-pins a PersistentVolume to the node that first used it, so a rescheduled Db pod on
-another node cannot start. **This failure is the lesson**, not a defect: "my database
+pins a PersistentVolume to the node that first used it, so a Db pod can run only on
+that node: if the node goes, its replacement stays `Pending`. **This failure is the lesson**, not a defect: "my database
 is stranded on a worker node" is the moment students understand what a StorageClass
 actually decides, and it seeds most of the production-hardening question bank.
 

@@ -3,7 +3,7 @@
 Session 2 ran API alone, with no Db and no way in but a port-forward. This
 directory is all of Clusterboard, each component a Deployment, configured by a
 ConfigMap and a Secret, with Db's data on a PersistentVolumeClaim and
-Kubernetes Services joining them. Apply it at once and open the dashboard: the
+Kubernetes Services joining them. Open the dashboard once it is running: the
 node column, your Student VM all through Session 1, now shows more than one.
 
 ## What this directory contains
@@ -37,8 +37,8 @@ node column, your Student VM all through Session 1, now shows more than one.
 
 Everything else is new. Session 2's directory is unchanged: the two repeat
 each other on purpose, so the diff is the lesson. Your Session 2 Deployment is
-also called `api`, so applying this directory updates it rather than adding a
-second.
+also called `api`, so applying this directory's `api.yaml` updates it rather
+than adding a second.
 
 ## Compose to Kubernetes
 
@@ -91,7 +91,7 @@ Every file but `configmap.yaml` is a manifest skeleton. The gaps:
   below, says what each should ask; Web's probes in `web.yaml` show the form.
 - **web.yaml, type**: the type that opens a port on every node.
 
-Selectors are how every piece of Kubernetes finds every other, and nothing
+Selectors are how every piece of Kubernetes finds every other, and little
 checks that they agree. A Deployment whose selector misses its own pod template
 is refused; a Kubernetes Service whose selector misses is created, and quietly
 sends its traffic nowhere.
@@ -110,8 +110,9 @@ With everything but the password filled in, every pod except Web's sits in
 Error: couldn't find key password in Secret <your namespace>/db
 ```
 
-Add the password and apply again. The pods start without being deleted: the
-kubelet keeps retrying.
+Add the password and apply the Secret, `kubectl apply -f
+k8s/session-03/secret.yaml`. The pods start without being deleted: the kubelet
+keeps retrying.
 
 With a Kubernetes Service's selector left out, nothing is behind it, and
 `kubectl describe service <name>` shows an empty `Endpoints` line. What you see
@@ -142,10 +143,12 @@ Service selectors in the cluster instead, with `kubectl edit service db` and
 `kubectl edit service web`. In homework 3, where you fill every file,
 `kubectl apply -f k8s/session-03/` applies them all.
 
-Db pulls Postgres and starts. API's three replicas start at once and show
-`0/1` until each reaches Db: the readiness probe holding traffic back. Worker
-exits if Db is not answering when it starts, so it may restart once or twice.
-Nothing waits, as `depends_on:` made it under compose; each retries, or is
+Db pulled Postgres and started when your instructor loaded it. Worker exits if
+Db is not answering when it starts, so it may have restarted once or twice. API's
+three replicas start at once and show `0/1` until each reaches Db, the readiness
+probe holding traffic back, and none can until db's Kubernetes Service selects
+Db's pod. In homework 3, applying the whole directory, you see all of it in one
+watch. Nothing waits, as `depends_on:` made it under compose; each retries, or is
 restarted, until it works. `-o wide` shows each pod's node: API's three
 replicas usually land on different nodes, as the constraint prefers.
 

@@ -61,12 +61,17 @@ These decisions rest on behaviour nobody has yet seen on the real cluster:
 
 - The dashboard at `<your namespace>.localhost:18081`, with hits climbing, and
   **Ask again** still showing different replicas through a forward.
-- `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/` from a Student VM, a
-  404 for an unmatched host, and the real output of `curl -vk https://10.200.0.10/`.
+- `curl -H "Host: <your namespace>.localhost" http://10.200.0.10/` from a Student VM.
 - Whether idle and 3-hour limits close a forward, and whether one survives
   `docker compose down` and `up`. How long restarting one takes in a round.
-- CPU requested with a full cohort's namespaces at five replicas.
 - A throwaway secret typed at git's and `docker login`'s prompts stays out of the
   session log, and whether logs are truncated without `screen`.
 - A clone with a deploy key over port 443, and a refused push.
-- How long a full rebuild takes, for `docs/cluster.md`.
+
+Seen since, and recorded where they are used:
+
+- CPU requested with a full cohort's namespaces at five replicas: rehearsal 3, in
+  Decisions above.
+- How long a full rebuild takes: `docs/cluster.md` (rehearsal, 2026-11-04).
+- A 404 for an unmatched host, and the real output of `curl -vk https://10.200.0.10/`:
+  `k8s/session-04/README.md`, re-recorded on the AWS cluster.
