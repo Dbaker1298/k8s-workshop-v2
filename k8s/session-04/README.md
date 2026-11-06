@@ -83,13 +83,13 @@ kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
 ```
 
 ```
-NAME                      QOS
-api-847bbd47c9-4vqjs      Burstable
-api-847bbd47c9-d8qnd      Burstable
-api-847bbd47c9-z6cdv      Burstable
-db-6868678b6f-qvpl9       Guaranteed
-web-5bf987cdf6-kk5f8      Burstable
-worker-6658644955-k929t   Burstable
+NAME                     QOS
+api-6cf5bc4984-9wsm5     Burstable
+api-6cf5bc4984-r4slg     Burstable
+api-6cf5bc4984-rhk6n     Burstable
+db-599676cd48-4pnxj      Guaranteed
+web-6c89549cd4-ln7w8     Burstable
+worker-7b5f9f79c-bw7w6   Burstable
 ```
 
 Every pod was replaced, because a change to `resources:` changes the pod
@@ -206,15 +206,15 @@ kubectl get pods -l app=worker
 ```
 
 ```
-NAME                      READY   STATUS    RESTARTS      AGE
-worker-6658644955-crqg6   1/1     Running   3 (85s ago)   101s
-worker-85d4d46c4c-z85pk   0/1     Pending   0             40s
+NAME                     READY   STATUS    RESTARTS   AGE
+worker-5b5678797-m4j4j   0/1     Pending   0          20s
+worker-7b5f9f79c-bw7w6   1/1     Running   0          66s
 ```
 
 `kubectl describe pod` on the `Pending` one says why, under Events:
 
 ```
-0/3 nodes are available: 3 Insufficient memory. ... preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+0/5 nodes are available: 5 Insufficient memory. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
 ```
 
 No node has 16Gi unreserved, so the scheduler has nowhere to put it. Heartbeats
@@ -381,10 +381,10 @@ kubectl get replicasets -l app=api -o wide
 
 ```
 NAME             DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                                 SELECTOR
-api-5874b5c74    3         3         3       64s     api          platform1298/k8s-workshop:api-v2.0.0   app=api,pod-template-hash=5874b5c74
-api-757d98d69d   0         0         0       18m     api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=757d98d69d
-api-847bbd47c9   0         0         0       5m17s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=847bbd47c9
-api-f55564f4     0         0         0       13m     api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=f55564f4
+api-55858b6c77   3         3         3       33s     api          platform1298/k8s-workshop:api-v2.0.0   app=api,pod-template-hash=55858b6c77
+api-5d5c98657c   0         0         0       4m55s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=5d5c98657c
+api-68bf5bddfc   0         0         0       5m18s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=68bf5bddfc
+api-6cf5bc4984   0         0         0       2m39s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=6cf5bc4984
 ```
 
 A Deployment updates by making a new ReplicaSet for the new pod template,
@@ -462,11 +462,11 @@ kubectl get service
 ```
 
 ```
-NAME     TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
-api      ClusterIP      10.43.80.204   <none>        8080/TCP         7m56s
-db       ClusterIP      10.43.199.33   <none>        5432/TCP         7m56s
-web      NodePort       10.43.109.38   <none>        8080:30098/TCP   7m56s
-web-lb   LoadBalancer   10.43.87.22    <pending>     8080:31176/TCP   7m33s
+NAME     TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+api      ClusterIP      10.43.110.202   <none>        8080/TCP         5m55s
+db       ClusterIP      10.43.24.19     <none>        5432/TCP         5m54s
+web      NodePort       10.43.15.131    <none>        8080:32063/TCP   5m54s
+web-lb   LoadBalancer   10.43.72.141    <pending>     8080:30952/TCP   3m31s
 ```
 
 `web-lb` asks for a load balancer. On a cloud, the cloud controller sees the
@@ -483,8 +483,8 @@ load balancers, and its subnets tagged so the controller knows which to use. And
 a load balancer the internet can reach would expose a cluster full of
 deliberately broken workloads, which is why this one has none.
 
-It still works. `8080:31176` shows a LoadBalancer Kubernetes Service is also a
-NodePort one. From your Student VM, `curl http://10.200.0.10:31176/`, with your
+It still works. `8080:30952` shows a LoadBalancer Kubernetes Service is also a
+NodePort one. From your Student VM, `curl http://10.200.0.10:30952/`, with your
 own port, prints Web's page, as `web`'s port does. A load balancer is built on
 top of the node ports. Leave `web-lb` applied, and look again before you clean
 up: still pending.

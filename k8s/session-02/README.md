@@ -63,7 +63,7 @@ Failed to pull image "platform1298/k8s-workshop:api-v1.0": ... docker.io/platfor
 A repository that does not exist, or is private, `k8s-worksop`:
 
 ```
-Failed to pull image "platform1298/k8s-worksop:api-v1.0.0": ... pull access denied, repository does not exist or may require authorization
+Failed to pull image "platform1298/k8s-worksop:api-v1.0.0": ... pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
 ```
 
 Fix the image in `api.yaml` and apply again. [The diagnostic

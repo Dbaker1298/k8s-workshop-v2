@@ -97,7 +97,7 @@ version: Docker has no scheduler to refuse a container.
   still `Running`; **describe** the `Pending` one, and read under Events:
 
   ```
-  0/3 nodes are available: 3 Insufficient memory. ... preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+  0/5 nodes are available: 5 Insufficient memory. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
   ```
 
 - Resolved on **describe**. Heartbeats never stopped: a rolling update stops
