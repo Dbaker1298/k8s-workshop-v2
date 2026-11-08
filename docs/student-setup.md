@@ -18,11 +18,11 @@ One exception, on purpose: Db's workshop password, the one you make up for the S
 
 If a secret does reach your terminal, revoke it where you created it, make a new one, and tell the instructor.
 
-## What you'll get from the instructor
+## What you'll get
 
 - **An email from GitHub inviting you to this repo**, with read access. It's the only invitation email in the workshop, and accepting it is how you're reading this page.
-- **An email from the instructor** saying your AWS access is ready, with your **Student Handle**. The handle is usually your first name in lower case, such as `alex`. It's your username on the Student VM, and several commands below need it.
-- **No email from AWS until you ask for one.** Being added to the workshop sends nothing. Once the instructor says your access is ready, you open the sign-in page in step 2 and enter your email address. Only then does AWS email you a one-time code, from `no-reply@login.awsapps.com`. Check spam if it doesn't arrive within a couple of minutes.
+- **Your Student Handle**, listed next to your name in [Student Handles](student-handles.md). It's usually your first name in lower case, such as `alex`. It's your username on the Student VM, and several commands below need it.
+- **No email from AWS until you ask for one.** Being added to the workshop sends nothing. Your AWS access is ready by the time you can read this page. In step 2 you open the sign-in page and enter the email address listed next to your name in [Student Handles](student-handles.md). Only then does AWS email you a one-time code, from `no-reply@login.awsapps.com`. Check spam if it doesn't arrive within a couple of minutes.
 
 ## What you need
 
@@ -229,7 +229,7 @@ If it says `ForbiddenException ... No access`, the browser approved the sign-in 
 
 ## 5. Open a terminal on your Student VM
 
-First, save your Student Handle in this window. Paste the line for your laptop, and change `YOUR-HANDLE` to your handle, such as `alex`. A new window forgets it, so do this in every window you open.
+First, save your Student Handle in this window. Paste the line for your laptop, and change `YOUR-HANDLE` to your handle, such as `alex`. Find it in [Student Handles](student-handles.md) if you need to. A new window forgets it, so do this in every window you open.
 
 PowerShell:
 
