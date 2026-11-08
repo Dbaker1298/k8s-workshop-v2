@@ -19,6 +19,8 @@ true of you.
 - Your homework 3 diagnostic log, and your Session 3 list of what you would not
   run in production.
 - Your kubeconfig and kubectl, both already on your Student VM.
+- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
+  instructor may have corrected something since you cloned.
 - Commands below run from the root of this repo.
 
 ## Goals

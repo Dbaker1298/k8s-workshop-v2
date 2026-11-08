@@ -2,7 +2,7 @@
 
 Everything you need on your own laptop for this workshop. All the lab tools (Docker, kubectl, Task, Go, Node, git) are already on your **Student VM** in AWS. Your laptop only has to sign in and open a terminal on it.
 
-Do this before the first Session. It takes about 15 minutes.
+Steps 1 to 4 take about 15 minutes, and you can do them any time before the first Session. Steps 5 to 8 need your Student VM running: the instructor tells you when it is, on the evening of the first Session, before it starts.
 
 ## Before you start: your terminals are recorded
 
@@ -22,7 +22,7 @@ If a secret does reach your terminal, revoke it where you created it, make a new
 
 - **An invitation to this GitHub repo**, with read access. It's how you're reading this page.
 - Word that your access is ready. **AWS sends you no invitation email.** The first email comes during step 2, when you enter your address at the sign-in page: a one-time code from `no-reply@login.awsapps.com`. Check spam if it doesn't arrive within a couple of minutes.
-- Your **Student Handle**, such as `s01-jdoe`. It's your username on the Student VM.
+- Your **Student Handle**, usually your first name, such as `alex`. It's your username on the Student VM.
 
 ## What you need
 
@@ -149,7 +149,7 @@ aws ssm start-session --profile sl-lab-student --target $(aws ec2 describe-insta
 
 ### Check
 
-You'll see `Starting session with SessionId: ...`, a line reading `cd ~ && exec bash -l` (that's expected), then a bash prompt in your home directory, such as `[s01-jdoe@ip-10-200-0-37 ~]$`. Run:
+You'll see `Starting session with SessionId: ...`, a line reading `cd ~ && exec bash -l` (that's expected), then a bash prompt in your home directory, such as `[alex@ip-10-200-0-37 ~]$`. Your Student VM runs Rocky Linux 9. Run:
 
 ```sh
 whoami
@@ -215,7 +215,7 @@ Clusterboard runs **on the Student VM** or on the cluster, never on your laptop.
 
 ## 8. Final check
 
-Do this once, a few days before the workshop, so there's time to fix anything.
+Do this once your Student VM is running, before the first Session starts. Steps 1 to 4 you can check days ahead.
 
 - [ ] Steps 1, 4, 5 and 6 each showed what their **Check** said.
 - [ ] In a terminal, `docker run --rm hello-world` prints `Hello from Docker!`

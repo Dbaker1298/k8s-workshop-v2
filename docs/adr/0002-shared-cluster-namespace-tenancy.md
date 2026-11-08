@@ -2,6 +2,10 @@
 status: superseded by ADR-0003
 ---
 
+> Historical. This records the first design, on a three-node cluster with compose
+> on each student's own hardware. [docs/cluster.md](../cluster.md) describes the
+> cluster you use, and ADR 0003 how you reach it.
+
 # One shared cluster with namespace-per-student tenancy, and no student SSH
 
 The cohort shares a single three-node RKE2 cluster. Each student gets one namespace and

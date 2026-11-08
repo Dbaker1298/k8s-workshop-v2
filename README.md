@@ -11,8 +11,8 @@ in an interview:
 
 You should be comfortable in a terminal and able to read code. You do not need
 to have operated Kubernetes. Docker experience helps: Session 1 is a working
-session, not an install clinic. Run `docker run --rm hello-world` on your
-Student VM before the first call.
+session, not an install clinic: the
+[setup guide](docs/student-setup.md) gets you to a working terminal first.
 
 ## Clusterboard
 
@@ -22,7 +22,7 @@ node that replica runs on, and which version it is. Together those three fields
 are **served-by**.
 
 Under docker-compose everything runs on your Student VM, so the node column shows
-one value. On the cluster it shows three, and the replica name changes whenever
+one value. On the cluster it shows more than one, and the replica name changes whenever
 a pod is deleted. The dashboard shows you what an orchestrator adds.
 
 Clusterboard has four components:
@@ -75,7 +75,7 @@ references the manifests use.
 Both are deliberate. Please don't "fix" them.
 
 - **Db uses local-path storage.** Its PersistentVolume is pinned to one node, so
-  if the Db pod is rescheduled to another node it cannot start. That stranded
+  Db can run only there: if that node goes, Db's replacement stays `Pending`. That stranded
   database is one of the lessons. See
   [ADR 0001](docs/adr/0001-local-path-storage-for-postgres.md).
 - **NodePort comes before Ingress.** A NodePort Kubernetes Service exposes
@@ -125,31 +125,16 @@ fields name a replica and its node. Web forwards `/api/` to API, so
 from the command line. The first `task up` writes your Db password to `app/.env`,
 which is gitignored so credentials are never committed.
 
-Go downloads the exact toolchain pinned in the `go.mod` files on first use.
-`task lint`, `task secrets`, and `task hooks` build the pinned tools into `.bin/`
-the first time.
+The ones you use. `task` on its own lists the rest, which keep the repo itself
+checked:
 
-`task` on its own lists every command. The main ones:
-
-| Command           | What it does                                          |
-| ----------------- | ----------------------------------------------------- |
-| `task env`        | Write `app/.env`: hostname and a random Db password   |
-| `task build`      | Build the Clusterboard images                         |
-| `task up`         | Run the compose stack                                 |
-| `task down`       | Stop the compose stack and delete its named volumes   |
-| `task seam1`      | Seam 1: the smoke test, run against the compose stack |
-| `task seam1:v2`   | Seam 1 again, with every component built as v2.0.0    |
-| `task seam2`      | Seam 2: the Go tests for API and Worker               |
-| `task test`       | Run both seams, Seam 1 at v1.0.0 and v2.0.0           |
-| `task validate`   | Schema-check and dry-run the Kubernetes manifests     |
-| `task publish`    | Build the images for amd64 and arm64 and push them    |
-| `task lint`       | Every lint stage: `lint:go`, `lint:web`, `lint:infra` |
-| `task lint:go`    | Build, lint, and vulnerability-scan the Go code       |
-| `task lint:web`   | Typecheck, lint, build, and audit Web                 |
-| `task lint:infra` | Lint the workflows, shell scripts, and Dockerfiles    |
-| `task fmt`        | Format the Go code with gofumpt                       |
-| `task secrets`    | Scan the git history for committed secrets            |
-| `task hooks`      | Install the gitleaks pre-commit hook                  |
+| Command         | What it does                                          |
+| --------------- | ----------------------------------------------------- |
+| `task up`       | Run the compose stack                                 |
+| `task down`     | Stop the compose stack and delete its named volumes   |
+| `task seam1`    | Seam 1: the smoke test, run against the compose stack |
+| `task seam1:v2` | Seam 1 again, with every component built as v2.0.0    |
+| `task hooks`    | Install the gitleaks pre-commit hook                  |
 
 ## Repository layout
 
