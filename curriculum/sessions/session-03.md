@@ -23,6 +23,8 @@ true of you.
 - Your homework 2 mapping table, with its predictions marked.
 - Your Session 2 Deployment, running or gone: Session 3's API is also `api`, so
   applying it updates Session 2's rather than adding a second.
+- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
+  instructor may have corrected something since you cloned.
 - Run commands from the root of this repo.
 
 ## Goals

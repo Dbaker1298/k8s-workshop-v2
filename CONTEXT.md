@@ -265,7 +265,7 @@ compose in Session 1 and `kubectl` throughout. It is not a node.
 _Avoid_: compose VM, node, your VM, workstation
 
 **Student Handle**:
-A student's short unique name, such as `s01-jdoe`: their username on their Student VM,
+A student's short unique name, usually their first name, such as `alex`: their username on their Student VM,
 and the name they give AWS commands. Who a student is, where a **namespace** is where
 their work lives.
 _Avoid_: username, student ID; "handle" in Kubernetes material, which says "your namespace"
