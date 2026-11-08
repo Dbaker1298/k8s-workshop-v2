@@ -32,13 +32,14 @@ and change what students do to see it. Prose avoids the node count, which is sta
   Chrome, Edge, or Firefox is required, because `*.localhost` depends on it.
 - **API keeps three replicas, and scales up to five, not six.** Three replicas spread
   across more than one node still show the idea. The spread constraint is a preference,
-  so no check requires three different nodes. Five `c6a.xlarge` allocate 20 vCPUs, and
-  `kube-system` requests about 3.7 of them (rehearsal 3), leaving about 16.3. Each
-  namespace requests 560m at five replicas, plus a 50m surge pod during a rollout, so
-  five fit 29 students, or 26 if every namespace rolls out at once. At 30, seven
-  replicas stayed `Pending`, which would look like a planted failure. Workshop 1's 26
-  students keep five; a larger class needs more CPU (Dbaker1298/still-learning#136)
-  or fewer replicas.
+  so no check requires three different nodes. Each namespace requests 560m at five
+  replicas, plus a 50m surge pod during a rollout. Five `c6a.xlarge` (20 vCPUs, with
+  `kube-system` requesting about 3.7) fit 29 students, or 26 if every namespace rolls
+  out at once; at 30, seven replicas stayed `Pending`, which would look like a planted
+  failure. So Workshop 1, with 29 Student VMs, runs on five `c6a.2xlarge`
+  (Dbaker1298/still-learning#136): 40 vCPUs, with `kube-system` still requesting
+  3,675m (measured 2026-11-08), leaving about 36.3. That fits about 59 namespaces with
+  every one mid-rollout, so 29 use about half, and five replicas stay.
 - **Homework 2's cost research prices AWS, and asks what stopping leaves running.**
   `docs/cluster.md` gives the instance type, region, disk, public address, and Lab Hours,
   but no prices. Students read prices on their laptop, since the Student VM's DNS
