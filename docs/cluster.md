@@ -7,7 +7,7 @@ where your workload ran, and because one research homework asks about it.
 
 ## What it is
 
-- **Five nodes** on AWS, each a `c6a.xlarge` instance (4 vCPUs, 8 GiB of
+- **Five nodes** on AWS, each a `c6a.2xlarge` instance (8 vCPUs, 16 GiB of
   memory), running Rocky Linux 9: one control plane node and four worker nodes
   (not Worker, the Clusterboard component). The control plane node also runs
   workloads, so your pods can land on any node, and Clusterboard's node column
