@@ -20,9 +20,9 @@ If a secret does reach your terminal, revoke it where you created it, make a new
 
 ## What you'll get from the instructor
 
-- **An invitation to this GitHub repo**, with read access. It's how you're reading this page.
-- Word that your access is ready. **AWS sends you no invitation email.** The first email comes during step 2, when you enter your address at the sign-in page: a one-time code from `no-reply@login.awsapps.com`. Check spam if it doesn't arrive within a couple of minutes.
-- Your **Student Handle**, usually your first name, such as `alex`. It's your username on the Student VM.
+- **An email from GitHub inviting you to this repo**, with read access. It's the only invitation email in the workshop, and accepting it is how you're reading this page.
+- **An email from the instructor** saying your AWS access is ready, with your **Student Handle**. The handle is usually your first name in lower case, such as `alex`. It's your username on the Student VM, and several commands below need it.
+- **No email from AWS until you ask for one.** Being added to the workshop sends nothing. Once the instructor says your access is ready, you open the sign-in page in step 2 and enter your email address. Only then does AWS email you a one-time code, from `no-reply@login.awsapps.com`. Check spam if it doesn't arrive within a couple of minutes.
 
 ## What you need
 
@@ -39,9 +39,12 @@ Use one of these on your laptop throughout:
 | Your laptop | Use |
 |---|---|
 | Windows | **PowerShell**, on its own or in Windows Terminal |
+| Mac | **Terminal**, which runs zsh |
 | Linux, or WSL on Windows | **Bash** |
 
 Git Bash on Windows isn't supported: use PowerShell instead.
+
+Each box below holds one command. Copy it, paste it, press Enter, and wait for it to finish before the next one.
 
 ## 1. Install the AWS CLI and the Session Manager plugin
 
@@ -51,24 +54,99 @@ Git Bash on Windows isn't supported: use PowerShell instead.
 2. Download and run the Session Manager plugin installer: <https://s3.amazonaws.com/session-manager-downloads/plugin/latest/windows/SessionManagerPluginSetup.exe>
 3. **Close and reopen PowerShell** so it picks up the new programs.
 
+### Mac
+
+The AWS CLI, then the Session Manager plugin. Each `sudo` asks for your Mac's password.
+
+```sh
+curl -fsSLo AWSCLIV2.pkg https://awscli.amazonaws.com/AWSCLIV2.pkg
+```
+
+```sh
+sudo installer -pkg AWSCLIV2.pkg -target /
+```
+
+For the plugin, download the installer for your Mac's chip. Find the chip in the Apple menu, under **About This Mac**: "Apple M1" or later is Apple silicon, and "Intel" is Intel.
+
+Apple silicon:
+
+```sh
+curl -fsSLo session-manager-plugin.pkg https://s3.amazonaws.com/session-manager-downloads/plugin/latest/mac_arm64/session-manager-plugin.pkg
+```
+
+Intel:
+
+```sh
+curl -fsSLo session-manager-plugin.pkg https://s3.amazonaws.com/session-manager-downloads/plugin/latest/mac/session-manager-plugin.pkg
+```
+
+Then, on either:
+
+```sh
+sudo installer -pkg session-manager-plugin.pkg -target /
+```
+
+```sh
+sudo mkdir -p /usr/local/bin
+```
+
+```sh
+sudo ln -sf /usr/local/sessionmanagerplugin/bin/session-manager-plugin /usr/local/bin/session-manager-plugin
+```
+
+**Close and reopen Terminal** so it picks up the new programs.
+
 ### Linux (x86_64)
 
 Ubuntu or Debian:
 
 ```sh
-sudo apt-get update && sudo apt-get install -y curl unzip
-curl -fsSLo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip && unzip -q awscliv2.zip && sudo ./aws/install
+sudo apt-get update
 ```
 
 ```sh
-curl -fsSLo session-manager-plugin.deb https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb && sudo dpkg -i session-manager-plugin.deb
+sudo apt-get install -y curl unzip
+```
+
+```sh
+curl -fsSLo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+```
+
+```sh
+unzip -q awscliv2.zip
+```
+
+```sh
+sudo ./aws/install
+```
+
+```sh
+curl -fsSLo session-manager-plugin.deb https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb
+```
+
+```sh
+sudo dpkg -i session-manager-plugin.deb
 ```
 
 Fedora, RHEL or Rocky:
 
 ```sh
 sudo dnf install -y unzip
-curl -fsSLo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip && unzip -q awscliv2.zip && sudo ./aws/install
+```
+
+```sh
+curl -fsSLo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+```
+
+```sh
+unzip -q awscliv2.zip
+```
+
+```sh
+sudo ./aws/install
+```
+
+```sh
 sudo dnf install -y https://s3.amazonaws.com/session-manager-downloads/plugin/latest/linux_64bit/session-manager-plugin.rpm
 ```
 
@@ -101,13 +179,25 @@ You should now see one AWS account, **sl-lab**, with one role, **StudentLab**.
 
 ## 3. Set up your CLI profile
 
-Run these five commands. They're the same in PowerShell and Bash.
+Run these five commands, one at a time. They're the same on every laptop. Each prints nothing.
 
 ```sh
 aws configure set sso_start_url https://d-90678cadf0.awsapps.com/start --profile sl-lab-student
+```
+
+```sh
 aws configure set sso_region us-east-1 --profile sl-lab-student
+```
+
+```sh
 aws configure set sso_account_id 793892627935 --profile sl-lab-student
+```
+
+```sh
 aws configure set sso_role_name StudentLab --profile sl-lab-student
+```
+
+```sh
 aws configure set region us-east-1 --profile sl-lab-student
 ```
 
@@ -139,12 +229,24 @@ If it says `ForbiddenException ... No access`, the browser approved the sign-in 
 
 ## 5. Open a terminal on your Student VM
 
-Replace `YOUR-HANDLE` with your Student Handle.
+First, save your Student Handle in this window. Paste the line for your laptop, and change `YOUR-HANDLE` to your handle, such as `alex`. A new window forgets it, so do this in every window you open.
 
-The command is the same in PowerShell and Bash:
+PowerShell:
+
+```powershell
+$handle = "YOUR-HANDLE"
+```
+
+Mac or Linux:
 
 ```sh
-aws ssm start-session --profile sl-lab-student --target $(aws ec2 describe-instances --profile sl-lab-student --filters "Name=tag:sl:student,Values=YOUR-HANDLE" "Name=instance-state-name,Values=running" --query "Reservations[].Instances[].InstanceId" --output text)
+handle=YOUR-HANDLE
+```
+
+Then open the terminal. This command is the same on every laptop:
+
+```sh
+aws ssm start-session --profile sl-lab-student --target $(aws ec2 describe-instances --profile sl-lab-student --filters "Name=tag:sl:student,Values=$handle" "Name=instance-state-name,Values=running" --query "Reservations[].Instances[].InstanceId" --output text)
 ```
 
 ### Check
@@ -163,7 +265,10 @@ In a terminal on your Student VM:
 
 ```sh
 git clone git@github.com:Dbaker1298/k8s-workshop-v2.git
-cd k8s-workshop-v2
+```
+
+```sh
+cd ~/k8s-workshop-v2
 ```
 
 There is nothing to create or type. The instructor has already put a read-only **deploy key** on your Student VM, and set SSH to reach GitHub at `ssh.github.com` on port 443, because the Student VM has no way out on port 22. The key opens this one repo and nothing else.
@@ -193,15 +298,36 @@ Nothing is wrong with your clone or your Student VM. Your Student VM is deleted 
 **In your laptop's browser:**
 
 1. On GitHub, create a new **private** repo, with no README. Keep it private: the workshop's material is.
-2. Go to **Settings > Developer settings > Personal access tokens > Fine-grained tokens** and generate a new token.
-3. Under **Repository access**, choose **Only select repositories**, and select only that repo.
-4. Under **Permissions**, set **Contents** and **Workflows** to **Read and write**. This repo holds a GitHub Actions workflow, and GitHub refuses a push containing one without the second permission.
-5. Give it an expiry soon after the workshop ends, and copy it. GitHub shows it only once.
+2. Open your **account** settings, not the repo's: click your profile picture at the top right, then **Settings**. At the bottom of the left-hand menu, choose **Developer settings > Personal access tokens > Fine-grained tokens**, then **Generate new token**.
+3. Give the token a name, and set **Expiration** to a date soon after the workshop ends.
+4. Under **Repository access**, choose **Only select repositories**, and select only your new repo.
+5. Under **Permissions**, choose **Add permissions**, and add **Contents** and **Workflows**. Set both to **Read and write**. This repo holds a GitHub Actions workflow, and GitHub refuses a push containing one without the second permission.
+6. Click **Generate token** at the bottom of the page, then **Generate token** again in the box that opens.
+7. Copy the token. GitHub shows it only once.
 
-**In a terminal on your Student VM,** replacing `YOUR-GITHUB-NAME` and `YOUR-REPO`:
+**In a terminal on your Student VM,** go into the workshop repo first:
 
 ```sh
-git remote add mine https://github.com/YOUR-GITHUB-NAME/YOUR-REPO.git
+cd ~/k8s-workshop-v2
+```
+
+Save your GitHub name and your new repo's name. Change `YOUR-GITHUB-NAME` and `YOUR-REPO`:
+
+```sh
+github_name=YOUR-GITHUB-NAME
+```
+
+```sh
+repo=YOUR-REPO
+```
+
+Then add your repo, and push to it:
+
+```sh
+git remote add mine "https://github.com/$github_name/$repo.git"
+```
+
+```sh
 git push mine HEAD:main
 ```
 
@@ -211,7 +337,7 @@ Git asks for a username and a password. The username is your GitHub name. The pa
 
 Your laptop's browser reaches a page in the workshop through a **forward**. Each Session names the target and the URL, and [Browser access](browser-access.md) holds the command for every target, and what to do when a forward closes.
 
-Clusterboard runs **on the Student VM** or on the cluster, never on your laptop. A forward runs in a **second** PowerShell or Bash window on your laptop, beside your step 5 terminal.
+Clusterboard runs **on the Student VM** or on the cluster, never on your laptop. A forward runs in a **second** window on your laptop, beside your step 5 terminal, so save your handle in it first, as in step 5.
 
 ## 8. Final check
 
@@ -229,9 +355,9 @@ Stuck? Send the instructor the command you ran and everything it printed, with a
 
 - **A terminal closes after 20 minutes idle, and after 3 hours in any case.** Your work on the Student VM is kept. Just open a new one.
 - **Your Student VM is only running during Lab Hours.** Outside them, the command in step 5 finds no instance.
-- **If `aws` says `SessionManagerPlugin is not found`,** your PowerShell or Bash window opened before the plugin was installed. Close every window, including Windows Terminal or VS Code if you opened it from there, and open a new one. `session-manager-plugin` must then print its success message.
+- **If `aws` says `SessionManagerPlugin is not found`,** your PowerShell, Terminal or Bash window opened before the plugin was installed. Close every window, including Windows Terminal or VS Code if you opened it from there, and open a new one. `session-manager-plugin` must then print its success message.
 - **If `aws` says your token has expired,** run step 4 again.
 - **If step 5 says `AccessDeniedException`,** check that you used your own handle. You can only reach your own Student VM.
-- **If step 5 says `argument --target: expected one argument`,** the lookup found no Student VM. Check you replaced `YOUR-HANDLE` with your own handle, and that it's Lab Hours.
+- **If step 5 says `argument --target: expected one argument`,** the lookup found no Student VM. Check you saved your own handle in this window, as in step 5, and that it's Lab Hours.
 - **The Student VM has no AWS CLI, and you can't use `sudo` there.** You work with Docker and Kubernetes, not AWS, and you don't need root.
 - **Your access ends shortly after the last Session.** Your Student VM is deleted when the workshop closes, so push anything you want to keep to your own repo first, as in step 6.
