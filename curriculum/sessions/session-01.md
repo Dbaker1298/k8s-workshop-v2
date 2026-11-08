@@ -11,10 +11,11 @@ true of you.
 
 ## Before you start
 
-- Docker, with the compose plugin, on your Student VM: `docker compose version`
-  answers.
-- [Task](https://taskfile.dev/installation/), `git`, and a clone of this repo.
-  See "Getting started" in the [README](../../README.md).
+- A terminal on your Student VM ([setup guide](../../docs/student-setup.md),
+  steps 4 and 5), and a clone of this repo (step 6). Docker with the compose
+  plugin, Task, and `git` are already there: `docker compose version` answers.
+- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
+  instructor may have corrected something since you cloned.
 - Commands run from the repo root, except `docker compose`, which runs from
   `app/`, where `compose.yaml` is. From the root, add `-f app/compose.yaml`.
 

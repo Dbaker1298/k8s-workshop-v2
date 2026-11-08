@@ -88,10 +88,8 @@ done
 
 Check your repository's page on Docker Hub shows the six tags, and no `latest`.
 
-The cluster's nodes are amd64. If `uname -m` on your Student VM prints
-`aarch64`, your images are arm64 and will not start on a node: rebuild each with
-`--platform linux/amd64` added to `docker build` before pushing. The Dockerfiles
-cross-compile, so this is as quick as a normal build.
+Your Student VM and the cluster's nodes are all amd64, so what you build runs on
+any node as it is.
 
 Compose can do this in fewer commands. Set
 `IMAGE_REPO=$DOCKER_USER/k8s-workshop` in `app/.env`, then

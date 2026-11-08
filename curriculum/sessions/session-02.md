@@ -23,6 +23,8 @@ true of you.
 - `kubectl` and your kubeconfig, both already on your Student VM, with nothing
   to install or export. The kubeconfig is at `~/.kube/config`. Keep it private:
   it is your credential.
+- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
+  instructor may have corrected something since you cloned.
 - Commands run from the repo root.
 
 ## Goals: images
@@ -83,8 +85,6 @@ true of you.
 - Check your repository on Docker Hub: three tags, no `latest`.
 - Read your pushed image's digest with
   `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
-- If your Student VM is arm64 (`uname -m` says `aarch64`), rebuild for
-  `linux/amd64` before pushing: the cluster's nodes are amd64.
 - If your account or push fails, switch to the fallback,
   `platform1298/k8s-workshop`, and carry on. Only the repository changes.
 - Pull a tag that does not exist, then a repository that does not exist, and
