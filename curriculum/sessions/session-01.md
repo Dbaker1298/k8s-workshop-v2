@@ -37,6 +37,17 @@ true of you.
 Web answers your browser, API answers Web, Db stores data. Worker is the odd
 one out: nobody ever sends it a request.
 
+```mermaid
+flowchart LR
+  Browser -->|"HTTP, port 8000"| Web
+  Web -->|"/api/ requests"| API
+  API -->|"record hits, read heartbeats"| Db
+  Worker -->|"every 5 s: count hits, write a heartbeat"| Db
+```
+
+Every arrow is a request, from the side that starts it. No arrow points at
+Worker.
+
 - Say what Worker does. Every 5 seconds, one **tick**:
   - It asks Db how many hits came in the last minute, and from how many API
     containers.
@@ -51,8 +62,9 @@ one out: nobody ever sends it a request.
 - Say why it is separate from API: with three API containers the counting still
   happens once, and Worker crashing does not stop API answering.
 - Say why it has no port: it listens on nothing, so you cannot `curl` it. Only
-  its logs and heartbeats show it, so a broken Worker needs the ladder, which
-  is why the workshop breaks it on purpose.
+  its logs and heartbeats show it. When it breaks, you find out why with the
+  [diagnostic ladder](../../docs/diagnostic-ladder.md), a fixed order of checks
+  you use later today. That is why the workshop breaks Worker on purpose.
 
 ### Read a multi-stage Dockerfile, line by line
 
