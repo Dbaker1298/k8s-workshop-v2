@@ -32,12 +32,11 @@ behind, jump to the heading the instructor names.
 
 - Read an image as layers with `docker history clusterboard:api-v1.0.0`: one
   line per final-stage instruction, and only one with a size, the binary.
-  Explain where the build stage's layers went.
 - Compare sizes with `docker image ls clusterboard`. `CONTENT SIZE` is what a
   registry stores and sends, compressed: about 4 MB for API and Worker, 26 MB
   for Web. `DISK USAGE` adds the unpacked copy. (Older Docker shows one `SIZE`,
   unpacked: about 11, 10, and 61 MB.) Compare your homework 1 single-stage
-  figures, and say where the rest went.
+  figures.
 - Watch the cache. Add a comment to `app/api/main.go`, rebuild with
   `--progress=plain`, and find the `CACHED` steps:
 
