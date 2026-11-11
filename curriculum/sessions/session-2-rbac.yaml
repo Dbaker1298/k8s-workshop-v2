@@ -1,0 +1,185 @@
+# Your access to the cluster, exactly as the instructor created it for the
+# Student Handle `alex`. Yours is the same, with your handle in place of `alex`.
+# Read it; don't apply it. You couldn't: creating a RoleBinding is one of the
+# things it doesn't allow.
+#
+# Four objects, all in your namespace, then the built-in role the last of them
+# names. Nothing is granted outside your namespace, which is why
+# `kubectl get nodes` (nodes belong to no namespace) is Forbidden.
+
+# Your namespace. Pod Security "baseline" refuses privileged, hostPath, and
+# hostNetwork pods: any of those would step outside the namespace, onto a node.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: alex
+  labels:
+    workshop/role: student
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: baseline
+---
+# Who you are to the cluster: not a person, a ServiceAccount named `student`.
+# This is the `system:serviceaccount:alex:student` in every Forbidden error.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: student
+  namespace: alex
+---
+# The token in your kubeconfig, ~/.kube/config. Delete this Secret and your
+# kubeconfig stops working, so never run `kubectl delete secret --all`.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: student-token
+  namespace: alex
+  annotations:
+    kubernetes.io/service-account.name: student
+type: kubernetes.io/service-account-token
+---
+# What you may do: Kubernetes' built-in `edit` ClusterRole, granted only in
+# this namespace, because it is a RoleBinding, not a ClusterRoleBinding.
+#
+# `edit` allows, in your namespace:
+#   - create, change, and delete: pods, Deployments, ReplicaSets, StatefulSets,
+#     Jobs, ConfigMaps, Secrets, PersistentVolumeClaims, Kubernetes Services,
+#     Ingresses, and events
+#   - logs, exec, port-forward, and attach on your pods
+#   - read: endpoints, resource quotas, and your namespace itself
+#
+# `edit` does not allow:
+#   - Roles or RoleBindings, even reading them, so nobody can widen their own
+#     access
+#   - anything in another namespace: `kubectl get pods --namespace kube-system`
+#   - anything cluster-scoped: nodes, the list of namespaces,
+#     PersistentVolumes, StorageClasses
+#
+# The full list, verb by verb: `kubectl auth can-i --list`.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: student-edit
+  namespace: alex
+subjects:
+  - kind: ServiceAccount
+    name: student
+    namespace: alex
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+---
+# The `edit` ClusterRole, as this cluster has it (Kubernetes 1.37, read on
+# 2026-11-11 with `kubectl get clusterrole edit -o yaml`, metadata trimmed).
+# Kubernetes builds it in; nobody wrote it for the workshop, and you can't read
+# it yourself: ClusterRoles are cluster-scoped.
+#
+# Each rule pairs API groups ("" is the core group), resources, and verbs.
+# Anything not listed is denied. `aggregationRule` means Kubernetes assembles
+# `rules` from every ClusterRole labelled aggregate-to-edit, which includes
+# `view`'s read-only rules: that is where the get, list, and watch rules come from.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: edit
+  labels:
+    kubernetes.io/bootstrapping: rbac-defaults
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+aggregationRule:
+  clusterRoleSelectors:
+  - matchLabels: {rbac.authorization.k8s.io/aggregate-to-edit: "true"}
+rules:
+- apiGroups: [""]
+  resources: [pods/attach, pods/exec, pods/portforward, pods/proxy, secrets, services/proxy]
+  verbs: [get, list, watch]
+- apiGroups: [""]
+  resources: [serviceaccounts]
+  verbs: [impersonate]
+- apiGroups: [""]
+  resources: [pods, pods/attach, pods/exec, pods/portforward, pods/proxy]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [""]
+  resources: [pods/eviction]
+  verbs: [create]
+- apiGroups: [""]
+  resources: [configmaps, persistentvolumeclaims, replicationcontrollers, replicationcontrollers/scale,
+    secrets, serviceaccounts, services, services/proxy]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [""]
+  resources: [serviceaccounts/token]
+  verbs: [create]
+- apiGroups: ["", events.k8s.io]
+  resources: [events]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [apps]
+  resources: [daemonsets, deployments, deployments/rollback, deployments/scale, replicasets,
+    replicasets/scale, statefulsets, statefulsets/scale]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [autoscaling]
+  resources: [horizontalpodautoscalers]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [batch]
+  resources: [cronjobs, jobs]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [extensions]
+  resources: [daemonsets, deployments, deployments/rollback, deployments/scale, ingresses,
+    networkpolicies, replicasets, replicasets/scale, replicationcontrollers/scale]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [policy]
+  resources: [poddisruptionbudgets]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [networking.k8s.io]
+  resources: [ingresses, networkpolicies]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [coordination.k8s.io]
+  resources: [leases]
+  verbs: [create, delete, deletecollection, get, list, patch, update, watch]
+- apiGroups: [resource.k8s.io]
+  resources: [resourceclaims, resourceclaimtemplates]
+  verbs: [create, delete, deletecollection, patch, update]
+- apiGroups: [metrics.k8s.io]
+  resources: [pods, nodes]
+  verbs: [get, list, watch]
+- apiGroups: [""]
+  resources: [configmaps, endpoints, persistentvolumeclaims, persistentvolumeclaims/status,
+    pods, replicationcontrollers, replicationcontrollers/scale, serviceaccounts, services,
+    services/status]
+  verbs: [get, list, watch]
+- apiGroups: [""]
+  resources: [bindings, limitranges, namespaces/status, pods/log, pods/status, replicationcontrollers/status,
+    resourcequotas, resourcequotas/status]
+  verbs: [get, list, watch]
+- apiGroups: [""]
+  resources: [namespaces]
+  verbs: [get, list, watch]
+- apiGroups: ["", events.k8s.io]
+  resources: [events]
+  verbs: [get, list, watch]
+- apiGroups: [discovery.k8s.io]
+  resources: [endpointslices]
+  verbs: [get, list, watch]
+- apiGroups: [apps]
+  resources: [controllerrevisions, daemonsets, daemonsets/status, deployments, deployments/scale,
+    deployments/status, replicasets, replicasets/scale, replicasets/status, statefulsets,
+    statefulsets/scale, statefulsets/status]
+  verbs: [get, list, watch]
+- apiGroups: [autoscaling]
+  resources: [horizontalpodautoscalers, horizontalpodautoscalers/status]
+  verbs: [get, list, watch]
+- apiGroups: [batch]
+  resources: [cronjobs, cronjobs/status, jobs, jobs/status]
+  verbs: [get, list, watch]
+- apiGroups: [extensions]
+  resources: [daemonsets, daemonsets/status, deployments, deployments/scale, deployments/status,
+    ingresses, ingresses/status, networkpolicies, replicasets, replicasets/scale,
+    replicasets/status, replicationcontrollers/scale]
+  verbs: [get, list, watch]
+- apiGroups: [policy]
+  resources: [poddisruptionbudgets, poddisruptionbudgets/status]
+  verbs: [get, list, watch]
+- apiGroups: [networking.k8s.io]
+  resources: [ingresses, ingresses/status, networkpolicies]
+  verbs: [get, list, watch]
+- apiGroups: [resource.k8s.io]
+  resources: [resourceclaims, resourceclaims/status, resourceclaimtemplates]
+  verbs: [get, list, watch]

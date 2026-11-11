@@ -11,8 +11,9 @@ behind, jump to the heading the instructor names.
 
 ## Before you start
 
-Open a terminal on your Student VM, and run every command in this session from
-the repo root:
+Open a terminal on your Student VM ([setup guide, step
+5](../../docs/student-setup.md#5-open-a-terminal-on-your-student-vm)), and run
+every command in this session from the repo root:
 
 ```sh
 cd ~/k8s-workshop-v2
@@ -195,10 +196,17 @@ Everything talks to the API server, and only the API server talks to etcd.
 - Try `kubectl get pods --namespace kube-system`: it fails
   `in the namespace "kube-system"`, not at the cluster scope. The same
   boundary, from the other side.
+- Read [session-2-rbac.yaml](session-2-rbac.yaml): the four objects that make
+  your access, exactly as they were created for you, then the `edit` role
+  itself, rule by rule. One RoleBinding grants you `edit`, only in your
+  namespace.
 - Ask what you may do, rather than find out by failing:
   `kubectl auth can-i create deployments` says `yes`, and
   `kubectl auth can-i list nodes` says `no`, after a warning that nodes are not
-  namespace scoped.
+  namespace scoped. `kubectl auth can-i --list` prints every verb on every
+  resource you have.
+- Try to read your own RoleBinding: `kubectl get rolebinding` is Forbidden.
+  You can't see or change your own permissions.
 - Explain why this is not a mistake to fix: on a shared cluster, the boundary
   stops one student deleting another's work. The error names the exact missing
   verb, resource, and scope: what you would need to write a Role allowing it.
