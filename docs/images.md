@@ -50,7 +50,7 @@ is the production answer. See [CONTEXT.md](../CONTEXT.md) for tag versus digest.
 
 ## Pushing your own images
 
-You push v1.0.0 in Session 2, and v2.0.0 in HW2. You need a Docker Hub account
+You push v1.0.0 after Session 2, and v2.0.0 in HW2. You need a Docker Hub account
 with a public repository named `k8s-workshop`. Set your username once:
 
 ```sh

@@ -13,10 +13,10 @@ not a measurement from a cohort.
 
 **Feeds:** D11, P5, P13.
 
-You pushed v1.0.0 in Session 2. Now push v2.0.0 too, following "Pushing your
-own images" in [docs/images.md](../../docs/images.md). If your account did not
-work in the session, create one now: a Docker Hub account with a public
-repository named `k8s-workshop`.
+Push v1.0.0 and v2.0.0 to your own Docker Hub repository, following "Pushing
+your own images" in [docs/images.md](../../docs/images.md). If you have no
+account yet, create one: a Docker Hub account with a public repository named
+`k8s-workshop`.
 
 It is done when:
 

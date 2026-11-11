@@ -276,21 +276,89 @@ manifest, and what each failure looks like.
   container on the same Student VM. Here a controller **replaced** a pod, and
   the new one could land on any node.
 
-## Planted failures in this session
+## Break it, then fix it
 
-The first you cause with `docker pull`; the other two come from the skeleton's
-gaps filled in wrong, with exact output in the Session 2 README.
+Two **planted failures**, caused on purpose, one at a time. Each command below
+changes your running Deployment without touching `api.yaml`, so applying the
+file again is the fix. Climb the [diagnostic ladder](../../docs/diagnostic-ladder.md)
+for each, and stop at the rung that explains it.
 
-| Planted failure | How you meet it                                         | Symptom                                                      | Rung that resolves it        |
-| --------------- | ------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------- |
-| image-pull      | `docker pull` of a mistyped tag or repository           | `not found`, or `pull access denied`                         | none: `docker pull` says why |
-| image-pull      | A mistyped tag or repository in the skeleton's `image:` | `ErrImagePull` and `ImagePullBackOff`, taking turns; no logs | describe (its Events)        |
-| crash-loop      | The skeleton's `NODE_NAME` left out                     | `Error` or `CrashLoopBackOff`, the restart count climbing    | logs                         |
+`-l app=api` reaches every pod of API, old and new, so no command needs a pod
+name.
+
+### A wrong image: image-pull
+
+1. Point the Deployment at a tag that does not exist, `api-v1.0`, and watch.
+   Press Ctrl-C after a few changes of status:
+
+   ```sh
+   kubectl set image deployment/api api=platform1298/k8s-workshop:api-v1.0
+   kubectl get pods --watch
+   ```
+
+   The new pod shows `ErrImagePull`, then `ImagePullBackOff`, taking turns.
+   Your old pod stays `Running`: the new one never started, so the Deployment
+   never replaced it.
+
+2. **logs**: nothing from the new pod. It never started, so it has no logs,
+   and that silence is the clue: go back a rung.
+
+   ```sh
+   kubectl logs -l app=api --prefix
+   ```
+
+3. **describe**: under the new pod's Events, the reason, the same one
+   `docker pull` gave in *Read a failed pull*:
+
+   ```sh
+   kubectl describe pod -l app=api
+   ```
+
+   ```
+   Failed to pull image "platform1298/k8s-workshop:api-v1.0": ... docker.io/platform1298/k8s-workshop:api-v1.0: not found
+   ```
+
+4. Fix it, and watch the broken pod go:
+
+   ```sh
+   kubectl apply -f k8s/session-02/
+   kubectl get pods --watch
+   ```
+
+### A missing setting: crash-loop
+
+1. Remove `NODE_NAME` from the Deployment, and watch. Press Ctrl-C once the
+   restart count has climbed:
+
+   ```sh
+   kubectl set env deployment/api NODE_NAME-
+   kubectl get pods --watch
+   ```
+
+   The new pod shows `Error`, then `CrashLoopBackOff`, its `RESTARTS` climbing:
+   it starts, exits, and is started again. This time your old pod is gone: the
+   new one started, and nothing told the Deployment it wasn't working, so it
+   replaced the old one. `kubectl get deployment api` shows `0/1`. Session 3's
+   readiness probe is what tells it.
+
+2. **logs**: the new pod says why, as API alone did in Session 1:
+
+   ```sh
+   kubectl logs -l app=api --prefix
+   ```
+
+   ```
+   NODE_NAME is not set: it must name the Student VM or the node
+   ```
+
+3. Fix it, and watch the broken pod go:
+
+   ```sh
+   kubectl apply -f k8s/session-02/
+   kubectl get pods --watch
+   ```
 
 For each, write your diagnostic log's three lines: symptom, diagnosis, fix.
-Note what image-pull teaches about the ladder's order: `logs` has nothing for a
-container that never started, and that silence is the answer. Go back to
-`describe`.
 
 ## End on the problem Session 3 starts from
 

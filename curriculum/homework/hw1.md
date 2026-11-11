@@ -12,10 +12,8 @@ Plan on about four hours. If you have two, do parts 1 and 2 only, and stop
 when `task seam1` passes. Parts 3 and 4 can follow. These hours are a plan,
 not a measurement from a cohort.
 
-Parts 1 and 2 are required before Session 2. `task seam1` is the check, and it
-must pass. Part 3 is required before Session 2 compares image sizes; if it is
-not done by then, use the sizes in that section and finish part 3 after. Part 4
-can wait.
+Do it any time: it is reviewed in a separate session. `task seam1` is the
+check for parts 1 and 2, and it must pass.
 
 ## 1. Rebuild the compose stack from scratch, without notes
 
