@@ -102,11 +102,11 @@ behind, jump to the heading the instructor names.
   get `manifest unknown` for both. Later a node makes the same mistake, and
   reports it as `ImagePullBackOff`.
 
-## Goals: the cluster
+## Goals: the K8s cluster
 
-### Cluster anatomy
+### K8s Cluster anatomy
 
-- Connect: `kubectl version` shows your kubectl's version and the cluster's;
+- How to Connect: `kubectl version` shows your kubectl's version and the cluster's;
   `kubectl config view --minify` shows the cluster's address and the namespace
   your kubeconfig names.
 - Describe the cluster from [docs/cluster.md](../../docs/cluster.md): one
@@ -130,7 +130,7 @@ behind, jump to the heading the instructor names.
 
 ### The RBAC moment
 
-- Ask the cluster for its nodes:
+- Ask the k8s cluster for its nodes:
 
   ```sh
   kubectl get nodes
