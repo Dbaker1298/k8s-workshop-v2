@@ -56,7 +56,7 @@ behind, jump to the heading the instructor names.
 
 - Read `app/api/.dockerignore`. It ignores everything, then lets back in only
   `go.mod`, `go.sum`, and the `.go` files, leaving the tests out.
-- Touch `app/api/router_test.go`, rebuild, and show every step is `CACHED`: the
+- Add a comment to `app/api/router_test.go`, rebuild the same way, and show every step is `CACHED`: the
   test file never reaches the build, so it cannot change the image.
 - Read `app/web/.dockerignore`, and say why `node_modules` is kept out: the
   build installs its own, for the image's platform, from `package-lock.json`.
