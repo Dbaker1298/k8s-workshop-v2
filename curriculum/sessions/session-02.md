@@ -11,20 +11,26 @@ behind, jump to the heading the instructor names.
 
 ## Before you start
 
-- Clusterboard's images on your Student VM, built by `task up` in Session 1.
-  `docker image ls clusterboard` lists them.
-- Homework 1, parts 1 and 2, done, with `task seam1` passing. Part 3's size
-  table is what *Layers, cache, and size* compares. Without it, use the sizes
-  in that section and finish part 3 afterwards.
-- A Docker Hub account, made before the session if you can: sign-up checks can
-  be slow. If yours fails, use the workshop's fallback repository and lose
-  nothing.
+Open a terminal on your Student VM, and run every command in this session from
+the repo root:
+
+```sh
+cd ~/k8s-workshop-v2
+git pull --ff-only
+docker history clusterboard:api-v1.0.0
+docker image ls clusterboard
+```
+
+- `docker image ls clusterboard` lists Clusterboard's images, built by
+  `task up` in Session 1. If it lists none, run `task up` now.
+- No Docker Hub account is needed today. You pull from the workshop's public
+  repository, `platform1298/k8s-workshop`. Pushing to your own is a follow-up,
+  in [Push to your own registry](#push-to-your-own-registry-after-the-session).
+- Homework 1 isn't needed today. Do it any time: it is reviewed in a separate
+  session.
 - `kubectl` and your kubeconfig, both already on your Student VM, with nothing
   to install or export. The kubeconfig is at `~/.kube/config`. Keep it private:
   it is your credential.
-- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
-  instructor may have corrected something since you cloned.
-- Commands run from the repo root.
 
 ## Goals: images
 
@@ -35,8 +41,8 @@ behind, jump to the heading the instructor names.
 - Compare sizes with `docker image ls clusterboard`. `CONTENT SIZE` is what a
   registry stores and sends, compressed: about 4 MB for API and Worker, 26 MB
   for Web. `DISK USAGE` adds the unpacked copy. (Older Docker shows one `SIZE`,
-  unpacked: about 11, 10, and 61 MB.) Compare your homework 1 single-stage
-  figures.
+  unpacked: about 11, 10, and 61 MB.) Homework 1, part 3, compares these with
+  single-stage builds.
 - Watch the cache. Add a comment to `app/api/main.go`, rebuild with
   `--progress=plain`, and find the `CACHED` steps:
 
@@ -75,16 +81,8 @@ behind, jump to the heading the instructor names.
 - Explain a digest: the content hash naming one image exactly, the only
   reference that cannot change under a running workload.
 
-### Push to your own registry
+### Read a failed pull
 
-- Push API, Web, and Worker at v1.0.0 to `<your-docker-hub-user>/k8s-workshop`,
-  following "Pushing your own images" in [docs/images.md](../../docs/images.md).
-  v2.0.0 is homework.
-- Check your repository on Docker Hub: three tags, no `latest`.
-- Read your pushed image's digest with
-  `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
-- If your account or push fails, switch to the fallback,
-  `platform1298/k8s-workshop`, and carry on. Only the repository changes.
 - Pull a tag that does not exist, then a repository that does not exist, and
   read each error:
 
@@ -102,9 +100,55 @@ behind, jump to the heading the instructor names.
   get `manifest unknown` for both. Later a node makes the same mistake, and
   reports it as `ImagePullBackOff`.
 
+### Push to your own registry, after the session
+
+Today you use `platform1298/k8s-workshop`. Once you have a Docker Hub account,
+push your own copy, following "Pushing your own images" in
+[docs/images.md](../../docs/images.md):
+
+- Push API, Web, and Worker at v1.0.0 to `<your-docker-hub-user>/k8s-workshop`.
+  v2.0.0 is homework.
+- Check your repository on Docker Hub: three tags, no `latest`.
+- Read your pushed image's digest with
+  `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
+
 ## Goals: the cluster
 
 ### Cluster anatomy
+
+```mermaid
+flowchart TB
+  kubectl["kubectl, on your Student VM"] --> apiserver
+  subgraph cp["Control plane node"]
+    apiserver["API server"]
+    etcd[("etcd")]
+    scheduler["scheduler"]
+    cm["controller-manager"]
+    kcp["kubelet + containerd"]
+  end
+  subgraph w1["Worker node 1"]
+    k1["kubelet + containerd"]
+  end
+  subgraph w2["Worker node 2"]
+    k2["kubelet + containerd"]
+  end
+  subgraph w3["Worker node 3"]
+    k3["kubelet + containerd"]
+  end
+  subgraph w4["Worker node 4"]
+    k4["kubelet + containerd"]
+  end
+  apiserver --- etcd
+  scheduler --> apiserver
+  cm --> apiserver
+  kcp --> apiserver
+  k1 --> apiserver
+  k2 --> apiserver
+  k3 --> apiserver
+  k4 --> apiserver
+```
+
+Everything talks to the API server, and only the API server talks to etcd.
 
 - Connect: `kubectl version` shows your kubectl's version and the cluster's;
   `kubectl config view --minify` shows the cluster's address and the namespace
@@ -114,8 +158,8 @@ behind, jump to the heading the instructor names.
   node is a machine; Worker is a Clusterboard component. They are unrelated.)
 - Say what the control plane does and where it runs: the API server every
   `kubectl` command talks to, etcd holding the cluster's state, the scheduler
-  picking a node for each pod, and the controllers making what runs match what
-  you asked for. Here the control plane node also runs pods, so yours can land
+  picking a node for each pod, and the controller-manager making what runs
+  match what you asked for. Here the control plane node also runs pods, so yours can land
   on any node.
 - Say what every node runs: the kubelet, which starts and watches the
   containers of pods scheduled there, and **containerd**, which runs them.
@@ -162,21 +206,72 @@ behind, jump to the heading the instructor names.
 
 ### Deploy API alone, then delete its pod
 
-Work through [k8s/session-02/README.md](../../k8s/session-02/README.md), which
-has every command and its output. Along the way:
+You need two terminals on your Student VM, both in `~/k8s-workshop-v2`.
+[k8s/session-02/README.md](../../k8s/session-02/README.md) explains the
+manifest, and what each failure looks like.
 
-- Fill in the manifest skeleton's four gaps: replicas, image, port, and
-  `NODE_NAME`. Or generate a Deployment with
-  `kubectl create deployment --dry-run=client -o yaml` and compare the two.
-- Apply the directory, and read `kubectl get pods -o wide`: `kubectl get nodes`
-  was Forbidden, yet you see which node your own pod landed on.
-- Find containerd in your pod: `kubectl describe pod <the pod>` shows its
-  **Container ID** starting `containerd://`, and its **Image ID**, pinned by
-  digest. Compare it with the digest from Docker Hub.
-- Ask API who is serving, through `kubectl port-forward`, and explain the 503:
-  no Db on the cluster yet.
-- Delete the pod and watch a new one, with a new name, replace it. Say why the
-  port-forward died with the old pod.
+1. Open `k8s/session-02/api.yaml` and fill in its one TODO, the image:
+
+   ```yaml
+             image: "platform1298/k8s-workshop:api-v1.0.0"
+   ```
+
+2. Apply it, and watch the pod start. Press Ctrl-C once it is `Running`:
+
+   ```sh
+   kubectl apply -f k8s/session-02/
+   kubectl get pods --watch
+   ```
+
+3. See which node it landed on, and what it logged. `kubectl get nodes` was
+   Forbidden, yet you see your own pod's node:
+
+   ```sh
+   kubectl get pods -o wide
+   kubectl logs deployment/api
+   ```
+
+4. Find containerd in your pod: its **Container ID** starts `containerd://`,
+   and its **Image ID** ends in the image's digest:
+
+   ```sh
+   kubectl describe pod -l app=api
+   ```
+
+5. Ask API who is serving. There is no Kubernetes Service yet, so reach the pod
+   through kubectl. In the **second terminal**, and leave it running:
+
+   ```sh
+   kubectl port-forward deployment/api 8080:8080
+   ```
+
+   Back in the first:
+
+   ```sh
+   curl -si localhost:8080/api/served-by
+   ```
+
+   `503 Service Unavailable` and `Db unavailable` are correct: there is no Db
+   on the cluster yet. served-by still names the pod and its cluster node.
+
+6. Delete the pod, and watch a new one, with a new name, replace it. Press
+   Ctrl-C once it is `Running`:
+
+   ```sh
+   kubectl delete pod -l app=api
+   kubectl get pods --watch
+   ```
+
+7. Look at the second terminal: the port-forward stopped with
+   `lost connection to pod`. It was connected to the pod you deleted, not to
+   the Deployment. Start it again there, then ask again:
+
+   ```sh
+   curl -si localhost:8080/api/served-by
+   ```
+
+   The replica name has changed, and maybe the node.
+
 - Explain the difference from Session 1: under compose, Docker **restarted** a
   container on the same Student VM. Here a controller **replaced** a pod, and
   the new one could land on any node.

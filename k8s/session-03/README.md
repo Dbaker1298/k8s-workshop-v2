@@ -32,8 +32,8 @@ node column, your Student VM all through Session 1, now shows more than one.
   can still share a node, which is normal scheduling, not a fault.
 - **The selector is a gap.** Session 2 gave you `matchLabels`; here you write
   it, in every Deployment and Kubernetes Service.
-- The port and `NODE_NAME` are filled in: you wrote them in Session 2. The
-  image is a gap again, because it is yours.
+- The port and `NODE_NAME` are filled in, as in Session 2. The image is a gap
+  again, because it is yours.
 
 Everything else is new. Session 2's directory is unchanged: the two repeat
 each other on purpose, so the diff is the lesson. Your Session 2 Deployment is
