@@ -1,14 +1,13 @@
 # Session 2: images, registries, and meet the cluster
 
-Session 1 ended with everything on one Student VM, gone when it goes. This
+Session 1 ended with everything on one Student VM. This
 session is half Docker, half Kubernetes. First, images: what they are made of,
 how to keep them small and quick to build, and how to push them to a registry a
 cluster can pull from. Then the cluster: what it is made of, what you may do on
 it, and API running there alone, replaced when you delete it.
 
 These are goals, not a timetable. Do them in the order below. If you fall
-behind, jump to the heading the instructor names. By the end, each should be
-true of you.
+behind, jump to the heading the instructor names.
 
 ## Before you start
 
