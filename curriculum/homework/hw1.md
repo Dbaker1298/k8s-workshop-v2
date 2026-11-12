@@ -1,64 +1,67 @@
-# Homework 1: from a blank file
+# Homework 1: rebuild it yourself
 
 After [Session 1](../sessions/session-01.md): three hands-on pieces and one of
 research. Each names the [question bank](../interview/question-bank.md) entries
 it prepares you for: read them when you finish, and check your answers.
 
-Work on your Student VM, in your clone of this repo. The first two pieces delete
-a file the repo needs; `git restore` brings it back. Commit nothing: this is
+Work on your Student VM, in your clone of this repo. Parts 1 and 2 delete a
+file the repo needs; `git restore` brings it back. Commit nothing: this is
 practice.
 
-Plan on about four hours. If you have two, do parts 1 and 2 only, and stop
-when `task seam1` passes. Parts 3 and 4 can follow. These hours are a plan,
-not a measurement from a cohort.
+Do it any time: it is reviewed in a separate session. Plan on two to three
+hours. `task seam1`, the smoke test, is the check for parts 1 and 2; its
+failures say what it expected.
 
-Do it any time: it is reviewed in a separate session. `task seam1` is the
-check for parts 1 and 2, and it must pass.
+Use anything except the file you deleted: Docker's documentation (the
+[Compose file reference](https://docs.docker.com/reference/compose-file/) and
+the [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)),
+any internet resource, and the Session 1 document.
 
-## 1. Rebuild the compose stack from scratch, without notes
+## 1. Rebuild the compose stack
 
 **Feeds:** D4, D5, D6.
 
-Delete Clusterboard's compose file and everything it made, then write a new one
-from a blank file, without notes, session material, or the old file. When stuck,
-the running system tells you what is wrong: that is the point.
+Delete Clusterboard's compose file and everything it made:
 
 ```sh
-task down                                   # stop the stack, delete its named volume
+task down
 docker image rm $(docker image ls -q clusterboard) 2>/dev/null
 rm app/compose.yaml
 ```
 
-Write `app/compose.yaml`. It is done when:
+Then write a new `app/compose.yaml`. What each compose service needs:
 
-- `task up` builds all three images from source and starts all four components,
-  and the dashboard at `http://localhost:18000`, [through a forward](../../docs/browser-access.md),
-  shows served-by, a climbing hit count, and Worker's heartbeats.
-- Only Web publishes a port.
-- Db's data is on a named volume: `docker compose down` then `up -d` keeps the
-  hit count, and `down --volumes` loses it.
-- Components find each other by compose service name, never by address. The
-  names are `web`, `api`, `worker`, and `db`: Web's `API_URL` and the smoke test
-  both expect them.
-- `docker compose up -d --scale api=3` works, and served-by rotates between three
-  containers.
-- The password comes from `app/.env`, never from the file itself.
-- `task seam1`, the smoke test, passes against your file. It sets its own
-  environment, as `task up` does through `app/.env`: `NODE_NAME`,
-  `POSTGRES_PASSWORD`, `WEB_PORT` (the port Web is published on), and
-  `WORKER_INTERVAL` (how often Worker ticks). Its failures say what it expected.
+| Compose service | Built from, or image                                       | Settings                                                                                                                                           |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web`           | built from `app/web`, with the build argument `VERSION`    | `API_URL: http://api:8080`. Publishes `${WEB_PORT:-8000}` on the Student VM to port 8080 in the container                                          |
+| `api`           | built from `app/api`, with the build argument `VERSION`    | `NODE_NAME`, from `app/.env`. `PGHOST: db`, `PGDATABASE: clusterboard`, `PGUSER: clusterboard`, and `PGPASSWORD`, from `app/.env`                  |
+| `worker`        | built from `app/worker`, with the build argument `VERSION` | The same as `api`, plus `WORKER_INTERVAL: ${WORKER_INTERVAL:-5s}`                                                                                  |
+| `db`            | the image `postgres:17-alpine`                             | `POSTGRES_DB: clusterboard`, `POSTGRES_USER: clusterboard`, and `POSTGRES_PASSWORD`, from `app/.env`. Keeps its data in `/var/lib/postgresql/data` |
 
-Then compare, and restore the original:
+`task up` writes `app/.env` with `NODE_NAME` and `POSTGRES_PASSWORD`; write
+`${POSTGRES_PASSWORD}` in the file, never the password itself. Pass `v1.0.0` as
+each `VERSION`. API and Worker give up if Db isn't ready yet: look up
+`restart` and `depends_on`.
+
+It is done when:
+
+- `task seam1` passes.
+- `task up` starts all four, and the dashboard at `http://localhost:18000`,
+  [through a forward](../../docs/browser-access.md), shows served-by, a
+  climbing hit count, and Worker's heartbeats.
+- Stretch: Db's data is on a named volume (`docker compose down` then `up -d`
+  keeps the hit count), and `docker compose up -d --scale api=3` works.
+
+Then compare with the original, and restore it:
 
 ```sh
 git diff app/compose.yaml
 git restore app/compose.yaml
 ```
 
-List every difference and decide whether it matters. The ones that do are what
-you did not yet understand.
+Which differences matter? Those are what to look up.
 
-## 2. Write Worker's Dockerfile from a blank file
+## 2. Write Worker's Dockerfile
 
 **Feeds:** D1, D2.
 
@@ -66,52 +69,51 @@ you did not yet understand.
 rm app/worker/Dockerfile
 ```
 
-Write `app/worker/Dockerfile`. It is done when:
+Write a new `app/worker/Dockerfile`. Worker is Go: `app/worker` holds its
+`go.mod`, `go.sum`, and `.go` files, and `go build` turns them into one binary.
+API's Dockerfile, `app/api/Dockerfile`, is a working example of the same shape.
 
-- It has two stages: a build stage with the Go toolchain, and a final stage
-  `FROM scratch` holding only the binary.
-- Dependencies download before the source is copied in, so editing a `.go` file
-  does not download them again.
-- A `VERSION` build argument stamps the version in at build time:
-  `docker compose logs worker` says `Worker v1.0.0 starting`.
-- It runs as a non-root user.
-- It exposes no port: Worker listens on nothing.
-- The image is about the size of API's (`docker image ls clusterboard`).
-- `task seam1` passes with it, checking that Worker runs, writes heartbeats,
-  reports its version, and publishes no port.
-- Stretch: `task lint:infra` passes (it runs hadolint over every Dockerfile in
-  the repo).
+It is done when:
 
-`app/worker/main.go` and `app/worker/go.mod` show what the build needs, and
-`app/worker/.dockerignore` what it is given. Then compare with
-`git diff app/worker/Dockerfile`, restore with
-`git restore app/worker/Dockerfile`, and run `task up`, so Session 2 starts from
-images built from the repo's own files.
+- It has two stages: a build stage from a Go image that runs `go build`, and a
+  final stage `FROM scratch` holding only the binary.
+- A `VERSION` build argument sets the version: `docker compose logs worker`
+  says `Worker v1.0.0 starting`. Look for `-ldflags` and `main.version` in API's
+  Dockerfile.
+- `task seam1` passes.
+- Stretch: dependencies download before the source is copied in, it runs as a
+  non-root user, and `task lint:infra` passes (hadolint checks every
+  Dockerfile).
+
+Then compare and restore, and run `task up` so the stack is built from the
+repo's own files again:
+
+```sh
+git diff app/worker/Dockerfile
+git restore app/worker/Dockerfile
+task up
+```
 
 ## 3. Measure what a multi-stage build saves
 
 **Feeds:** D2, P5.
 
-Build each of API, Worker, and Web twice: as it is, and single-stage (copy the
-Dockerfile outside the repo and delete its final stage, so the image that ships
-is the one the build ran in). Use tags that do not overwrite Clusterboard's own:
+Build each component twice: as it is, and stopped after its build stage with
+`--target build`, which is the image a single-stage Dockerfile would ship. The
+`hw1-` tags keep them apart from Clusterboard's own:
 
 ```sh
-docker build --build-arg VERSION=v1.0.0 -t hw1-api:multi-stage app/api
-docker build --build-arg VERSION=v1.0.0 -t hw1-api:single-stage -f ~/hw1/api.Dockerfile app/api
+for c in api worker web; do
+  docker build --build-arg VERSION=v1.0.0 -t "hw1-$c:multi-stage" "app/$c"
+  docker build --build-arg VERSION=v1.0.0 --target build -t "hw1-$c:single-stage" "app/$c"
+done
 docker image ls --filter 'reference=hw1-*'
 ```
 
-Record a table: component, single-stage size, multi-stage size, and what the
-multi-stage build's final stage is based on. Then answer:
+Record a table: component, single-stage size, multi-stage size. Then answer:
 
 - Why do the Go images shrink so much more than Web?
-- What is in the single-stage images that the running program never uses?
-- Docker Hub shows smaller sizes than `DISK USAGE` in `docker image ls`. Why?
 - Apart from disk space, what does the smaller image buy you?
-
-The single-stage Web image need not serve the dashboard properly. It exists to
-be measured.
 
 ## 4. Research: bind mount, named volume, and tmpfs
 
@@ -129,8 +131,5 @@ Then:
 
 - Why does Db use a named volume in `app/compose.yaml`, and what would change if
   it used a bind mount to a directory on your Student VM?
-- Which would you use to share your source code with a container while you edit
-  it, and which to hold a secret that must never touch the disk?
 - All three live on one Student VM. What happens to Db's data if its disk fails?
-  Keep your answer: it is the first half of a production question you meet again
-  in Session 3.
+  Keep your answer: you meet the question again in Session 3.

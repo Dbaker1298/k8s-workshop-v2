@@ -268,9 +268,9 @@ troubleshooting rounds, where nobody tells you which failure it is.
 
 ## Homework
 
-[Homework 1](../homework/hw1.md): rebuild the stack from nothing, write Worker's
-Dockerfile from a blank file, measure what multi-stage builds save, and research
-the three kinds of Docker mount.
+[Homework 1](../homework/hw1.md): rebuild the compose file and Worker's
+Dockerfile with Docker's documentation, measure what multi-stage builds save,
+and research the three kinds of Docker mount. Do it any time.
 
 ## Words to get right
 
