@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A pod from the node's side · Session 2 supplement · Ubuntu</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<span class="track ubuntu">Ubuntu track</span>
+<h1>A pod from the node's side</h1>
+<p class="subtitle">Session 2 supplement: your own VM becomes a Kubernetes node, and you read API's pod the way the kubelet and containerd see it.</p>
+
+<p>In <a href="../../sessions/session-02.md">Session 2</a> you were told, and could not check, that:</p>
+<ul>
+  <li>no node has Docker, and <strong>containerd</strong> runs your Docker-built image anyway;</li>
+  <li>the <strong>kubelet</strong> on each node starts and watches the containers of its pods;</li>
+  <li>a pod holds one or more containers, and is what Kubernetes deletes and replaces.</li>
+</ul>
+<p>And <code>kubectl get nodes</code> said <code>Forbidden</code>. On the shared cluster you have one namespace and no SSH to any node.
+Here you install <a href="https://docs.k3s.io/">k3s</a>, a small Kubernetes distribution, on your <strong>own VM</strong>, so your own VM <em>is</em> the node,
+and you are the cluster's admin. The cluster in the workshop runs RKE2. The two come from the same project, Rancher, and run pods the same way.</p>
+
+<div class="callout win">
+<p><strong>Your win:</strong> you find the container Kubernetes adds to every pod, prove which Linux namespaces a pod's containers share,
+read the file a Kubernetes memory limit writes, tell a restart from a replacement by watching containerd, and then write the
+permission that turns Session 2's <code>Forbidden</code> into an answer.</p>
+</div>
+
+<p>About 75 minutes. It builds on the <a href="../session-01/container-from-the-host-ubuntu.html">Session 1 supplement</a>: the same
+<code>/proc/&lt;pid&gt;/ns</code>, <code>nsenter</code>, and cgroup files, now under Kubernetes. Do that one first.</p>
+
+<p class="note">Ubuntu under WSL, with systemd off? Use the <a href="pod-from-the-node-wsl.html">WSL track</a>.</p>
+
+<p><strong>Primary source:</strong> the Kubernetes documentation's <a href="https://kubernetes.io/docs/concepts/workloads/pods/#what-is-a-pod"><em>Pods</em></a>,
+in particular: "The shared context of a Pod is a set of Linux namespaces, cgroups, and potentially other facets of isolation — the same
+things that isolate a container." Read its first section before step 4.</p>
+
+<h2 id="setup">0. Before you start</h2>
+
+<p>On your own VM, from the Session 1 supplement: Ubuntu 22.04 or later, Docker Engine running under systemd, Task, and your clone. In the clone, pull first: the material changes during the workshop.</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only
+docker image ls clusterboard:api-v1.0.0</code></pre>
+<p>If that lists no image, build it, exactly as in Session 1:</p>
+<pre><code>docker build --build-arg VERSION=v1.0.0 -t clusterboard:api-v1.0.0 app/api</code></pre>
+<p>k3s needs about 2 GB of memory of its own (<a href="https://docs.k3s.io/installation/requirements">k3s requirements</a>).</p>
+
+<h2 id="node">1. Make your own VM a node</h2>
+
+<p>Install k3s. The installer sets it up as a systemd service, <code>k3s</code>, and starts it: it is the control plane and the node at once.
+Traefik and the service load balancer are switched off, because nothing here needs them.</p>
+<pre><code>curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644 --disable traefik --disable servicelb
+systemctl is-active k3s</code></pre>
+<pre class="output">active</pre>
+<p>It installs <code>/usr/local/bin/k3s</code>, links <code>kubectl</code> and <code>crictl</code> to it, and adds <code>k3s-killall.sh</code> and
+<code>k3s-uninstall.sh</code>. It skips any link whose command you already have, such as your own <code>kubectl</code>, or <code>ctr</code>, which Docker installed.
+systemd starts k3s again at every boot, until you uninstall it in step 9.</p>
+
+<p>Point <code>kubectl</code> at k3s's kubeconfig, not at any other you have, and ask for the nodes:</p>
+<pre><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+kubectl get nodes -o wide</code></pre>
+<pre class="output">NAME        STATUS   ROLES           AGE   VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION     CONTAINER-RUNTIME
+my-own-vm   Ready    control-plane   4s    v1.37.2+k3s1   192.168.1.151   &lt;none&gt;        Ubuntu 24.04.3 LTS   6.8.0-88-generic   containerd://2.3.7-k3s1</pre>
+<p>Your node's name, address, and versions differ.</p>
+<p>Give it half a minute if it is not <code>Ready</code> yet. One node, named after your own VM, and its runtime is containerd. Not Forbidden: on this
+cluster you are the admin. Step 7 comes back to that. Run <code>export KUBECONFIG=…</code> again in any new shell.</p>
+<p class="note">No <code>kubectl</code> at all? The installer linked one. Otherwise <code>k3s kubectl</code> works the same.</p>
+
+<details class="predict">
+<summary>Docker is running too. Does <code>docker ps</code> show the node's containers?</summary>
+<pre><code>docker ps --format '{{.Names}}'
+sudo crictl ps</code></pre>
+<p>No. Docker lists only what Docker started: Clusterboard under compose, if it is up. <code>crictl</code>, the Kubernetes tool for talking to a node's
+runtime, lists k3s's containers: CoreDNS, the local-path provisioner, and the metrics server. Your own VM now runs two containerds, Docker's and k3s's,
+each with its own socket, and neither sees the other's containers.</p>
+</details>
+
+<h2 id="image">2. Give containerd an image Docker built</h2>
+
+<p>The node's containerd has never seen <code>clusterboard:api-v1.0.0</code>. On the workshop's cluster it pulls from Docker Hub. Here, hand it over
+directly: <code>docker save</code> writes the image as an archive, and k3s's <code>ctr</code> imports it into containerd.</p>
+<pre><code>docker save clusterboard:api-v1.0.0 | sudo k3s ctr images import -
+sudo crictl images | grep -E 'IMAGE|clusterboard'</code></pre>
+<pre class="output">IMAGE                                        TAG                     IMAGE ID            SIZE
+docker.io/library/clusterboard               api-v1.0.0              6f65c31ba314f       11MB</pre>
+<p>The same image, in the other runtime: an image is a standard format, which is why your Docker-built images run on nodes with no Docker.
+containerd wrote its full name, <code>docker.io/library/clusterboard</code>, the name a bare <code>clusterboard</code> stands for.</p>
+
+<p>Deploy API with Session 2's manifest, filling its TODO with this image on the way:</p>
+<pre><code>sed 's|image: ""|image: "clusterboard:api-v1.0.0"|' k8s/session-02/api.yaml | kubectl apply -f -
+kubectl rollout status deployment/api
+kubectl get pods -o wide</code></pre>
+<pre class="output">deployment.apps/api created
+deployment "api" successfully rolled out
+NAME                   READY   STATUS    RESTARTS   AGE   IP          NODE     NOMINATED NODE   READINESS GATES
+api-8686f57c54-fhws7   1/1     Running   0          1s    10.42.0.6   my-own-vm   &lt;none&gt;           &lt;none&gt;</pre>
+<p>Nothing was pulled. The tag is not <code>latest</code>, so Kubernetes only pulls if the node lacks the image
+(<a href="https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy">image pull policy</a>), and this node has it.</p>
+
+<h2 id="sandbox">3. Find the pod in containerd</h2>
+
+<p>Ask containerd for the pod and for its containers. Pods are found by their labels; the pod's containers, by the pod.
+<code>--latest</code> picks the newest sandbox, so a pod that is still going away is never the one you get:</p>
+<pre><code>sudo crictl pods --label app=api
+POD=$(sudo crictl pods --label app=api --latest -q)
+sudo crictl ps --pod "$POD"</code></pre>
+<pre class="output">POD ID              CREATED             STATE               NAME                   NAMESPACE           ATTEMPT             RUNTIME
+f92459ed959e5       8 seconds ago       Ready               api-8686f57c54-fhws7   default             0                   (default)
+CONTAINER           IMAGE               CREATED             STATE               NAME                ATTEMPT             POD ID              POD                    NAMESPACE
+a5625e78132b9       6f65c31ba314f       8 seconds ago       Running             api                 0                   f92459ed959e5       api-8686f57c54-fhws7   default</pre>
+<p>Two IDs. The <strong>pod sandbox</strong>, <code>f92459…</code>, is what the kubelet asks containerd to create first, and the container
+<code>a5625e…</code> is started inside it. The container ID is the one <code>kubectl describe pod -l app=api</code> shows as
+<code>containerd://a5625e…</code>.</p>
+
+<details class="predict">
+<summary><code>crictl ps</code> lists one container. How many processes does the pod run on your own VM?</summary>
+<pre><code>CTR=$(sudo crictl ps --pod "$POD" -q)
+PAUSE=$(sudo crictl inspectp -o go-template --template '{{.info.pid}}' "$POD")
+API=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")
+ps -o pid,ppid,user,comm -p "$PAUSE,$API"
+ps -o comm= -p $(ps -o ppid= -p "$API")</code></pre>
+<pre class="output">    PID    PPID USER     COMMAND
+ 147775  147751 65535    pause
+ 147807  147751 65532    api
+containerd-shim</pre>
+<p>Two. API, as user 65532, and <code>pause</code>, the sandbox's own process, which does nothing but exist. Both are children of
+<strong>one</strong> <code>containerd-shim</code>: in the Session 1 supplement Docker started a shim per container; here there is one per pod.</p>
+</details>
+
+<p>Keep this shell: steps 4 to 6 use <code>$POD</code>, <code>$CTR</code>, <code>$PAUSE</code>, and <code>$API</code>.</p>
+
+<h2 id="share">4. Prove what a pod's containers share</h2>
+
+<p>The same comparison as Session 1's step 2, between the pause process and API:</p>
+<pre><code>for ns in cgroup ipc mnt net pid user uts; do
+  printf '%-6s pause=%s  api=%s\n' "$ns" "$(sudo readlink /proc/$PAUSE/ns/$ns)" "$(sudo readlink /proc/$API/ns/$ns)"
+done</code></pre>
+
+<details class="predict">
+<summary>Which do they share?</summary>
+<pre class="output">cgroup pause=cgroup:[4026532205]  api=cgroup:[4026532823]
+ipc    pause=ipc:[4026532801]  api=ipc:[4026532801]
+mnt    pause=mnt:[4026532799]  api=mnt:[4026532821]
+net    pause=net:[4026532554]  api=net:[4026532554]
+pid    pause=pid:[4026532802]  api=pid:[4026532822]
+user   pause=user:[4026531837]  api=user:[4026531837]
+uts    pause=uts:[4026532800]  api=uts:[4026532800]</pre>
+<p>Network, IPC, UTS, and user. Each container still has its own filesystem (<code>mnt</code>) and its own process IDs (<code>pid</code>).
+The pause process holds the pod's network and hostname for as long as the pod lives, and every container in the pod joins them.
+That is what "a pod has one IP" means: one network namespace.</p>
+</details>
+
+<p>So the pod's network is the pause process's. Look into it, and at the hostname it holds:</p>
+<pre><code>sudo nsenter --target "$PAUSE" --net ss -ltn
+sudo nsenter --target "$PAUSE" --uts hostname</code></pre>
+<pre class="output">State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096               *:8080            *:*
+api-8686f57c54-fhws7</pre>
+<p>API's port 8080, in the namespace pause created. No <code>127.0.0.11</code> this time: that was Docker's DNS server.
+The hostname is the pod's name, which is also what served-by reports, through <code>REPLICA_NAME</code> in the manifest.</p>
+
+<details class="predict">
+<summary>Then which DNS server does API use?</summary>
+<pre><code>sudo grep nameserver /proc/$API/root/etc/resolv.conf
+kubectl get service --namespace kube-system kube-dns</code></pre>
+<pre class="output">nameserver 10.43.0.10
+NAME       TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)                  AGE
+kube-dns   ClusterIP   10.43.0.10   &lt;none&gt;        53/UDP,53/TCP,9153/TCP   2m48s</pre>
+<p>CoreDNS, behind a ClusterIP Kubernetes Service. The kubelet wrote that <code>resolv.conf</code>, as Docker wrote Session 1's. You meet ClusterIP Services and cluster DNS in Session 3.</p>
+</details>
+
+<p>You are on the node, so you can reach the pod's IP directly, with no <code>kubectl port-forward</code>:</p>
+<pre><code>curl -s "$(kubectl get pod -l app=api -o jsonpath='{.items[0].status.podIP}'):8080/api/served-by"</code></pre>
+<pre class="output">{"error":"Db unavailable","served_by":{"replica":"api-8686f57c54-fhws7","node":"my-own-vm","version":"v1.0.0"}}</pre>
+<p>On the workshop's cluster, pod IPs are reachable only from the nodes, which is why Session 2 used a port-forward.</p>
+
+<h2 id="cgroup">5. Find the pod's cgroup, and give it a limit</h2>
+
+<pre><code>cat /proc/$API/cgroup
+CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$API/cgroup)
+ls -d "$(dirname "$CG")"/*/</code></pre>
+<pre class="output">0::/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod19f85f8b_7ebc_41c7_9391_b4f890dca0e3.slice/cri-containerd-a5625e78132b96dfd30c89baab9332ffc1c14a9bf837b27b320349e2f51a8f90.scope
+/sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod19f85f8b_7ebc_41c7_9391_b4f890dca0e3.slice/cri-containerd-a5625e78132b96dfd30c89baab9332ffc1c14a9bf837b27b320349e2f51a8f90.scope/
+/sys/fs/cgroup/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod19f85f8b_7ebc_41c7_9391_b4f890dca0e3.slice/cri-containerd-f92459ed959e546d693c17c5e7046692f25556006c33f5afdac3204b9762f97a.scope/</pre>
+<p>The pod is a cgroup, a systemd <em>slice</em> named after the pod's UID (dashes become underscores), and holds one <em>scope</em> per container:
+API's, and the sandbox's, which is pause's. It sits under <code>kubepods-besteffort.slice</code>: Session 2's manifest sets no requests or limits, so the pod has the lowest
+<a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#besteffort">quality of service class</a>.
+<code>cat "$CG/memory.max"</code> says <code>max</code>.</p>
+
+<p>Give API a memory limit, as Session 4 does:</p>
+<pre><code>kubectl set resources deployment/api --limits=memory=64Mi
+kubectl get pods -l app=api
+kubectl rollout status deployment/api</code></pre>
+
+<details class="predict">
+<summary>Does the running pod get the limit, or something else happen?</summary>
+<pre class="output">deployment.apps/api resource requirements updated
+NAME                   READY   STATUS        RESTARTS   AGE
+api-685b48f9bc-lrt6r   1/1     Running       0          0s
+api-8686f57c54-fhws7   1/1     Terminating   0          38s
+deployment "api" successfully rolled out</pre>
+<p>Something else. Changing the pod template made the Deployment <em>replace</em> the pod with a new one, which has a new name, a new UID,
+and so a new cgroup.</p>
+</details>
+
+<p>Find the new pod's processes and cgroup, and read the limit:</p>
+<pre><code>POD=$(sudo crictl pods --label app=api --latest -q); CTR=$(sudo crictl ps --pod "$POD" -q)
+API=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")
+cat /proc/$API/cgroup
+CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$API/cgroup)
+cat "$CG/memory.max" "$(dirname "$CG")/memory.max" "$CG/memory.swap.max"</code></pre>
+<pre class="output">0::/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-podcf846dc5_dc49_459a_8441_e1bbbdedc9b2.slice/cri-containerd-504493542c55d4c9bcd180c5431107b2312c72eb7802e01ec958298cd7ad46c7.scope
+67108864
+67108864
+0</pre>
+<p>64 MiB, in the same file <code>docker run --memory</code> wrote, on the container and on the pod. A limit also sets an equal request,
+so the pod moved to <code>kubepods-burstable.slice</code> (<a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#burstable">QoS: Burstable</a>).
+And <code>memory.swap.max</code> is 0: the kubelet allows no swap at all, where Docker in the Session 1 supplement allowed as much swap as memory.</p>
+
+<h2 id="restart">6. Restart or replace: watch containerd tell them apart</h2>
+
+<p>Kill API from your own VM, as the kernel's OOM killer would:</p>
+<pre><code>sudo kill "$API"; sleep 5
+kubectl get pods -l app=api
+sudo crictl ps -a --pod "$POD"</code></pre>
+
+<details class="predict">
+<summary>A new pod, or the same one?</summary>
+<pre class="output">NAME                   READY   STATUS    RESTARTS     AGE
+api-685b48f9bc-lrt6r   1/1     Running   1 (6s ago)   18s
+CONTAINER           IMAGE               CREATED             STATE               NAME                ATTEMPT             POD ID              POD                    NAMESPACE
+e507efb7e09cf       6f65c31ba314f       5 seconds ago       Running             api                 1                   526ad65e5ca9d       api-685b48f9bc-lrt6r   default
+504493542c55d       6f65c31ba314f       17 seconds ago      Exited              api                 0                   526ad65e5ca9d       api-685b48f9bc-lrt6r   default</pre>
+<p>The same pod: same name, same pod ID, one restart. The <strong>kubelet</strong> saw the container exit, and started a new one, attempt 1,
+in the same sandbox, on the same node (<a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-lifetime">pod lifetime</a>).
+That is what compose's <code>restart: unless-stopped</code> did in Session 1.</p>
+</details>
+
+<p>Now delete the pod, as in Session 2:</p>
+<pre><code>kubectl delete pod -l app=api; sleep 5
+kubectl get pods -l app=api
+sudo crictl pods --label app=api</code></pre>
+<pre class="output">pod "api-685b48f9bc-lrt6r" deleted from default namespace
+NAME                   READY   STATUS    RESTARTS   AGE
+api-685b48f9bc-l4lgf   1/1     Running   0          8s
+POD ID              CREATED              STATE               NAME                   NAMESPACE           ATTEMPT             RUNTIME
+cc095443d4721       7 seconds ago        Ready               api-685b48f9bc-l4lgf   default             0                   (default)
+526ad65e5ca9d       26 seconds ago       NotReady            api-685b48f9bc-lrt6r   default             0                   (default)</pre>
+<p>A different pod: new name, new sandbox, restarts back to 0. The old sandbox shows <code>NotReady</code> until the kubelet removes it, which may already have happened. The kubelet does not bring a deleted pod back; the Deployment's controller
+asked for a new one. "A given Pod … is never 'rescheduled' to a different node; instead, that Pod can be replaced"
+(<a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-fault-recovery">pod fault recovery</a>).
+Restart: the kubelet, the same pod. Replace: a controller, a new pod, maybe on another node.</p>
+
+<h2 id="admin">7. Be the admin, then be a student</h2>
+
+<p>Who are you, to this cluster?</p>
+<pre><code>kubectl auth whoami</code></pre>
+<pre class="output">ATTRIBUTE                                           VALUE
+Username                                            system:admin
+Groups                                              [system:masters system:authenticated]
+Extra: authentication.kubernetes.io/credential-id   [X509SHA256=bf63d91c…]</pre>
+<p><code>system:masters</code> may do anything, including act as someone else. Make the student of Session 2's
+<a href="../../sessions/session-2-rbac.yaml">session-2-rbac.yaml</a>: a namespace, a ServiceAccount named <code>student</code>, and a RoleBinding granting
+it the built-in <code>edit</code> role there. (Do not apply that file as it is: it also holds the built-in <code>edit</code> role itself, which k3s already has.)</p>
+<pre><code>kubectl create namespace alex
+kubectl create serviceaccount student --namespace alex
+kubectl create rolebinding student-edit --clusterrole=edit --serviceaccount=alex:student --namespace alex</code></pre>
+
+<p>Now ask as the student, with <code>--as</code>, which
+<a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation">impersonates</a> them:</p>
+<pre><code>AS=system:serviceaccount:alex:student
+kubectl get nodes --as=$AS
+kubectl auth can-i create deployments --namespace alex --as=$AS
+kubectl get rolebinding --namespace alex --as=$AS</code></pre>
+<pre class="output">Error from server (Forbidden): nodes is forbidden: User "system:serviceaccount:alex:student" cannot list resource "nodes" in API group "" at the cluster scope
+yes
+Error from server (Forbidden): rolebindings.rbac.authorization.k8s.io is forbidden: User "system:serviceaccount:alex:student" cannot list resource "rolebindings" in API group "rbac.authorization.k8s.io" in the namespace "alex"</pre>
+<p>Session 2's three answers, word for word. Session 2 said the error names what you would need: the verb <code>list</code>, the resource
+<code>nodes</code>, at the cluster scope. Nodes belong to no namespace, so a Role cannot grant it: it takes a ClusterRole, and a ClusterRoleBinding.</p>
+
+<details class="predict">
+<summary>Write the two commands that let the student list nodes, and nothing more, before you open this.</summary>
+<pre><code>kubectl create clusterrole node-reader --verb=get,list,watch --resource=nodes
+kubectl create clusterrolebinding student-node-reader --clusterrole=node-reader --serviceaccount=alex:student
+kubectl get nodes --as=$AS
+kubectl auth can-i delete nodes --as=$AS</code></pre>
+<pre class="output">clusterrole.rbac.authorization.k8s.io/node-reader created
+clusterrolebinding.rbac.authorization.k8s.io/student-node-reader created
+NAME     STATUS   ROLES           AGE    VERSION
+my-own-vm   Ready    control-plane   114s   v1.37.2+k3s1
+Warning: resource 'nodes' is not namespace scoped
+
+no</pre>
+<p>Reading, and only reading. The workshop's cluster does not grant this, on purpose: the boundary is the lesson there
+(<a href="../../../docs/adr/0003-shared-private-cluster-through-a-student-vm.md">ADR 0003</a>).</p>
+</details>
+
+<h2 id="check">8. Check yourself</h2>
+
+<p>Answer from memory, then again in a few days, before Session 3.</p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">What holds a pod's network namespace while its containers come and go?</p>
+  <button>the containerd-shim process of the pod</button>
+  <button>the pause process of the pod</button>
+  <button>the kubelet process on the node</button>
+  <button>the first container of the pod</button>
+  <p class="why" data-why="The pause process, the sandbox's. Each container joins its network, IPC, and UTS namespaces."></p>
+</div>
+
+<div class="quiz" data-answer="4">
+  <p class="q">Which Linux namespaces did API not share with pause?</p>
+  <button>network and IPC, not the others</button>
+  <button>UTS and user, not the others</button>
+  <button>network and UTS, not the others</button>
+  <button>mount and PID, not the others</button>
+  <p class="why" data-why="Mount and PID (and cgroup). Each container keeps its own filesystem and process IDs."></p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">You killed API's process. Who started it again, and where?</p>
+  <button>The kubelet, in the same pod</button>
+  <button>The Deployment, in a new pod</button>
+  <button>The scheduler, on a different node</button>
+  <button>containerd itself, in a new sandbox</button>
+  <p class="why" data-why="The kubelet restarts containers in the same pod. Only a deleted or failed pod gets replaced, by a controller."></p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">What did <code>--limits=memory=64Mi</code> change in the kernel?</p>
+  <button>memory.max of the running pod's cgroup</button>
+  <button>memory.max of the kubelet's own cgroup</button>
+  <button>memory.max of a new pod's cgroups</button>
+  <button>memory.swap.max of the node's root cgroup</button>
+  <p class="why" data-why="The pod was replaced: the new pod's cgroup and its container's got memory.max 67108864."></p>
+</div>
+
+<h2 id="clean">9. Clean up</h2>
+
+<pre><code>kubectl delete deployment api
+kubectl delete namespace alex
+kubectl delete clusterrolebinding student-node-reader
+kubectl delete clusterrole node-reader</code></pre>
+<p>Remove k3s if you are done with it. The uninstall script stops the service and every pod and container k3s started, then deletes the cluster's
+data and k3s itself. Docker and its images are untouched.</p>
+<p>It leaves one file, <code>/etc/rancher/node/password</code>, the password this node would rejoin a cluster with. <code>sudo rm -r /etc/rancher</code> removes it too.</p>
+<pre><code>sudo k3s-uninstall.sh</code></pre>
+
+<div class="footer">
+<p><strong>Keep:</strong> the <a href="../reference/pod-from-the-node.html">reference sheet</a>, every command and path from this page on one page, both tracks.
+Words: <a href="../../../GLOSSARY.md">GLOSSARY.md</a>: <strong>pod</strong>, <strong>node</strong>, <strong>Linux namespace</strong> (never a Kubernetes
+namespace like <code>alex</code>), and <strong>cgroup</strong>.</p>
+<p><strong>Ask.</strong> Anything here unclear, or a different output? Bring the command and what it printed to the instructor after a
+Session, or to any assistant you use.</p>
+<p><a href="../index.html">All supplements</a> · <a href="pod-from-the-node-wsl.html">This supplement, WSL track</a> ·
+<a href="../session-01/container-from-the-host-ubuntu.html">Session 1 supplement</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

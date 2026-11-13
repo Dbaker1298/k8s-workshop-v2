@@ -65,8 +65,15 @@ _Avoid_: using "container" for a pod
 
 **Pod**:
 The smallest unit Kubernetes schedules, holding one or more containers. The thing that
-gets created, deleted, and rescheduled.
+gets created, deleted, and replaced: a pod is never moved to another node, only replaced
+by a new one.
 _Avoid_: using "pod" for a container, or for a Deployment
+
+**Pod sandbox**:
+What the kubelet has the container runtime create first for each pod: the Linux
+namespaces its containers share (network, IPC, hostname) and its cgroup, held open by a
+small `pause` process. `crictl pods` lists sandboxes; `crictl ps` lists the containers in them.
+_Avoid_: pause container, infra container (both name only the process)
 
 **Compose service**:
 A named entry in a compose file. A definition of how to run one component on one host,

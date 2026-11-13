@@ -393,3 +393,12 @@ three different things. New this session:
 of the cluster, never your Student VM. There is still no bare "service": this
 session has no Kubernetes Service at all, and `api` in `app/compose.yaml` is a
 compose service.
+
+## Supplement
+
+Optional, on the Linux machine of your own from Session 1's supplement: [a pod
+from the node's side](../supplemental/index.html). You install k3s, so your
+own VM is the node, and read API's pod the way the kubelet and containerd see
+it: its pod sandbox, the Linux namespaces its containers share, its cgroup, a
+restart against a replacement, and then, as the cluster's admin, the
+permission behind Session 2's `Forbidden`. WSL and Ubuntu tracks.

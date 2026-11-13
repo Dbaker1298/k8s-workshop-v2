@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · A pod from the node</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<h1>A pod from the node</h1>
+<p class="subtitle">Reference sheet for the Session 2 supplement. One page; prints on two.</p>
+
+<p><strong>A pod is a pod sandbox and its containers.</strong> The sandbox is a set of Linux namespaces (network, IPC, hostname)
+and a cgroup, held open by a <code>pause</code> process. Each container joins the sandbox's namespaces, keeps its own filesystem and
+process IDs, and gets its own cgroup inside the pod's. The kubelet asks containerd for all of it, through the container runtime interface.</p>
+
+<h2>k3s on your own VM</h2>
+<table>
+<tr><th></th><th>WSL (no systemd)</th><th>Ubuntu (systemd)</th></tr>
+<tr><td>Install</td><td><code>curl -sfL https://get.k3s.io | INSTALL_K3S_SKIP_ENABLE=true INSTALL_K3S_SKIP_START=true sh -</code></td>
+    <td><code>curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td></tr>
+<tr><td>Run</td><td>Second shell: <code>sudo k3s server --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td>
+    <td><code>systemctl is-active k3s</code></td></tr>
+<tr><td>Stop</td><td>Ctrl-C, then <code>sudo k3s-killall.sh</code></td><td><code>sudo systemctl stop k3s</code>, then <code>sudo k3s-killall.sh</code></td></tr>
+<tr><td>Remove</td><td colspan="2"><code>sudo k3s-uninstall.sh</code>: the cluster's data and k3s. Docker is untouched.</td></tr>
+<tr><td>kubectl</td><td colspan="2"><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml</code> in every shell; or <code>k3s kubectl</code></td></tr>
+</table>
+<p>Sources: <a href="https://docs.k3s.io/installation/configuration">k3s configuration</a>, <a href="https://docs.k3s.io/installation/requirements">requirements</a>.</p>
+
+<h2>A Docker-built image, into the node</h2>
+<pre><code>docker save clusterboard:api-v1.0.0 | sudo k3s ctr images import -
+sudo crictl images</code></pre>
+<p>A tag other than <code>latest</code> is pulled only if the node lacks it (<a href="https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy">image pull policy</a>).</p>
+
+<h2>From a pod to its processes</h2>
+<pre><code>kubectl rollout status deployment/api                         # wait first
+POD=$(sudo crictl pods --label app=api --latest -q)           # newest sandbox
+CTR=$(sudo crictl ps --pod "$POD" -q)                         # its container
+PAUSE=$(sudo crictl inspectp -o go-template --template '{{.info.pid}}' "$POD")
+API=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")</code></pre>
+<table>
+<tr><th>Tool</th><th>Sees</th></tr>
+<tr><td><code>crictl pods</code></td><td>Pod sandboxes. <code>--label</code> filters on <em>pod</em> labels.</td></tr>
+<tr><td><code>crictl ps</code></td><td>Containers. <code>--pod ID</code>; <code>-a</code> adds exited ones, with their <code>ATTEMPT</code>.</td></tr>
+<tr><td><code>docker ps</code></td><td>Only Docker's containers. Docker's containerd and k3s's are separate.</td></tr>
+</table>
+
+<h2>What a pod's containers share</h2>
+<table>
+<tr><th>Linux namespace</th><th>Shared with the sandbox?</th><th>So</th></tr>
+<tr><td><code>net</code></td><td>Yes</td><td>One IP per pod; containers reach each other on <code>localhost</code></td></tr>
+<tr><td><code>uts</code></td><td>Yes</td><td>Hostname = pod name</td></tr>
+<tr><td><code>ipc</code></td><td>Yes</td><td>Shared memory between containers</td></tr>
+<tr><td><code>user</code></td><td>Yes, and with the node</td><td>UID inside = UID outside</td></tr>
+<tr><td><code>mnt</code>, <code>pid</code>, <code>cgroup</code></td><td>No</td><td>Each container: its own filesystem and process IDs</td></tr>
+</table>
+<p>DNS: <code>/etc/resolv.conf</code> names the <code>kube-dns</code> ClusterIP (CoreDNS), not Docker's <code>127.0.0.11</code>.
+Source: <a href="https://kubernetes.io/docs/concepts/workloads/pods/#what-is-a-pod">Pods</a>.</p>
+
+<h2>The pod's cgroup</h2>
+<table>
+<tr><th>Driver</th><th>Path of a container's cgroup</th></tr>
+<tr><td><code>cgroupfs</code> (WSL)</td><td><code>/sys/fs/cgroup/kubepods/&lt;qos&gt;/pod&lt;uid&gt;/&lt;container-id&gt;</code></td></tr>
+<tr><td><code>systemd</code> (Ubuntu)</td><td><code>/sys/fs/cgroup/kubepods.slice/kubepods-&lt;qos&gt;.slice/kubepods-&lt;qos&gt;-pod&lt;uid_with_underscores&gt;.slice/cri-containerd-&lt;id&gt;.scope</code></td></tr>
+</table>
+<p>Either way: <code>CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$API/cgroup)</code>. The pod's directory holds one cgroup per container, plus the sandbox's.</p>
+<table>
+<tr><th>QoS class</th><th>When</th><th><code>&lt;qos&gt;</code></th></tr>
+<tr><td>Guaranteed</td><td>Every container: CPU and memory requests = limits</td><td>none: directly under <code>kubepods</code></td></tr>
+<tr><td>Burstable</td><td>Any request or limit, not Guaranteed</td><td><code>burstable</code></td></tr>
+<tr><td>BestEffort</td><td>No requests or limits at all</td><td><code>besteffort</code></td></tr>
+</table>
+<p><code>--limits=memory=64Mi</code> → <code>memory.max 67108864</code> on the container and the pod, request set equal, <code>memory.swap.max 0</code>.
+Changing resources replaces the pod. Source: <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/">Pod QoS classes</a>.</p>
+
+<h2>Restart or replace</h2>
+<table>
+<tr><th>What happened</th><th>Who acts</th><th>Pod</th><th>You see</th></tr>
+<tr><td>A container's process exits</td><td>The kubelet</td><td>The same pod, the same node</td><td><code>RESTARTS 1</code>; <code>crictl ps -a</code>: <code>ATTEMPT</code> 0 Exited, 1 Running, one <code>POD ID</code></td></tr>
+<tr><td>The pod is deleted, or its template changes</td><td>A controller (the Deployment's)</td><td>A new pod, maybe another node</td><td>New name and UID, new sandbox; the old one <code>NotReady</code></td></tr>
+</table>
+<p>"A given Pod … is never 'rescheduled' to a different node; instead, that Pod can be replaced."
+Source: <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-fault-recovery">pod lifecycle</a>.</p>
+
+<h2>RBAC, as the admin</h2>
+<pre><code>kubectl auth whoami                                   # system:admin, group system:masters
+kubectl get nodes --as=system:serviceaccount:alex:student
+kubectl auth can-i list nodes --as=system:serviceaccount:alex:student
+kubectl create clusterrole node-reader --verb=get,list,watch --resource=nodes
+kubectl create clusterrolebinding student-node-reader --clusterrole=node-reader --serviceaccount=alex:student</code></pre>
+<p>Cluster-scoped resources, like nodes, need a ClusterRole and a ClusterRoleBinding: a Role grants only inside one namespace.
+<code>--as</code> is <a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation">impersonation</a>.</p>
+
+<div class="footer">
+<p>From: <a href="../session-02/pod-from-the-node-wsl.html">WSL track</a> · <a href="../session-02/pod-from-the-node-ubuntu.html">Ubuntu track</a> ·
+<a href="container-from-the-host.html">Session 1's sheet</a> · <a href="../index.html">All supplements</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+</body>
+</html>
