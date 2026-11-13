@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplements · Docker + Kubernetes Workshop</title>
+<link rel="stylesheet" href="assets/supplement.css">
+</head>
+<body>
+<main>
+
+<h1>Supplements</h1>
+<p class="subtitle">Optional, on your own VM, after a Session.</p>
+
+<p>Each <strong>supplement</strong> goes below what its Session shows, into what the Student VM cannot let you see because it gives
+you no <code>sudo</code>. You do it alone, on a Linux machine you control, your <strong>own VM</strong>. Nothing reviews it, and
+nothing in the workshop depends on it.</p>
+
+<p>Each comes in two tracks, for the two kinds of own VM. They teach the same thing; the setup and a few paths differ.</p>
+
+<table>
+<tr><th>After</th><th>Supplement</th><th>Tracks</th><th>Reference</th></tr>
+<tr>
+  <td><a href="../sessions/session-01.md">Session 1</a></td>
+  <td>A container is a process: Clusterboard's API read from the kernel's side, through its Linux namespaces and cgroup</td>
+  <td><a href="session-01/container-from-the-host-wsl.html">WSL</a> · <a href="session-01/container-from-the-host-ubuntu.html">Ubuntu</a></td>
+  <td><a href="reference/container-from-the-host.html">Sheet</a></td>
+</tr>
+<tr>
+  <td>Session 2</td>
+  <td colspan="3"><em>Coming.</em></td>
+</tr>
+</table>
+
+<h2>Which track?</h2>
+<ul>
+  <li><strong>WSL</strong>: Ubuntu under WSL 2 on Windows, Docker Engine installed inside it, systemd off (WSL's default).</li>
+  <li><strong>Ubuntu</strong>: Ubuntu 22.04 or later in a VM or cloud instance, or under WSL with systemd turned on.</li>
+</ul>
+<p>Not Docker Desktop, on any system: its containers run in a VM of its own, out of your reach. Not macOS: there, every
+container runs in a Linux VM. Each track's first step checks your machine and tells you if you picked the wrong one.</p>
+
+<h2>How to open these pages</h2>
+<p>The repo is private, so GitHub shows these files as source, not as pages. Open them from your clone on your laptop, or copy
+them there: they are plain files, and need no server and no network except for their links.</p>
+<pre><code>git clone https://github.com/Dbaker1298/k8s-workshop-v2.git
+# then open k8s-workshop-v2/curriculum/supplemental/index.html in your browser</code></pre>
+
+<div class="footer">
+<p>Words: <a href="../../GLOSSARY.md">GLOSSARY.md</a>. Questions: bring them to the instructor after a Session.</p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+</body>
+</html>

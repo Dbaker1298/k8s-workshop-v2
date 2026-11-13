@@ -2,7 +2,7 @@
 
 Everything you need on your own laptop for this workshop. All the lab tools (Docker, kubectl, Task, Go, Node, git) are already on your **Student VM** in AWS. Your laptop only has to sign in and open a terminal on it.
 
-Steps 1 to 4 take about 15 minutes, and you can do them any time before the first Session. Steps 5 to 8 need your Student VM running: the instructor tells you when it is, on the evening of the first Session, before it starts.
+Steps 1 to 4 take about 15 minutes, and you can do them any time before the first Session. Steps 5 to 9 need your Student VM running: the instructor tells you when it is, on the evening of the first Session, before it starts.
 
 ## Before you start: your terminals are recorded
 
@@ -281,6 +281,40 @@ git log --oneline -1
 
 It must print one commit.
 
+## 7. Keep up to date, and keep your work
+
+### The repo is private, and your access is for the workshop only
+
+This repo is private. You can read it because you were given access for the duration of the workshop, through your GitHub account and the deploy key on your Student VM. Shortly after the last Session, both end, and your Student VM is deleted.
+
+Its material stays private too. Don't publish it, share it, or copy it anywhere public.
+
+### Pull, and pull often
+
+The instructor adds and updates material for the whole of the workshop: Session documents, homework, fixes. Your clone does not update itself. Pull before every Session, before you start any homework, and whenever you come back to the repo:
+
+```sh
+cd ~/k8s-workshop-v2
+```
+
+```sh
+git pull --ff-only
+```
+
+It prints `Already up to date.`, or the files that changed. If it refuses because a file you changed would be overwritten, set your changes aside, pull, and bring them back:
+
+```sh
+git stash
+```
+
+```sh
+git pull --ff-only
+```
+
+```sh
+git stash pop
+```
+
 ### A push will be refused
 
 A deploy key can only read, so `git push` to this repo fails with an error from GitHub:
@@ -293,14 +327,26 @@ Please make sure you have the correct access rights
 and the repository exists.
 ```
 
-Nothing is wrong with your clone or your Student VM. Your Student VM is deleted when the workshop closes, so to keep your work, push it to a private repo of your own.
+Nothing is wrong with your clone or your Student VM. To keep your own work, push it to a repo of your own instead.
+
+### Keep your work in a repo of your own
+
+There are two ways. Both stay private.
+
+| | A copy in a new private repo | A fork |
+| --- | --- | --- |
+| How | Create an empty private repo, and push your clone to it | **Fork** on this repo's GitHub page |
+| After the workshop | Yours to keep | Deleted when your access ends: [GitHub deletes forks of a private repo](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/about-permissions-and-visibility-of-forks) when someone loses access to it |
+| Use it if | You want your work after the workshop | You want it only during the workshop |
+
+If you're not sure, make the copy. The steps are the same for both, except the first.
 
 **In your laptop's browser:**
 
-1. On GitHub, create a new **private** repo, with no README. Keep it private: the workshop's material is.
+1. On GitHub, create a new **private** repo, with no README. Keep it private: the workshop's material is. If you chose a fork, skip this: your fork is the repo.
 2. Open your **account** settings, not the repo's: click your profile picture at the top right, then **Settings**. At the bottom of the left-hand menu, choose **Developer settings > Personal access tokens > Fine-grained tokens**, then **Generate new token**.
 3. Give the token a name, and set **Expiration** to a date soon after the workshop ends.
-4. Under **Repository access**, choose **Only select repositories**, and select only your new repo.
+4. Under **Repository access**, choose **Only select repositories**, and select only your new repo, or your fork.
 5. Under **Permissions**, choose **Add permissions**, and add **Contents** and **Workflows**. Set both to **Read and write**. This repo holds a GitHub Actions workflow, and GitHub refuses a push containing one without the second permission.
 6. Click **Generate token** at the bottom of the page, then **Generate token** again in the box that opens.
 7. Copy the token. GitHub shows it only once.
@@ -311,7 +357,7 @@ Nothing is wrong with your clone or your Student VM. Your Student VM is deleted 
 cd ~/k8s-workshop-v2
 ```
 
-Save your GitHub name and your new repo's name. Change `YOUR-GITHUB-NAME` and `YOUR-REPO`:
+Save your GitHub name and your repo's name, or your fork's (`k8s-workshop-v2` unless you renamed it). Change `YOUR-GITHUB-NAME` and `YOUR-REPO`:
 
 ```sh
 github_name=YOUR-GITHUB-NAME
@@ -333,13 +379,24 @@ git push mine HEAD:main
 
 Git asks for a username and a password. The username is your GitHub name. The password is the token: paste it at the prompt, and nothing appears, which is what the rule above asks for. Git asks again on each push, so keep the token somewhere safe on your laptop. Don't have git store it on the Student VM.
 
-## 7. Forward a port to your laptop
+
+From then on, pull from this repo and push to yours:
+
+```sh
+git pull --ff-only
+```
+
+```sh
+git push mine HEAD:main
+```
+
+## 8. Forward a port to your laptop
 
 Your laptop's browser reaches a page in the workshop through a **forward**. Each Session names the target and the URL, and [Browser access](browser-access.md) holds the command for every target, and what to do when a forward closes.
 
 Clusterboard runs **on the Student VM** or on the cluster, never on your laptop. A forward runs in a **second** window on your laptop, beside your step 5 terminal, so save your handle in it first, as in step 5.
 
-## 8. Final check
+## 9. Final check
 
 Do this once your Student VM is running, before the first Session starts. Steps 1 to 4 you can check days ahead.
 
@@ -360,4 +417,4 @@ Stuck? Send the instructor the command you ran and everything it printed, with a
 - **If step 5 says `AccessDeniedException`,** check that you used your own handle. You can only reach your own Student VM.
 - **If step 5 says `argument --target: expected one argument`,** the lookup found no Student VM. Check you saved your own handle in this window, as in step 5, and that it's Lab Hours.
 - **The Student VM has no AWS CLI, and you can't use `sudo` there.** You work with Docker and Kubernetes, not AWS, and you don't need root.
-- **Your access ends shortly after the last Session.** Your Student VM is deleted when the workshop closes, so push anything you want to keep to your own repo first, as in step 6.
+- **Your access ends shortly after the last Session.** Your Student VM is deleted when the workshop closes, so push anything you want to keep to your own repo first, as in step 7.

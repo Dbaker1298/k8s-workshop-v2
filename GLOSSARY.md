@@ -167,6 +167,18 @@ environment entries; under Kubernetes the same values come from a **ConfigMap**,
 **Secret** when they are sensitive. Same intent, three different nouns.
 _Avoid_: settings, config file, env (when the Kubernetes object is meant)
 
+**Linux namespace**:
+A kernel feature that gives a process its own view of one system resource: its network,
+its process IDs, its hostname, its mounts. A container is processes in a set of them.
+Not a Kubernetes **namespace**, which is a scope in the cluster's API.
+_Avoid_: a bare "namespace" when the kernel's is meant
+
+**Cgroup**:
+A kernel control group: a set of processes the kernel accounts for and limits together.
+`--memory` under Docker and a memory limit under Kubernetes both set one cgroup's
+`memory.max`.
+_Avoid_: container (the cgroup is what the limit applies to), sandbox
+
 ## Operating on the cluster
 
 **ConfigMap**:
@@ -264,6 +276,12 @@ The one virtual machine each student works from, provided by the instructor. It 
 compose in Session 1 and `kubectl` throughout. It is not a node.
 _Avoid_: compose VM, node, your VM, workstation
 
+**Own VM**:
+A Linux machine a student controls, with root: Ubuntu in a VM, or Ubuntu under WSL.
+Where the **supplements** run, because they need `sudo`, which the Student VM does not
+give. Not provided, recorded, or supported by the workshop.
+_Avoid_: your VM, laptop, Student VM
+
 **Student Handle**:
 A student's short unique name, usually their first name, such as `alex`: their username on their Student VM,
 and the name they give AWS commands. Who a student is, where a **namespace** is where
@@ -300,6 +318,12 @@ _Avoid_: lesson, class, module, lecture; using it for a **terminal**
 Work assigned after a session, either hands-on reproduction or research, each tagged
 with the interview questions it feeds.
 _Avoid_: assignment, exercise, lab
+
+**Supplement**:
+Optional hands-on work after a session, done alone on an **own VM**, that goes below
+what the session shows, such as reading a container from the kernel's side. Not
+homework: nothing reviews it.
+_Avoid_: lesson, extra credit, bonus lab
 
 **Lab**:
 Hands-on work done during a session, with the instructor present. Not **Lab Hours**,

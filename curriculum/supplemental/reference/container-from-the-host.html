@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · A container from the host</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<h1>A container from the host</h1>
+<p class="subtitle">Reference sheet for the Session 1 supplement. One page; prints on two.</p>
+
+<p><strong>A container is processes</strong>, in a set of <strong>Linux namespaces</strong> (what they can see) and one
+<strong>cgroup</strong> (what they can use), started from an image's filesystem. Everything below is a way to look at one of those parts.</p>
+
+<h2>Which own VM am I on?</h2>
+<pre><code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}} {{.OperatingSystem}}'</code></pre>
+<table>
+<tr><th>Prints</th><th>Cgroup of a container</th><th>Kernel log</th><th>Swap limit</th></tr>
+<tr><td><code>2 systemd …</code> (Ubuntu)</td><td><code>/sys/fs/cgroup/system.slice/docker-&lt;id&gt;.scope/</code></td><td><code>sudo journalctl -k</code></td><td>Docker sets it: as much swap as memory</td></tr>
+<tr><td><code>2 cgroupfs …</code> (WSL)</td><td><code>/sys/fs/cgroup/docker/&lt;id&gt;/</code></td><td><code>sudo dmesg</code></td><td>Docker cannot: <code>max</code> unless root sets it</td></tr>
+<tr><td><code>1 …</code></td><td colspan="3">cgroup v1: not covered. Update WSL, or use Ubuntu 22.04 or later.</td></tr>
+<tr><td><code>… Docker Desktop</code></td><td colspan="3">Containers run in Docker Desktop's VM: invisible from here.</td></tr>
+</table>
+<p><code>&lt;id&gt;</code> is the full ID: <code>docker inspect --format '{{.Id}}' NAME</code>. Source: <a href="https://docs.docker.com/engine/containers/runmetrics/#find-the-cgroup-for-a-given-container">Docker runtime metrics</a>.</p>
+
+<h2>The process</h2>
+<table>
+<tr><th>Question</th><th>Command</th></tr>
+<tr><td>Its PID on my own VM</td><td><code>PID=$(docker inspect --format '{{.State.Pid}}' NAME)</code></td></tr>
+<tr><td>Who, and what parent</td><td><code>ps -o pid,ppid,user,comm -p "$PID"</code> — parent is <code>containerd-shim</code></td></tr>
+<tr><td>Its PID inside, too</td><td><code>grep NSpid /proc/$PID/status</code> — <code>NSpid: 28615 1</code></td></tr>
+</table>
+
+<h2>Linux namespaces</h2>
+<table>
+<tr><th>Kind</th><th>Isolates</th><th>Look with</th></tr>
+<tr><td><code>net</code></td><td>Interfaces, ports, firewall rules</td><td><code>sudo nsenter --target $PID --net ss -ltn</code></td></tr>
+<tr><td><code>uts</code></td><td>Hostname</td><td><code>sudo nsenter --target $PID --uts hostname</code></td></tr>
+<tr><td><code>mnt</code></td><td>The filesystem</td><td><code>sudo ls /proc/$PID/root</code></td></tr>
+<tr><td><code>pid</code></td><td>Process IDs</td><td><code>grep NSpid /proc/$PID/status</code></td></tr>
+<tr><td><code>user</code></td><td>User and group IDs</td><td>Shared with the host by default: UID 0 inside is UID 0 outside</td></tr>
+<tr><td><code>ipc</code>, <code>cgroup</code></td><td>Shared memory and queues; the cgroup root it sees</td><td><code>sudo readlink /proc/$PID/ns/ipc</code></td></tr>
+</table>
+<p>Same namespace ⇔ same inode in <code>readlink /proc/&lt;pid&gt;/ns/&lt;kind&gt;</code>.
+<code>nsenter</code> runs <em>your</em> binary in <em>their</em> namespace: how you use tools in a <code>scratch</code> image.
+Sources: <a href="https://man7.org/linux/man-pages/man7/namespaces.7.html">namespaces(7)</a>, <a href="https://man7.org/linux/man-pages/man1/nsenter.1.html">nsenter(1)</a>.</p>
+
+<h3>Without root</h3>
+<pre><code>docker run --rm --network container:NAME --pid container:NAME --entrypoint sh IMAGE-WITH-A-SHELL</code></pre>
+<p>On Kubernetes: <code>kubectl debug</code> with an <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container">ephemeral container</a>.</p>
+
+<h3>Docker's DNS, inside every user-defined network</h3>
+<p><code>/etc/resolv.conf</code> says <code>nameserver 127.0.0.11</code>. A DNAT rule sends port 53 to the embedded server's random port:</p>
+<pre><code>sudo nsenter --target $PID --net iptables -t nat -S DOCKER_OUTPUT</code></pre>
+
+<h2>The cgroup</h2>
+<table>
+<tr><th>File</th><th>Means</th></tr>
+<tr><td><code>cgroup.procs</code></td><td>The processes in it</td></tr>
+<tr><td><code>memory.max</code></td><td>The hard limit. <code>--memory 32m</code> → <code>33554432</code>; none → <code>max</code></td></tr>
+<tr><td><code>memory.current</code></td><td>Bytes in use now</td></tr>
+<tr><td><code>memory.swap.max</code></td><td>Swap allowed on top. <code>max</code> = unlimited</td></tr>
+<tr><td><code>memory.swap.peak</code></td><td>Most swap ever used</td></tr>
+<tr><td><code>memory.events</code></td><td><code>oom</code>: limit hit with an allocation about to fail. <code>oom_kill</code>: processes killed</td></tr>
+</table>
+<p>The directory is deleted with the container. Source: <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files">kernel cgroup v2, memory interface files</a>.</p>
+
+<h2>An OOM kill, read three ways</h2>
+<table>
+<tr><th>Ask</th><th>Command</th><th>Says</th></tr>
+<tr><td>The kernel's counter</td><td><code>grep oom_kill $CG/memory.events</code></td><td><code>oom_kill 1</code></td></tr>
+<tr><td>The kernel's log</td><td><code>sudo dmesg | grep 'Memory cgroup out of memory'</code></td><td><code>Killed process 31293 (tail) … UID:101</code></td></tr>
+<tr><td>Docker</td><td><code>docker inspect NAME --format '{{.State.OOMKilled}} {{.State.ExitCode}}'</code></td><td><code>true 137</code>, or <code>true 0</code> if PID 1 survived</td></tr>
+</table>
+<p>The kernel kills a <strong>process</strong>, not a container. The container ends only if the killed process was its first,
+or that process exits because of it. Exit 137 = 128 + signal 9.</p>
+
+<div class="footer">
+<p>From: <a href="../session-01/container-from-the-host-wsl.html">WSL track</a> · <a href="../session-01/container-from-the-host-ubuntu.html">Ubuntu track</a> · <a href="../index.html">All supplements</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+</body>
+</html>
