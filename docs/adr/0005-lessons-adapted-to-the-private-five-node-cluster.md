@@ -36,10 +36,10 @@ and change what students do to see it. Prose avoids the node count, which is sta
   replicas, plus a 50m surge pod during a rollout. Five `c6a.xlarge` (20 vCPUs, with
   `kube-system` requesting about 3.7) fit 29 students, or 26 if every namespace rolls
   out at once; at 30, seven replicas stayed `Pending`, which would look like a planted
-  failure. So Workshop 1, with 35 Student VMs, runs on five `c6a.2xlarge`
+  failure. So Workshop 1, with 36 Student VMs, runs on five `c6a.2xlarge`
   (Dbaker1298/still-learning#136): 40 vCPUs, with `kube-system` still requesting
   3,675m (measured 2026-11-08), leaving about 36.3. That fits about 59 namespaces with
-  every one mid-rollout, so 35 use about three-fifths, and five replicas stay.
+  every one mid-rollout, so 36 use about three-fifths, and five replicas stay.
 - **Homework 2's cost research prices AWS, and asks what stopping leaves running.**
   `docs/cluster.md` gives the instance type, region, disk, public address, and Lab Hours,
   but no prices. Students read prices on their laptop, since the Student VM's DNS
