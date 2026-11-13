@@ -274,7 +274,7 @@ and research the three kinds of Docker mount. Do it any time.
 
 ## Words to get right
 
-From [CONTEXT.md](../../CONTEXT.md): **image**, **container**, **tag**,
+From [GLOSSARY.md](../../GLOSSARY.md): **image**, **container**, **tag**,
 **compose service**, **named volume**, **Student VM**, **served-by**, **hit**,
 **heartbeat**, **tick**. There is no bare "service": `api` in `app/compose.yaml`
 is a compose service. The machine running docker-compose is your Student VM,

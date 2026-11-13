@@ -46,7 +46,7 @@ defaults to pulling only when the node lacks the image, so a node that pulled
 before the push keeps the old image and one that pulled after runs the new one.
 Which image a pod runs then depends on its node. The one reference that cannot
 change under a running workload is the image's **digest**, and pinning by digest
-is the production answer. See [CONTEXT.md](../CONTEXT.md) for tag versus digest.
+is the production answer. See [GLOSSARY.md](../GLOSSARY.md) for tag versus digest.
 
 ## Pushing your own images
 

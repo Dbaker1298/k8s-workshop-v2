@@ -316,7 +316,7 @@ rehearse your project story aloud until it fits in three minutes.
 
 ## Words to get right
 
-From [CONTEXT.md](../../CONTEXT.md): still no bare "service". `web`, `web-lb`,
+From [GLOSSARY.md](../../GLOSSARY.md): still no bare "service". `web`, `web-lb`,
 `api`, and `db` are Kubernetes Services; "load balancer" is one way to expose a
 Kubernetes Service, not what one is. New this session: **request**, **limit**,
 **quality of service class**, **ReplicaSet**, **rolling update**, **rollback**,

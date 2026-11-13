@@ -26,4 +26,4 @@ These sit alongside the triage roles and don't replace them. An issue carries on
 | `area:curriculum`    | `curriculum/`: sessions, homework, question bank                                                           |
 | `area:manifests`     | `k8s/`: skeletons and their READMEs                                                                        |
 | `area:app`           | `app/`: Clusterboard's code and images                                                                     |
-| `area:docs`          | `docs/`, `README.md`, `CONTEXT.md` and ADRs                                                                |
+| `area:docs`          | `docs/`, `README.md`, `GLOSSARY.md` and ADRs                                                                |

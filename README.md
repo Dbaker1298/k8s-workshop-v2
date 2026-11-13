@@ -93,7 +93,7 @@ the same order, every time.
 ## Words matter here
 
 Docker and Kubernetes use the same words for different things.
-[CONTEXT.md](CONTEXT.md) is the workshop's glossary. Its most important rule:
+[GLOSSARY.md](GLOSSARY.md) is the workshop's glossary. Its most important rule:
 there is no bare "service", only a **compose service** or a
 **Kubernetes Service**.
 
@@ -148,7 +148,7 @@ tools/        Pinned versions of actionlint, golangci-lint, govulncheck, gitleak
               kubeconform, and in tools/images/ the pinned images of the other
               linters, the browser, and the k3s API server the manifests dry-run against
 .githooks/    The gitleaks pre-commit hook
-CONTEXT.md    The glossary
+GLOSSARY.md   The glossary
 ```
 
 The directories under `k8s/` repeat a lot of YAML on purpose: diffing one

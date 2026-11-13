@@ -378,7 +378,7 @@ research whether Db should be a StatefulSet.
 
 ## Words to get right
 
-From [CONTEXT.md](../../CONTEXT.md): there is no bare "service". `api` in
+From [GLOSSARY.md](../../GLOSSARY.md): there is no bare "service". `api` in
 `app/compose.yaml` is a compose service; `api` in `k8s/session-03/api.yaml` is a
 Kubernetes Service, and so are `db` and `web`. New this session: **ConfigMap**,
 **Secret**, **configuration**, **PersistentVolumeClaim**, **PersistentVolume**,

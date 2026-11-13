@@ -386,7 +386,7 @@ and what destroys it.
 
 ## Words to get right
 
-From [CONTEXT.md](../../CONTEXT.md): **image**, **tag**, and **digest** are
+From [GLOSSARY.md](../../GLOSSARY.md): **image**, **tag**, and **digest** are
 three different things. New this session:
 **node**, **pod**, **Deployment**, **replica**, **namespace**, **kubeconfig**,
 **RKE2**, **containerd**, **container runtime interface**. A node is a machine

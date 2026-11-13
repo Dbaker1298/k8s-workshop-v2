@@ -115,6 +115,6 @@ GitOps custom resource definitions. And a Helm chart is templates, not plain
 manifests, so it needs to be rendered with `helm template` before validation.
 Wording that fixes the course at four sessions would change only once the
 sessions are approved: the README, including its heading "The four sessions",
-`CONTEXT.md`, homework 4's "the last homework", and ADR 0001's "four-session
+`GLOSSARY.md`, homework 4's "the last homework", and ADR 0001's "four-session
 budget". The instructor repo cites some of that wording, so the change would
 include correcting those citations.
