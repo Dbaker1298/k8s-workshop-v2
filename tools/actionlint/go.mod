@@ -2,7 +2,7 @@ module github.com/Dbaker1298/k8s-workshop/tools/actionlint
 
 go 1.26.0
 
-toolchain go1.27.3
+toolchain go1.27.4
 
 tool github.com/rhysd/actionlint/cmd/actionlint
 
