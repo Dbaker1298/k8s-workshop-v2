@@ -13,7 +13,7 @@
 <h1>A container is a process</h1>
 <p class="subtitle">Session 1 supplement: Clusterboard's API, read from the kernel's side, on your own VM running Ubuntu.</p>
 
-<p>In <a href="../../sessions/session-01.md">Session 1</a> you learned three facts and took them on trust:</p>
+<p>In <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-01.md">Session 1</a> you learned three facts and took them on trust:</p>
 <ul>
   <li><code>docker exec -it api-alone sh</code> fails, because a <code>scratch</code> image has no shell.</li>
   <li>Something at <code>127.0.0.11</code> answers <code>nslookup api.</code>, and Docker calls it its DNS server.</li>
@@ -40,46 +40,18 @@ Watch it before step 2 or after the last one.</p>
 
 <h2 id="setup">0. Set up your own VM</h2>
 
-<p>You need an Ubuntu LTS machine you have <code>sudo</code> on, such as 24.04 or 26.04: a local VM, or a small cloud
-instance. Docker Desktop will not do: its containers run in a VM of their own, where your own VM cannot see them.</p>
-
-<ol class="steps">
-  <li><p>Install Docker Engine with
-  <a href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script">Docker's convenience script</a>,
-  which Docker says suits a test machine, not production. Then let your user run <code>docker</code> without <code>sudo</code>
-  (<a href="https://docs.docker.com/engine/install/linux-postinstall/">Linux post-install steps</a>):</p>
-<pre><code>curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-sudo usermod -aG docker "$USER"</code></pre>
-  <p>Log out and back in, so the group applies. systemd starts Docker now and at every boot:
-  <code>systemctl is-active docker</code> says <code>active</code>.</p></li>
-
-  <li><p>Install <a href="https://taskfile.dev/docs/installation">Task</a> into <code>~/.local/bin</code>, and put that on
-  your <code>PATH</code> if <code>task --version</code> is not found:</p>
-<pre><code>sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin</code></pre></li>
-
-  <li><p>Clone the repo with your own GitHub account. It is private: your invitation as a collaborator is what lets you
-  read it. The Student VM's deploy key is not here, so clone over HTTPS and sign in when git asks:</p>
-<pre><code>git clone https://github.com/Dbaker1298/k8s-workshop-v2.git
-cd k8s-workshop-v2</code></pre>
-  <p>The instructor adds and updates material all through the workshop, so run <code>git pull --ff-only</code> here often, as on the
-  Student VM (<a href="../../../docs/student-setup.md#7-keep-up-to-date-and-keep-your-work">setup guide, step 7</a>).
-  Your access, like the Student VM's, ends shortly after the last Session.</p></li>
-
-  <li><p>Check the setup before you go further:</p>
-<pre><code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}} {{.OperatingSystem}}'</code></pre>
-<pre class="output">2 systemd Ubuntu 24.04.3 LTS</pre>
-  <p>The Ubuntu release may differ. The first two words must not.</p></li>
-</ol>
+<p>Set up your own VM once, with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup guide</a>: Docker Engine, Task, the GitHub CLI,
+and your clone. Then, in your clone, pull the newest material, and check your own VM:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only
+task supplement:check</code></pre>
+<pre class="output">All set. Use the Ubuntu track of each supplement. Open them with: task supplement:open</pre>
+<p>The check names your track from what <code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}}'</code> prints.
+Here that is <code>2 systemd</code>: cgroup v2, and the cgroup driver this page's paths assume.</p>
 
 <div class="callout stop">
-<p><strong>Stop if the check says otherwise.</strong></p>
-<ul>
-  <li><code>1 …</code>: your Ubuntu is older than these pages cover. Use 22.04 or later.</li>
-  <li><code>… Docker Desktop</code>: <code>docker</code> is talking to Docker Desktop. Use <code>docker context use default</code>, or remove Docker Desktop.</li>
-  <li><code>2 cgroupfs …</code>: Docker is not using systemd for cgroups. The <a href="container-from-the-host-wsl.html">WSL track</a>'s
-  paths fit your machine: use them from step 5.</li>
-</ul>
+<p><strong>Stop if it says otherwise.</strong> Each <code>FIX</code> line says what to do. If it names the WSL track, use the
+<a href="container-from-the-host-wsl.html">WSL track</a> of this page instead.</p>
 </div>
 
 <p>Bring Clusterboard up, exactly as on the Student VM, and ask who served you:</p>
@@ -310,7 +282,7 @@ ls: cannot access '/sys/fs/cgroup/system.slice/docker-35b99a551b809a01f1d0ec2834
   <p class="why" data-why="The kernel kills processes. The container lives as long as its first process, sleep, does."></p>
 </div>
 
-<p>Then write one entry in your <a href="../../../docs/diagnostic-ladder.md">diagnostic log</a>, three lines, as if a
+<p>Then write one entry in your <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/diagnostic-ladder.md">diagnostic log</a>, three lines, as if a
 teammate had reported step 7: the symptom (<code>OOMKilled=true</code> on a running container), the diagnosis (which file and
 which log line said why), and what you would tell them.</p>
 
@@ -321,7 +293,7 @@ which log line said why), and what you would tell them.</p>
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/container-from-the-host.html">reference sheet</a>, which holds every command and path
 from this page on one printable page, for both tracks.
-Words: <a href="../../../GLOSSARY.md">GLOSSARY.md</a>, especially <strong>Linux namespace</strong>, which is never a Kubernetes namespace, and <strong>cgroup</strong>.</p>
+Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>, especially <strong>Linux namespace</strong>, which is never a Kubernetes namespace, and <strong>cgroup</strong>.</p>
 <p><strong>Ask.</strong> Anything here unclear, or a different output? Bring the command and what it printed to the instructor after a
 Session, or to any assistant you use. A different output is often the most interesting part.</p>
 <p><a href="../index.html">All supplements</a> · <a href="container-from-the-host-wsl.html">This supplement, WSL track</a></p>

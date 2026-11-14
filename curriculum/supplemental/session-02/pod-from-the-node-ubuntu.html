@@ -13,7 +13,7 @@
 <h1>A pod from the node's side</h1>
 <p class="subtitle">Session 2 supplement: your own VM becomes a Kubernetes node, and you read API's pod the way the kubelet and containerd see it.</p>
 
-<p>In <a href="../../sessions/session-02.md">Session 2</a> you were told, and could not check, that:</p>
+<p>In <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-02.md">Session 2</a> you were told, and could not check, that:</p>
 <ul>
   <li>no node has Docker, and <strong>containerd</strong> runs your Docker-built image anyway;</li>
   <li>the <strong>kubelet</strong> on each node starts and watches the containers of its pods;</li>
@@ -40,10 +40,14 @@ things that isolate a container." Read its first section before step 4.</p>
 
 <h2 id="setup">0. Before you start</h2>
 
-<p>On your own VM, from the Session 1 supplement: Ubuntu 22.04 or later, Docker Engine running under systemd, Task, and your clone. In the clone, pull first: the material changes during the workshop.</p>
+<p>Your own VM, set up with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup guide</a>, as for the Session 1 supplement.
+Pull the newest material, and check it still names this track:</p>
 <pre><code>cd ~/k8s-workshop-v2
 git pull --ff-only
-docker image ls clusterboard:api-v1.0.0</code></pre>
+task supplement:check</code></pre>
+<pre class="output">All set. Use the Ubuntu track of each supplement. Open them with: task supplement:open</pre>
+<p>Then make sure API's image is there:</p>
+<pre><code>docker image ls clusterboard:api-v1.0.0</code></pre>
 <p>If that lists no image, build it, exactly as in Session 1:</p>
 <pre><code>docker build --build-arg VERSION=v1.0.0 -t clusterboard:api-v1.0.0 app/api</code></pre>
 <p>k3s needs about 2 GB of memory of its own (<a href="https://docs.k3s.io/installation/requirements">k3s requirements</a>).</p>
@@ -263,7 +267,7 @@ Username                                            system:admin
 Groups                                              [system:masters system:authenticated]
 Extra: authentication.kubernetes.io/credential-id   [X509SHA256=bf63d91c…]</pre>
 <p><code>system:masters</code> may do anything, including act as someone else. Make the student of Session 2's
-<a href="../../sessions/session-2-rbac.yaml">session-2-rbac.yaml</a>: a namespace, a ServiceAccount named <code>student</code>, and a RoleBinding granting
+<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-2-rbac.yaml">session-2-rbac.yaml</a>: a namespace, a ServiceAccount named <code>student</code>, and a RoleBinding granting
 it the built-in <code>edit</code> role there. (Do not apply that file as it is: it also holds the built-in <code>edit</code> role itself, which k3s already has.)</p>
 <pre><code>kubectl create namespace alex
 kubectl create serviceaccount student --namespace alex
@@ -295,7 +299,7 @@ Warning: resource 'nodes' is not namespace scoped
 
 no</pre>
 <p>Reading, and only reading. The workshop's cluster does not grant this, on purpose: the boundary is the lesson there
-(<a href="../../../docs/adr/0003-shared-private-cluster-through-a-student-vm.md">ADR 0003</a>).</p>
+(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/adr/0003-shared-private-cluster-through-a-student-vm.md">ADR 0003</a>).</p>
 </details>
 
 <h2 id="check">8. Check yourself</h2>
@@ -351,7 +355,7 @@ data and k3s itself. Docker and its images are untouched.</p>
 
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/pod-from-the-node.html">reference sheet</a>, every command and path from this page on one page, both tracks.
-Words: <a href="../../../GLOSSARY.md">GLOSSARY.md</a>: <strong>pod</strong>, <strong>node</strong>, <strong>Linux namespace</strong> (never a Kubernetes
+Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>: <strong>pod</strong>, <strong>node</strong>, <strong>Linux namespace</strong> (never a Kubernetes
 namespace like <code>alex</code>), and <strong>cgroup</strong>.</p>
 <p><strong>Ask.</strong> Anything here unclear, or a different output? Bring the command and what it printed to the instructor after a
 Session, or to any assistant you use.</p>

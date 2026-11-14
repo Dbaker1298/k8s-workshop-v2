@@ -68,6 +68,18 @@ tasks:
     cmds:
       - scripts/smoke.sh
 
+  supplement:check:
+    desc: Check your own VM is ready for the supplements, and which track to use
+    silent: true
+    cmds:
+      - scripts/supplement-check.sh
+
+  supplement:open:
+    desc: Open the supplements in your browser
+    silent: true
+    cmds:
+      - scripts/supplement-open.sh
+
   seam2:
     desc: "Seam 2: Go tests for API and Worker against a real Db"
     cmds:

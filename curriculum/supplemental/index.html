@@ -21,18 +21,29 @@ nothing in the workshop depends on it.</p>
 <table>
 <tr><th>After</th><th>Supplement</th><th>Tracks</th><th>Reference</th></tr>
 <tr>
-  <td><a href="../sessions/session-01.md">Session 1</a></td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-01.md">Session 1</a></td>
   <td>A container is a process: Clusterboard's API read from the kernel's side, through its Linux namespaces and cgroup</td>
   <td><a href="session-01/container-from-the-host-wsl.html">WSL</a> · <a href="session-01/container-from-the-host-ubuntu.html">Ubuntu</a></td>
   <td><a href="reference/container-from-the-host.html">Sheet</a></td>
 </tr>
 <tr>
-  <td><a href="../sessions/session-02.md">Session 2</a></td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-02.md">Session 2</a></td>
   <td>A pod from the node's side: your own VM as a k3s node, API's pod sandbox, what its containers share, restart against replace, and RBAC as the admin</td>
   <td><a href="session-02/pod-from-the-node-wsl.html">WSL</a> · <a href="session-02/pod-from-the-node-ubuntu.html">Ubuntu</a></td>
   <td><a href="reference/pod-from-the-node.html">Sheet</a></td>
 </tr>
 </table>
+
+<h2>Start here</h2>
+<p>Set up your own VM once, with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup guide</a>. It walks you through each install, one
+command at a time, with a check after each step. Most of you are on Windows, and take its WSL track.</p>
+<p>Then, each time, in your clone on your own VM:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only
+task supplement:check
+task supplement:open</code></pre>
+<p><code>task supplement:check</code> says, in plain words, whether your own VM is ready, and which track to use.
+<code>task supplement:open</code> opens this page in your browser.</p>
 
 <h2>Which track?</h2>
 <ul>
@@ -40,16 +51,15 @@ nothing in the workshop depends on it.</p>
   <li><strong>Ubuntu</strong>: Ubuntu 22.04 or later in a VM or cloud instance, or under WSL with systemd turned on.</li>
 </ul>
 <p>Not Docker Desktop, on any system: its containers run in a VM of its own, out of your reach. Not macOS: there, every
-container runs in a Linux VM. Each track's first step checks your machine and tells you if you picked the wrong one.</p>
+container runs in a Linux VM. <code>task supplement:check</code> names your track for you.</p>
 
-<h2>How to open these pages</h2>
-<p>The repo is private, so GitHub shows these files as source, not as pages. Open them from your clone on your laptop, or copy
-them there: they are plain files, and need no server and no network except for their links.</p>
-<pre><code>git clone https://github.com/Dbaker1298/k8s-workshop-v2.git
-# then open k8s-workshop-v2/curriculum/supplemental/index.html in your browser</code></pre>
+<h2>No browser on your own VM?</h2>
+<p>Read these pages on your laptop instead: on GitHub, <strong>Code → Download ZIP</strong>, unzip it, and open
+<code>curriculum/supplemental/index.html</code>. The ZIP does not update: download it again when the material changes.
+See the guide's <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md#no-browser-on-your-own-vm">No browser on your own VM</a>.</p>
 
 <div class="footer">
-<p>Words: <a href="../../GLOSSARY.md">GLOSSARY.md</a>. Questions: bring them to the instructor after a Session.</p>
+<p>Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>. Questions: bring them to the instructor after a Session.</p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>

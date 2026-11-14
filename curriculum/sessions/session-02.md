@@ -401,4 +401,6 @@ from the node's side](../supplemental/index.html). You install k3s, so your
 own VM is the node, and read API's pod the way the kubelet and containerd see
 it: its pod sandbox, the Linux namespaces its containers share, its cgroup, a
 restart against a replacement, and then, as the cluster's admin, the
-permission behind Session 2's `Forbidden`. WSL and Ubuntu tracks.
+permission behind Session 2's `Forbidden`. WSL and Ubuntu tracks. Set up with
+the [supplement setup guide](../../docs/supplement-setup.md), and open it with
+`task supplement:open`.

@@ -135,6 +135,8 @@ checked:
 | `task seam1`    | Seam 1: the smoke test, run against the compose stack |
 | `task seam1:v2` | Seam 1 again, with every component built as v2.0.0    |
 | `task hooks`    | Install the gitleaks pre-commit hook                  |
+| `task supplement:check` | On your own VM: is it ready for the [supplements](docs/supplement-setup.md), and which track? |
+| `task supplement:open`  | On your own VM: open the supplements in your browser  |
 
 ## Repository layout
 

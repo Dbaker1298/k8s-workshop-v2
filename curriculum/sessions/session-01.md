@@ -285,5 +285,6 @@ never a node: nodes arrive in Session 2.
 Optional, on a Linux machine of your own with `sudo`, which the Student VM does
 not give: [a container is a process](../supplemental/index.html), Clusterboard's
 API read from the kernel's side, through its Linux namespaces and cgroup. It
-comes in a WSL track and an Ubuntu track. Open the HTML from your clone, in a
-browser: GitHub shows it only as source.
+comes in a WSL track and an Ubuntu track. Start with the
+[supplement setup guide](../../docs/supplement-setup.md): it sets up your own
+VM, and opens the supplements in your browser with `task supplement:open`.

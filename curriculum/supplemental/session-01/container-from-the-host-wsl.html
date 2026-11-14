@@ -13,7 +13,7 @@
 <h1>A container is a process</h1>
 <p class="subtitle">Session 1 supplement: Clusterboard's API, read from the kernel's side, on your own VM under WSL.</p>
 
-<p>In <a href="../../sessions/session-01.md">Session 1</a> you learned three facts and took them on trust:</p>
+<p>In <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-01.md">Session 1</a> you learned three facts and took them on trust:</p>
 <ul>
   <li><code>docker exec -it api-alone sh</code> fails, because a <code>scratch</code> image has no shell.</li>
   <li>Something at <code>127.0.0.11</code> answers <code>nslookup api.</code>, and Docker calls it its DNS server.</li>
@@ -40,59 +40,18 @@ Watch it before step 2 or after the last one.</p>
 
 <h2 id="setup">0. Set up your own VM</h2>
 
-<p>You need Ubuntu running under WSL 2 on Windows, Docker Engine inside it, Task, and your clone.</p>
-
-<ol class="steps">
-  <li><p>In <strong>PowerShell on Windows</strong>, update WSL and check its version:</p>
-<pre><code>wsl --update
-wsl --version</code></pre>
-  <p>Older WSL releases mount cgroup v1, the setup this page does not cover. Current ones mount cgroup v2 by default
-  (the <code>cgroups</code> setting in <a href="https://learn.microsoft.com/en-us/windows/wsl/wsl-config#automount-settings">WSL's
-  <code>wsl.conf</code> reference</a> defaults to <code>v2</code>).</p></li>
-
-  <li><p>If Docker Desktop is installed, turn off its WSL integration for your Ubuntu distribution
-  (<em>Settings → Resources → WSL integration</em>). Otherwise the <code>docker</code> command talks to Docker Desktop's own
-  VM, and none of the processes it starts are visible to you.</p></li>
-
-  <li><p>In your <strong>Ubuntu shell</strong>, install Docker Engine with
-  <a href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script">Docker's convenience script</a>,
-  which Docker says suits a test machine, not production. Then let your user run <code>docker</code> without <code>sudo</code>
-  (<a href="https://docs.docker.com/engine/install/linux-postinstall/">Linux post-install steps</a>):</p>
-<pre><code>curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-sudo usermod -aG docker "$USER"</code></pre>
-  <p>Close the shell and open a new one, so the group applies.</p></li>
-
-  <li><p>Start Docker. WSL does not run systemd unless you turn it on, so start it by its service script:</p>
-<pre><code>sudo service docker start</code></pre>
-  <p>Run it again each time WSL restarts.</p></li>
-
-  <li><p>Install <a href="https://taskfile.dev/docs/installation">Task</a> into <code>~/.local/bin</code>, and put that on
-  your <code>PATH</code> if <code>task --version</code> is not found:</p>
-<pre><code>sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin</code></pre></li>
-
-  <li><p>Clone the repo with your own GitHub account. It is private: your invitation as a collaborator is what lets you
-  read it. The Student VM's deploy key is not here, so clone over HTTPS and sign in when git asks:</p>
-<pre><code>git clone https://github.com/Dbaker1298/k8s-workshop-v2.git
-cd k8s-workshop-v2</code></pre>
-  <p>The instructor adds and updates material all through the workshop, so run <code>git pull --ff-only</code> here often, as on the
-  Student VM (<a href="../../../docs/student-setup.md#7-keep-up-to-date-and-keep-your-work">setup guide, step 7</a>).
-  Your access, like the Student VM's, ends shortly after the last Session.</p></li>
-
-  <li><p>Check the setup before you go further:</p>
-<pre><code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}} {{.OperatingSystem}}'</code></pre>
-<pre class="output">2 cgroupfs Ubuntu 22.04.5 LTS (containerized)</pre>
-  <p>The Ubuntu release may differ. The first two words must not.</p></li>
-</ol>
+<p>Set up your own VM once, with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup guide</a>: Docker Engine, Task, the GitHub CLI,
+and your clone. Then, in your clone, pull the newest material, and check your own VM:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only
+task supplement:check</code></pre>
+<pre class="output">All set. Use the WSL track of each supplement. Open them with: task supplement:open</pre>
+<p>The check names your track from what <code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}}'</code> prints.
+Here that is <code>2 cgroupfs</code>: cgroup v2, and the cgroup driver this page's paths assume.</p>
 
 <div class="callout stop">
-<p><strong>Stop if the check says otherwise.</strong></p>
-<ul>
-  <li><code>1 …</code>: WSL is still on cgroup v1. Run <code>wsl --update</code> again, then <code>wsl --shutdown</code>, and reopen Ubuntu.</li>
-  <li><code>… Docker Desktop</code>: Docker Desktop's integration is still on for this distribution (step 2).</li>
-  <li><code>2 systemd …</code>: you have turned systemd on in WSL. Your machine now behaves like the
-  <a href="container-from-the-host-ubuntu.html">Ubuntu track</a>: follow that page from step 1.</li>
-</ul>
+<p><strong>Stop if it says otherwise.</strong> Each <code>FIX</code> line says what to do. If it names the Ubuntu track, use the
+<a href="container-from-the-host-ubuntu.html">Ubuntu track</a> of this page instead.</p>
 </div>
 
 <p>Bring Clusterboard up, exactly as on the Student VM, and ask who served you:</p>
@@ -329,7 +288,7 @@ ls: cannot access '/sys/fs/cgroup/docker/35b99a551b809a01f1d0ec2834d8c83dc4d4e17
   <p class="why" data-why="The kernel kills processes. The container lives as long as its first process, sleep, does."></p>
 </div>
 
-<p>Then write one entry in your <a href="../../../docs/diagnostic-ladder.md">diagnostic log</a>, three lines, for step 6:
+<p>Then write one entry in your <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/diagnostic-ladder.md">diagnostic log</a>, three lines, for step 6:
 the symptom (a memory limit that killed nothing), the diagnosis (which file said why), and the fix.</p>
 
 <h2 id="clean">9. Clean up</h2>
@@ -340,7 +299,7 @@ sudo service docker stop</code></pre>
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/container-from-the-host.html">reference sheet</a>, which holds every command and path
 from this page on one printable page, for both tracks.
-Words: <a href="../../../GLOSSARY.md">GLOSSARY.md</a>, especially <strong>Linux namespace</strong>, which is never a Kubernetes namespace, and <strong>cgroup</strong>.</p>
+Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>, especially <strong>Linux namespace</strong>, which is never a Kubernetes namespace, and <strong>cgroup</strong>.</p>
 <p><strong>Ask.</strong> Anything here unclear, or a different output? Bring the command and what it printed to the instructor after a
 Session, or to any assistant you use. A different output is often the most interesting part.</p>
 <p><a href="../index.html">All supplements</a> · <a href="container-from-the-host-ubuntu.html">This supplement, Ubuntu track</a></p>
