@@ -1,6 +1,12 @@
 {
   "version": 2,
   "skills": {
+    "chief-of-staff": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/chief-of-staff/SKILL.md",
+      "computedHash": "19cd1e07db4d51e29be1ddaac1877daa537afac8fcd8ecbf3cab151c486bda2b"
+    },
     "code-review": {
       "source": "Dbaker1298/skills",
       "sourceType": "github",
@@ -24,6 +30,12 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "computedHash": "ff49f46c7b54726b44421b238696ce47a1b8f744fbbbb2ac973dd935c6a08461"
+    },
+    "git-guardrails-claude-code": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/git-guardrails-claude-code/SKILL.md",
+      "computedHash": "7aa92e9d469c6cd0b24ed8accb2e4be681c44c1524d71604c06b4055b7b56482"
     },
     "grill-me": {
       "source": "Dbaker1298/skills",
@@ -55,17 +67,65 @@
       "skillPath": "skills/engineering/implement/SKILL.md",
       "computedHash": "560465496ad0669329993bfdd0604e5c93b5c2446309a76f486040010b063908"
     },
+    "implement-spec": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement-spec/SKILL.md",
+      "computedHash": "2b6eb6b8219cf9247c7fcf2d90318445c4efc9238c5e9c182c0e75d9cc1e6b86"
+    },
+    "improve-codebase-architecture": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "computedHash": "f0820b18426a7d9a6c823a890988ba0ac70bf0fd596d30d7ef07c88558728c23"
+    },
+    "pr": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/pr/SKILL.md",
+      "computedHash": "667a9a0575d9c9b418711eb4540c18e3fd3b19a1df60eb85d7730063f1fed0f6"
+    },
     "prototype": {
       "source": "Dbaker1298/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/prototype/SKILL.md",
       "computedHash": "1e3ba2202a5b77b8aa50bc4447432331d6e42590e53ec0935689662cfed199ca"
     },
+    "research": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/research/SKILL.md",
+      "computedHash": "7662666af51f8b1672ed7d88360d4b82656da21bb7b11c49e956eeb3036b85d5"
+    },
+    "resolving-merge-conflicts": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/resolving-merge-conflicts/SKILL.md",
+      "computedHash": "d92926f681907a75982f280875dfd1f06610a39680a00f361ae08a88bf2233cc"
+    },
+    "retro": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "computedHash": "cbc94e17c37d7db317bb268be46696f76c5f843aa93761afedf463de849fc738"
+    },
+    "setup-david-baker-skills": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/setup-david-baker-skills/SKILL.md",
+      "computedHash": "03582dcb665e25e5d4cdca27f7536559c079276436bbd5d31066d7e095d36b87"
+    },
     "tdd": {
       "source": "Dbaker1298/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/tdd/SKILL.md",
       "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c"
+    },
+    "teach": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/teach/SKILL.md",
+      "computedHash": "31bb3eed09dd2787e290e933def99fbf7d65044a29119c224af47c01404ab228"
     },
     "to-questionnaire": {
       "source": "Dbaker1298/skills",
@@ -108,6 +168,12 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/wizard/SKILL.md",
       "computedHash": "10beeafad4825de4f0a9b0ab24e940fb13cbbed7ab2ea5d6ec7a5ff331e686f5"
+    },
+    "writing-for-agents": {
+      "source": "Dbaker1298/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca"
     }
   }
 }
