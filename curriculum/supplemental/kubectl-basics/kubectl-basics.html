@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kubectl basics · Supplement · Student VM</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<span class="track vm">Student VM</span>
+<h1>kubectl basics</h1>
+<p class="subtitle">Ask the cluster what is there, start a pod, look inside it, read its errors, and clean up.</p>
+
+<p><strong>kubectl</strong> is how you talk to Kubernetes. Every command is a request to the cluster's API server: "show me",
+"create this", "delete that". You run it on your Student VM, and it acts on your own <strong>namespace</strong> on the shared cluster.</p>
+
+<div class="callout win">
+<p><strong>Your win:</strong> you start a pod from a file, find where it runs, read its logs, reach it from your Student VM, read a failed pod's
+error, and delete what you made.</p>
+</div>
+
+<p>About 40 minutes. Run every command in a terminal on your <strong>Student VM</strong>, in your clone of the workshop repo:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only</code></pre>
+<p><strong>Why:</strong> this page's manifest is in the repo. <code>git pull</code> fetches it.</p>
+
+<h2 id="who">1. Who am I, and where?</h2>
+
+<pre><code>kubectl config get-contexts</code></pre>
+<pre class="output">CURRENT   NAME           CLUSTER        AUTHINFO   NAMESPACE
+*         k8s-workshop   k8s-workshop   alex       alex</pre>
+<p><strong>Why:</strong> kubectl reads <code>~/.kube/config</code>: which cluster, as whom, in which namespace. Yours is named after your Student Handle.</p>
+
+<pre><code>kubectl auth can-i create pods
+kubectl auth can-i list nodes</code></pre>
+<pre class="output">yes
+Warning: resource 'nodes' is not namespace scoped
+
+no</pre>
+<p><strong>Why:</strong> before a command fails, you can ask if you're allowed. Pods in your namespace: yes. Nodes belong to the whole cluster: no.</p>
+
+<h2 id="get">2. What is there?</h2>
+
+<pre><code>kubectl get pods</code></pre>
+<pre class="output">No resources found in alex namespace.</pre>
+<p><strong>Why:</strong> <code>get</code> lists things. You may see an <code>api</code> pod from Session 2 instead: that's fine, leave it.</p>
+
+<h2 id="apply">3. Start a pod from a file</h2>
+
+<pre><code>cat curriculum/supplemental/kubectl-basics/hello.yaml</code></pre>
+<p>A <strong>manifest</strong>: what you want to exist. One pod, named <code>hello</code>, labelled <code>app=hello</code>, running Clusterboard's API.</p>
+<pre><code>kubectl apply -f curriculum/supplemental/kubectl-basics/hello.yaml
+kubectl get pods --watch</code></pre>
+<pre class="output">pod/hello created
+NAME    READY   STATUS              RESTARTS   AGE
+hello   0/1     ContainerCreating   0          0s
+hello   1/1     Running             0          2s</pre>
+<p>Press <kbd>Ctrl-C</kbd> once it is <code>Running</code>.</p>
+<p><strong>Why:</strong> <code>apply</code> sends the file; the cluster makes it so. <code>--watch</code> keeps printing as the status changes.</p>
+
+<details class="predict">
+<summary>Run the same <code>apply</code> again. Does a second pod appear?</summary>
+<pre><code>kubectl apply -f curriculum/supplemental/kubectl-basics/hello.yaml</code></pre>
+<pre class="output">pod/hello unchanged</pre>
+<p>No. The file says what should exist, not "make one more". It already exists, so nothing changes. That's why teams keep manifests in git:
+the file is the record of what runs.</p>
+</details>
+
+<h2 id="look">4. Look closer</h2>
+
+<pre><code>kubectl get pod hello -o wide</code></pre>
+<pre class="output">NAME    READY   STATUS    RESTARTS   AGE   IP           NODE                          NOMINATED NODE   READINESS GATES
+hello   1/1     Running   0          30s   10.42.2.23   ip-10-200-0-14.ec2.internal   &lt;none&gt;           &lt;none&gt;</pre>
+<p><strong>Why:</strong> <code>-o wide</code> adds the pod's IP and the <strong>node</strong>, the machine it runs on. Yours may differ.</p>
+
+<pre><code>kubectl describe pod hello</code></pre>
+<p>Scroll to <strong>Events</strong> at the bottom:</p>
+<pre class="output">Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  30s   default-scheduler  Successfully assigned alex/hello to ip-10-200-0-14.ec2.internal
+  Normal  Pulled     30s   kubelet            spec.containers{hello}: Container image "platform1298/k8s-workshop:api-v1.0.0" already present on machine ...
+  Normal  Created    30s   kubelet            spec.containers{hello}: Container created
+  Normal  Started    30s   kubelet            spec.containers{hello}: Container started</pre>
+<p><strong>Why:</strong> <code>describe</code> is the full story. Events are what happened, in order: placed on a node, image pulled, started.
+When something goes wrong, look here first.</p>
+
+<pre><code>kubectl logs hello</code></pre>
+<pre class="output">2026/11/16 22:12:43 API v1.0.0 serving on :8080 as replica hello on ip-10-200-0-14.ec2.internal</pre>
+<p><strong>Why:</strong> <code>logs</code> shows what the program printed, as <code>docker logs</code> did in Session 1.</p>
+
+<details class="predict">
+<summary>Can you open a shell inside it with <code>kubectl exec</code>?</summary>
+<pre><code>kubectl exec hello -- ls</code></pre>
+<pre class="output">... exec: "ls": executable file not found in $PATH</pre>
+<p>No. <code>exec</code> runs a program inside the container, but API's image holds one file, the API binary: no shell, no <code>ls</code>.
+On an image that has them, <code>kubectl exec -it NAME -- sh</code> gives you a shell.</p>
+</details>
+
+<h2 id="reach">5. Talk to it</h2>
+
+<p>The pod's IP works only inside the cluster. <code>port-forward</code> opens a tunnel from your Student VM to the pod. The <code>&amp;</code> runs it in the background:</p>
+<pre><code>kubectl port-forward pod/hello 8080:8080 &amp;
+curl -s localhost:8080/api/served-by; echo</code></pre>
+<pre class="output">Forwarding from 127.0.0.1:8080 -> 8080
+Handling connection for 8080
+{"error":"Db unavailable","served_by":{"replica":"hello","node":"ip-10-200-0-14.ec2.internal","version":"v1.0.0"}}</pre>
+<p>API answers, with the pod's name and node. <code>Db unavailable</code> is right: there is no Db here. Stop the tunnel:</p>
+<pre><code>kill %1</code></pre>
+
+<h2 id="labels">6. Labels: pick pods by tag</h2>
+
+<pre><code>kubectl get pods --show-labels
+kubectl get pods -l app=hello</code></pre>
+<pre class="output">NAME    READY   STATUS    RESTARTS   AGE   LABELS
+hello   1/1     Running   0          2m    app=hello
+NAME    READY   STATUS    RESTARTS   AGE
+hello   1/1     Running   0          2m</pre>
+<p><strong>Why:</strong> a <strong>label</strong> is a tag you choose. <code>-l</code> selects by it. Kubernetes itself finds pods by label, not by name:
+Session 2's Deployment finds its pods by <code>app=api</code>.</p>
+
+<h2 id="error">7. Read an error</h2>
+
+<p>Start a pod whose image doesn't exist:</p>
+<pre><code>kubectl run broken --image=platform1298/k8s-workshop:api-v9.9.9
+kubectl get pod broken</code></pre>
+<pre class="output">pod/broken created
+NAME     READY   STATUS             RESTARTS   AGE
+broken   0/1     ImagePullBackOff   0          20s</pre>
+<p>Run the second command again if it still says <code>ContainerCreating</code> or <code>ErrImagePull</code>.</p>
+<p><code>kubectl run</code> makes a pod straight from the command line, with no file. Handy for a quick test. Then ask why:</p>
+<pre><code>kubectl get events --field-selector involvedObject.name=broken</code></pre>
+<pre class="output">REASON      OBJECT       MESSAGE
+Scheduled   pod/broken   Successfully assigned alex/broken to ip-10-200-0-11.ec2.internal
+Pulling     pod/broken   Pulling image "platform1298/k8s-workshop:api-v9.9.9"
+Failed      pod/broken   Failed to pull image "platform1298/k8s-workshop:api-v9.9.9": ... not found
+Failed      pod/broken   Error: ErrImagePull
+BackOff     pod/broken   Back-off pulling image "platform1298/k8s-workshop:api-v9.9.9"
+Failed      pod/broken   Error: ImagePullBackOff</pre>
+<p class="note">Trimmed: the real output also has <code>LAST SEEN</code> and <code>TYPE</code> columns.</p>
+<p><strong>Why:</strong> <code>STATUS</code> says <em>what</em> is wrong; events say <em>why</em>: <code>not found</code>, no such tag.
+<code>BackOff</code> means it keeps retrying, waiting longer each time.</p>
+
+<h2 id="delete">8. Clean up</h2>
+
+<pre><code>kubectl delete pod hello broken
+kubectl get pods</code></pre>
+<pre class="output">pod "hello" deleted from alex namespace
+pod "broken" deleted from alex namespace
+No resources found in alex namespace.</pre>
+<p><strong>Why:</strong> these are bare pods: once deleted, nothing brings them back. A <strong>Deployment</strong>, as in Session 2, would start a
+new pod to replace one you delete. That's why real apps run as Deployments, not bare pods.</p>
+<p class="note"><code>kubectl delete -f curriculum/supplemental/kubectl-basics/hello.yaml</code> also works: it deletes what the file describes.</p>
+
+<h2 id="explain">9. Look up any field</h2>
+
+<pre><code>kubectl explain pod.spec.containers.image</code></pre>
+<pre class="output">KIND:       Pod
+VERSION:    v1
+
+FIELD: image &lt;string&gt;
+
+DESCRIPTION:
+    Container image name. ...</pre>
+<p><strong>Why:</strong> the cluster documents itself. Reading a manifest and don't know a field? <code>explain</code> it.</p>
+
+<h2 id="check">Check yourself</h2>
+
+<div class="quiz" data-answer="3">
+  <p class="q">A pod is stuck. Where do you look first for why?</p>
+  <button>kubectl get pods</button>
+  <button>kubectl config get-contexts</button>
+  <button>the Events of kubectl describe pod</button>
+  <button>kubectl explain pod</button>
+  <p class="why" data-why="Events, in describe (or kubectl get events). get pods shows what is wrong; events show why."></p>
+</div>
+<div class="quiz" data-answer="2">
+  <p class="q">You apply the same file twice. What happens?</p>
+  <button>A second pod is created</button>
+  <button>Nothing: the pod already matches the file</button>
+  <button>The pod is deleted and created again</button>
+  <button>kubectl refuses with an error</button>
+  <p class="why" data-why="Nothing changes. A manifest says what should exist; apply makes the cluster match it."></p>
+</div>
+<div class="quiz" data-answer="4">
+  <p class="q">You delete the bare pod hello. What happens next?</p>
+  <button>The kubelet restarts it on the same node</button>
+  <button>A new hello starts on another node</button>
+  <button>It comes back after the next apply only if it crashed</button>
+  <button>Nothing: it's gone until you create it again</button>
+  <p class="why" data-why="Gone. Only a controller, such as a Deployment, replaces deleted pods."></p>
+</div>
+
+<div class="footer">
+<p><strong>Keep:</strong> the <a href="../reference/kubectl-basics.html">reference sheet</a>, every command from this page on one page.
+Before this: <a href="../git-basics/git-basics.html">git basics</a>.</p>
+<p><strong>Ask.</strong> A different output? Bring the command and what it printed to the instructor.</p>
+<p><a href="../index.html">All supplements</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

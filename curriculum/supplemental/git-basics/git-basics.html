@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git basics · Supplement · Student VM</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<span class="track vm">Student VM</span>
+<h1>Git basics</h1>
+<p class="subtitle">Save work, undo it, branch, merge, and work with a team on GitHub.</p>
+
+<p><strong>Git</strong> keeps the history of a folder: every saved version, who made it, and why. Teams use it so many people
+can change the same code without overwriting each other. Every Session starts with <code>git pull</code>; this page shows what that means.</p>
+
+<div class="callout win">
+<p><strong>Your win:</strong> you make commits, undo a mistake, merge a branch, fix a conflict, and get a change into a team's repo through a pull request.</p>
+</div>
+
+<p>About 45 minutes. Run every command in a terminal on your <strong>Student VM</strong>. Type them one at a time and read what each prints.</p>
+
+<h2 id="who">1. Tell git who you are</h2>
+
+<p>Once only, on your Student VM. Use your name, and the email on your GitHub account:</p>
+<pre><code>git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main</code></pre>
+<p><strong>Why:</strong> every commit records who made it. Git refuses to commit until it knows. The last line names the first branch <code>main</code>, as GitHub does.</p>
+<pre><code>git config --global --list</code></pre>
+<pre class="output">user.name=Your Name
+user.email=you@example.com
+init.defaultbranch=main</pre>
+
+<h2 id="init">2. Start a repo</h2>
+
+<pre><code>mkdir ~/git-basics
+cd ~/git-basics
+git init</code></pre>
+<pre class="output">Initialized empty Git repository in /home/alex/git-basics/.git/</pre>
+<p><strong>Why:</strong> <code>git init</code> turns a plain folder into a <strong>repo</strong>. The history lives in the hidden <code>.git</code> folder.</p>
+
+<pre><code>git status</code></pre>
+<pre class="output">On branch main
+
+No commits yet
+
+nothing to commit (create/copy files and use "git add" to track)</pre>
+<p><strong>Why:</strong> <code>git status</code> answers "what has changed?" Run it often. It is always safe.</p>
+
+<h2 id="commit">3. Save a change: add, then commit</h2>
+
+<pre><code>echo "# Shopping list" > list.md
+git status</code></pre>
+<pre class="output">Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	list.md</pre>
+<p><strong>Untracked</strong>: git sees the file but isn't keeping it yet.</p>
+
+<pre><code>git add list.md
+git status</code></pre>
+<pre class="output">Changes to be committed:
+  (use "git rm --cached &lt;file&gt;..." to unstage)
+	new file:   list.md</pre>
+<p><strong>Why:</strong> <code>git add</code> picks what goes into the next save. You choose; nothing is saved by accident.</p>
+
+<pre><code>git commit -m "Start a shopping list"</code></pre>
+<pre class="output">[main (root-commit) 3d2b10e] Start a shopping list
+ 1 file changed, 1 insertion(+)</pre>
+<p><strong>Why:</strong> a <strong>commit</strong> is one saved version, with a message saying why. <code>3d2b10e</code> is its ID; yours differs.
+Always give <code>-m</code>: without it, git opens an editor.</p>
+
+<p>Change the file again, and see exactly what changed:</p>
+<pre><code>echo "- milk" >> list.md
+git diff</code></pre>
+<pre class="output"> # Shopping list
++- milk</pre>
+<p><strong>Why:</strong> <code>git diff</code> shows changes not yet added. <code>+</code> is a line added, <code>-</code> a line removed. Read it before every commit.</p>
+
+<pre><code>git add list.md
+git commit -m "Add milk"
+git log --oneline</code></pre>
+<pre class="output">7765083 Add milk
+3d2b10e Start a shopping list</pre>
+<p><strong>Why:</strong> <code>git log</code> is the history, newest first.</p>
+
+<h2 id="undo">4. Undo a mistake</h2>
+
+<pre><code>echo "- oops" >> list.md
+git restore list.md
+cat list.md</code></pre>
+<pre class="output"># Shopping list
+- milk</pre>
+<p><strong>Why:</strong> <code>git restore</code> throws away changes you haven't committed, back to the last commit. Session 1 uses it to fix a broken file.
+It can't be undone, so check <code>git diff</code> first.</p>
+
+<h2 id="branch">5. Branch, then merge</h2>
+
+<p>A <strong>branch</strong> is a separate line of work. You change things there without touching <code>main</code>.</p>
+<pre><code>git switch -c add-bread
+echo "- bread" >> list.md
+git commit -am "Add bread"</code></pre>
+<p><code>switch -c</code> makes a branch and moves to it. <code>-am</code> adds every changed file and commits, in one step.</p>
+
+<details class="predict">
+<summary>Back on <code>main</code>, is bread on the list?</summary>
+<pre><code>git switch main
+cat list.md</code></pre>
+<pre class="output"># Shopping list
+- milk</pre>
+<p>No. The bread commit is on <code>add-bread</code> only. Switching branches changes the files in the folder.</p>
+</details>
+
+<pre><code>git switch main
+git merge add-bread
+git log --oneline --graph</code></pre>
+<pre class="output">* 1029a03 Add bread
+* 7765083 Add milk
+* 3d2b10e Start a shopping list</pre>
+<p><strong>Why:</strong> <code>git merge</code> brings a branch's commits into the one you're on. On GitHub, merging a pull request does the same.</p>
+
+<h2 id="conflict">6. A conflict, and how to fix it</h2>
+
+<p>Two branches change the same line. Git can't guess which one you want, so it asks you.</p>
+<pre><code>git switch -c add-eggs
+echo "- eggs" >> list.md
+git commit -am "Add eggs"
+git switch main
+echo "- butter" >> list.md
+git commit -am "Add butter"
+git merge add-eggs</code></pre>
+<pre class="output">Auto-merging list.md
+CONFLICT (content): Merge conflict in list.md
+Automatic merge failed; fix conflicts and then commit the result.</pre>
+
+<pre><code>cat list.md</code></pre>
+<pre class="output"># Shopping list
+- milk
+- bread
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+- butter
+=======
+- eggs
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; add-eggs</pre>
+<p>Above <code>=======</code> is your branch (<code>HEAD</code>, here <code>main</code>), below it is <code>add-eggs</code>. Fix it by writing the file
+as it should be, without the markers. Here, keep both:</p>
+<pre><code>printf '%s\n' "# Shopping list" "- milk" "- bread" "- butter" "- eggs" > list.md
+git add list.md
+git commit -m "Merge add-eggs, keep both"
+git log --oneline --graph</code></pre>
+<pre class="output">*   5ae2aca Merge add-eggs, keep both
+|\
+| * 0e0146d Add eggs
+* | 080bc93 Add butter
+|/
+* 1029a03 Add bread</pre>
+<p><strong>Why:</strong> <code>git add</code> tells git the conflict is fixed. Stuck halfway? <code>git merge --abort</code> puts everything back as before the merge.</p>
+
+<pre><code>git branch -d add-bread add-eggs</code></pre>
+<p>Merged branches have done their job. <code>-d</code> refuses to delete one that isn't merged.</p>
+
+<h2 id="team">7. Work as a team, on GitHub</h2>
+
+<p>On a team, nobody commits straight to <code>main</code>. Each person works on a branch and opens a <strong>pull request</strong> (PR):
+a request to merge it. Others review it, then it is merged. The practice repo works that way: its <code>main</code> only accepts PRs.</p>
+
+<p><strong>a. Get a copy.</strong> On your Student VM:</p>
+<pre><code>cd ~
+git clone https://github.com/Dbaker1298/git-practice.git
+cd git-practice
+ls team
+git log --oneline</code></pre>
+<p><strong>Why:</strong> <code>git clone</code> copies the whole repo, history and all, and remembers where it came from as <code>origin</code>
+(<code>git remote -v</code> shows it). You cloned this repo the same way.</p>
+
+<p><strong>b. Propose a change.</strong> On your laptop, in a browser signed in to GitHub, open
+<a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a> and follow its README:</p>
+<ol class="steps">
+  <li>Open <code>team</code>, then <strong>Add file &gt; Create new file</strong>.</li>
+  <li>Name it after your Student Handle, such as <code>alex.md</code>. Write one line, such as <code>Alex. Learning Kubernetes.</code></li>
+  <li><strong>Commit changes...</strong>, then <strong>Propose changes</strong>, then <strong>Create pull request</strong>.</li>
+</ol>
+<p><strong>Why:</strong> you can't write to this repo, so GitHub makes a <strong>fork</strong>, your own copy, and a branch in it.
+The PR asks to merge that branch into <code>main</code>. Open-source projects work this way.</p>
+
+<p><strong>c. Review.</strong> Open <strong>Pull requests</strong>, pick a classmate's, read <strong>Files changed</strong>, and leave a comment.
+<strong>Why:</strong> a second pair of eyes before code reaches <code>main</code>. The instructor merges.</p>
+
+<p><strong>d. Pull.</strong> Once some PRs are merged, back on your Student VM:</p>
+<pre><code>cd ~/git-practice
+git pull
+ls team
+git log --oneline</code></pre>
+<p><strong>Why:</strong> <code>git pull</code> fetches new commits from <code>origin</code> and merges them into your branch. Everyone's files appear,
+each from a commit someone else made.</p>
+
+<details class="predict">
+<summary>Everyone changed <code>team/</code> at the same time. Why was there no conflict?</summary>
+<p>Each person added a different file. A conflict needs two changes to the <em>same lines</em> of the <em>same file</em>, as in step 6.</p>
+</details>
+
+<p class="note">Push from your Student VM? It needs a GitHub token, typed at a hidden prompt. See
+<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/student-setup.md#keep-your-work-in-a-repo-of-your-own">Keep your work in a repo of your own</a>.</p>
+
+<h2 id="check">Check yourself</h2>
+
+<div class="quiz" data-answer="2">
+  <p class="q">You changed a file. Which command picks it for the next commit?</p>
+  <button>git commit</button>
+  <button>git add</button>
+  <button>git status</button>
+  <button>git diff</button>
+  <p class="why" data-why="git add. Then git commit saves what you added."></p>
+</div>
+<div class="quiz" data-answer="3">
+  <p class="q">You broke a file and haven't committed. How do you get the last commit's version back?</p>
+  <button>git pull</button>
+  <button>git merge --abort</button>
+  <button>git restore</button>
+  <button>git branch -d</button>
+  <p class="why" data-why="git restore. It throws away your uncommitted changes to that file."></p>
+</div>
+<div class="quiz" data-answer="1">
+  <p class="q">Why does a team use pull requests instead of committing to main?</p>
+  <button>So someone reviews a change before it reaches main</button>
+  <button>Because git can't commit to main</button>
+  <button>To avoid running git pull</button>
+  <button>So conflicts can't happen</button>
+  <p class="why" data-why="Review. Conflicts can still happen; a PR shows them before the merge."></p>
+</div>
+
+<h2 id="clean">Clean up</h2>
+<pre><code>rm -rf ~/git-basics ~/git-practice</code></pre>
+<p>Both are practice. Your clone of the workshop repo, <code>~/k8s-workshop-v2</code>, is untouched.</p>
+
+<div class="footer">
+<p><strong>Keep:</strong> the <a href="../reference/git-basics.html">reference sheet</a>, every command from this page on one page.
+Next: <a href="../kubectl-basics/kubectl-basics.html">kubectl basics</a>.</p>
+<p><strong>Ask.</strong> A different output? Bring the command and what it printed to the instructor.</p>
+<p><a href="../index.html">All supplements</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

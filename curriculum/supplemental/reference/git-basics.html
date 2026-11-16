@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Git basics</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<h1>Git basics</h1>
+<p class="subtitle">Reference sheet for the <a href="../git-basics/git-basics.html">git basics</a> supplement. One page.</p>
+
+<h2>Once</h2>
+<pre><code>git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main</code></pre>
+
+<h2>Every day</h2>
+<table>
+<tr><th>Command</th><th>Does</th><th>Why</th></tr>
+<tr><td><code>git status</code></td><td>What changed, what is picked</td><td>Always safe. Run it often.</td></tr>
+<tr><td><code>git diff</code></td><td>Changes not yet added</td><td>Read before you commit</td></tr>
+<tr><td><code>git add FILE</code></td><td>Pick a change for the next commit</td><td>You choose what is saved</td></tr>
+<tr><td><code>git commit -m "why"</code></td><td>Save the picked changes</td><td>One version, with a reason</td></tr>
+<tr><td><code>git commit -am "why"</code></td><td>Add every changed file, and commit</td><td>Shortcut; not for new files</td></tr>
+<tr><td><code>git log --oneline --graph</code></td><td>History, newest first</td><td>Who changed what, and when</td></tr>
+<tr><td><code>git restore FILE</code></td><td>Throw away uncommitted changes</td><td>Back to the last commit. No undo.</td></tr>
+</table>
+
+<h2>Branches</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>git switch -c NAME</code></td><td>Make a branch, and move to it</td></tr>
+<tr><td><code>git switch NAME</code></td><td>Move to a branch</td></tr>
+<tr><td><code>git branch</code></td><td>List branches; <code>*</code> is the current one</td></tr>
+<tr><td><code>git merge NAME</code></td><td>Bring NAME's commits into the current branch</td></tr>
+<tr><td><code>git merge --abort</code></td><td>Give up a merge, back to before it</td></tr>
+<tr><td><code>git branch -d NAME</code></td><td>Delete a merged branch</td></tr>
+</table>
+
+<h2>A conflict</h2>
+<ol>
+  <li><code>git status</code> names the file: <code>both modified</code>.</li>
+  <li>Between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> and <code>=======</code> is yours; to <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> is theirs. Write the file as it should be, markers gone.</li>
+  <li><code>git add FILE</code>, then <code>git commit -m "why"</code>.</li>
+</ol>
+
+<h2>With a team</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>git clone URL</code></td><td>Copy a repo, history and all; names it <code>origin</code></td></tr>
+<tr><td><code>git remote -v</code></td><td>Where <code>origin</code> is</td></tr>
+<tr><td><code>git pull</code></td><td>Fetch new commits from <code>origin</code>, and merge them</td></tr>
+<tr><td><code>git pull --ff-only</code></td><td>The same, but stop rather than merge if you have commits of your own</td></tr>
+<tr><td><code>git push</code></td><td>Send your commits to <code>origin</code>. Needs write access.</td></tr>
+</table>
+<p>The team flow: branch, commit, push (or fork), open a <strong>pull request</strong>, review, merge, everyone pulls.
+Practice repo: <a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a>.
+Source: <a href="https://git-scm.com/book/en/v2">Pro Git</a>.</p>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. All rights reserved.</p>
+</main>
+</body>
+</html>

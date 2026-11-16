@@ -12,6 +12,7 @@
   --bad: #9b1c1c;
   --wsl: #2d4f8a;
   --ubuntu: #a3410f;
+  --vm: #4a5a3a;
   --measure: 40rem;
 }
 
@@ -96,6 +97,7 @@ pre.output::before {
 }
 .track.wsl { background: var(--wsl); }
 .track.ubuntu { background: var(--ubuntu); }
+.track.vm { background: var(--vm); }
 
 /* Margin notes: beside the text on wide screens, inline on narrow ones and in print. */
 .note {

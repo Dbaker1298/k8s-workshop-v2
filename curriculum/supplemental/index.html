@@ -10,7 +10,27 @@
 <main>
 
 <h1>Supplements</h1>
-<p class="subtitle">Optional, on your own VM, after a Session.</p>
+<p class="subtitle">Optional extras: basics on your Student VM, and deeper dives on your own VM.</p>
+
+<h2>On your Student VM, any time</h2>
+<p>Two short ones, the basics the Sessions use. These run on your <strong>Student VM</strong>: no own VM, no setup. Do git first.</p>
+
+<table>
+<tr><th>Supplement</th><th>What you do</th><th>Reference</th></tr>
+<tr>
+  <td><a href="git-basics/git-basics.html">Git basics</a></td>
+  <td>Commit, undo, branch, merge, fix a conflict, and send a pull request to a team repo</td>
+  <td><a href="reference/git-basics.html">Sheet</a></td>
+</tr>
+<tr>
+  <td><a href="kubectl-basics/kubectl-basics.html">kubectl basics</a></td>
+  <td>Start a pod from a file, look inside it, reach it, read a failed pod's error, and clean up</td>
+  <td><a href="reference/kubectl-basics.html">Sheet</a></td>
+</tr>
+</table>
+<p>Read them in your laptop's browser: see <a href="#no-browser">No browser on your own VM?</a> below. Type the commands in your Student VM's terminal.</p>
+
+<h2>On your own VM, after a Session</h2>
 
 <p>Each <strong>supplement</strong> goes below what its Session shows, into what the Student VM cannot let you see because it gives
 you no <code>sudo</code>. You do it alone, on a Linux machine you control, your <strong>own VM</strong>. Nothing reviews it, and
@@ -53,7 +73,7 @@ task supplement:open</code></pre>
 <p>Not Docker Desktop, on any system: its containers run in a VM of its own, out of your reach. Not macOS: there, every
 container runs in a Linux VM. <code>task supplement:check</code> names your track for you.</p>
 
-<h2>No browser on your own VM?</h2>
+<h2 id="no-browser">No browser on your own VM?</h2>
 <p>Read these pages on your laptop instead: on GitHub, <strong>Code → Download ZIP</strong>, unzip it, and open
 <code>curriculum/supplemental/index.html</code>. The ZIP does not update: download it again when the material changes.
 See the guide's <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md#no-browser-on-your-own-vm">No browser on your own VM</a>.</p>
