@@ -261,6 +261,13 @@ for a LoadBalancer Kubernetes Service. This cluster runs on AWS, but its cloud
 controller is not connected to AWS, so `EXTERNAL-IP` stays `<pending>`.
 _Avoid_: cloud provider, load balancer
 
+**ServiceLB**:
+The load-balancer controller k3s and RKE2 bundle, in place of a cloud's: for each
+LoadBalancer Kubernetes Service it runs a small pod on every node, on a host port,
+and writes the nodes' addresses into `EXTERNAL-IP`. Switched off on the workshop's
+cluster; on in the Session 4 supplement.
+_Avoid_: klipper (the name of its image), cloud controller
+
 ## Platform
 
 **RKE2**:

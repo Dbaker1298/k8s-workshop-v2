@@ -1,0 +1,32 @@
+# Clusterboard's Ingress, for the Session 4 supplement, on your own VM's k3s:
+# k8s/session-04/ingress.yaml with its gaps filled. Your own VM's cluster is
+# yours alone, so the host is a fixed name, clusterboard.localhost.
+#
+#   kubectl apply -f curriculum/supplemental/manifests/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: clusterboard
+  labels:
+    app: clusterboard
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: clusterboard.localhost
+      http:
+        # The longest matching path wins, so /api is not swallowed by /.
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http

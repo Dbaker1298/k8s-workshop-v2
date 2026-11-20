@@ -324,3 +324,15 @@ Kubernetes Service, not what one is. New this session: **request**, **limit**,
 pod of a Deployment, and a **Deployment** is the object; deploying is what you
 have done all workshop. A **planted failure** is put there on purpose, and your
 **diagnostic log** is where each one ends up.
+
+## Supplement
+
+Optional, on the k3s and Clusterboard of Session 3's supplement: [operating
+Clusterboard from the node's side](../supplemental/index.html). You turn on
+ServiceLB and watch `web-lb` get the address this session's never did, give your
+own Traefik the Ingress, and read the rest from the node: an OOM kill in the
+kernel's log and the pod's cgroup, the allocatable memory the scheduler compares
+requests with, and the containers and images a rollout and a rollback swap. WSL
+and Ubuntu tracks. Set up with the
+[supplement setup guide](../../docs/supplement-setup.md), and open it with
+`task supplement:open`.
