@@ -155,3 +155,10 @@ GLOSSARY.md   The glossary
 
 The directories under `k8s/` repeat a lot of YAML on purpose: diffing one
 session's manifests against the next shows exactly what changed and why.
+
+## License
+
+[MIT](LICENSE), copyright Still Learning LLC. The agent skills in
+`.agents/skills/` come from [Dbaker1298/skills](https://github.com/Dbaker1298/skills)
+and keep their own MIT license and copyright notices, in
+[`.agents/skills/LICENSE`](.agents/skills/LICENSE).

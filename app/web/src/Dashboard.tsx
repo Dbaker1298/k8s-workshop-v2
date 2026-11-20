@@ -21,7 +21,7 @@ export function Dashboard() {
         <WorkerHeartbeats />
       </main>
       <footer className="footer">
-        © {new Date().getFullYear()} Still Learning LLC. All rights reserved.
+        © {new Date().getFullYear()} Still Learning LLC. MIT License.
       </footer>
     </div>
   )
