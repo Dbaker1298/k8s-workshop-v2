@@ -3,28 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Git basics · Supplement · Student VM</title>
+<title>Git basics · Supplement</title>
 <link rel="stylesheet" href="../assets/supplement.css">
 </head>
 <body>
 <main>
 
-<span class="track vm">Student VM</span>
 <h1>Git basics</h1>
 <p class="subtitle">Save work, undo it, branch, merge, and work with a team on GitHub.</p>
 
 <p><strong>Git</strong> keeps the history of a folder: every saved version, who made it, and why. Teams use it so many people
-can change the same code without overwriting each other. Every Session starts with <code>git pull</code>; this page shows what that means.</p>
+can change the same code without overwriting each other. Every Session started with <code>git pull</code>; this page shows what that means.</p>
 
 <div class="callout win">
 <p><strong>Your win:</strong> you make commits, undo a mistake, merge a branch, fix a conflict, and get a change into a team's repo through a pull request.</p>
 </div>
 
-<p>About 45 minutes. Run every command in a terminal on your <strong>Student VM</strong>. Type them one at a time and read what each prints.</p>
+<p>About 45 minutes. Run every command in a terminal on any machine with git: your own VM if you set one up
+(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>), or Ubuntu under WSL,
+or a Mac's Terminal. No <code>sudo</code>. Type them one at a time and read what each prints.</p>
+<p>No git yet? <code>git --version</code> says. On Ubuntu or WSL: <code>sudo apt install git -y</code>. On a Mac, <code>git --version</code> offers to install it.</p>
 
 <h2 id="who">1. Tell git who you are</h2>
 
-<p>Once only, on your Student VM. Use your name, and the email on your GitHub account:</p>
+<p>Once only, on this machine. Use your name, and the email on your GitHub account:</p>
 <pre><code>git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 git config --global init.defaultBranch main</code></pre>
@@ -166,29 +168,29 @@ git log --oneline --graph</code></pre>
 <p>On a team, nobody commits straight to <code>main</code>. Each person works on a branch and opens a <strong>pull request</strong> (PR):
 a request to merge it. Others review it, then it is merged. The practice repo works that way: its <code>main</code> only accepts PRs.</p>
 
-<p><strong>a. Get a copy.</strong> On your Student VM:</p>
+<p><strong>a. Get a copy.</strong> In your terminal:</p>
 <pre><code>cd ~
 git clone https://github.com/Dbaker1298/git-practice.git
 cd git-practice
 ls team
 git log --oneline</code></pre>
 <p><strong>Why:</strong> <code>git clone</code> copies the whole repo, history and all, and remembers where it came from as <code>origin</code>
-(<code>git remote -v</code> shows it). You cloned this repo the same way.</p>
+(<code>git remote -v</code> shows it). You cloned the workshop repo the same way.</p>
 
-<p><strong>b. Propose a change.</strong> On your laptop, in a browser signed in to GitHub, open
+<p><strong>b. Propose a change.</strong> In a browser signed in to GitHub, open
 <a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a> and follow its README:</p>
 <ol class="steps">
   <li>Open <code>team</code>, then <strong>Add file &gt; Create new file</strong>.</li>
-  <li>Name it after your Student Handle, such as <code>alex.md</code>. Write one line, such as <code>Alex. Learning Kubernetes.</code></li>
+  <li>Name it after your GitHub username, such as <code>alex.md</code>. Write one line, such as <code>Alex. Learning Kubernetes.</code></li>
   <li><strong>Commit changes...</strong>, then <strong>Propose changes</strong>, then <strong>Create pull request</strong>.</li>
 </ol>
 <p><strong>Why:</strong> you can't write to this repo, so GitHub makes a <strong>fork</strong>, your own copy, and a branch in it.
 The PR asks to merge that branch into <code>main</code>. Open-source projects work this way.</p>
 
 <p><strong>c. Review.</strong> Open <strong>Pull requests</strong>, pick a classmate's, read <strong>Files changed</strong>, and leave a comment.
-<strong>Why:</strong> a second pair of eyes before code reaches <code>main</code>. The instructor merges.</p>
+<strong>Why:</strong> a second pair of eyes before code reaches <code>main</code>. The instructor merges, so yours may wait a few days.</p>
 
-<p><strong>d. Pull.</strong> Once some PRs are merged, back on your Student VM:</p>
+<p><strong>d. Pull.</strong> Once some PRs are merged, back in your terminal:</p>
 <pre><code>cd ~/git-practice
 git pull
 ls team
@@ -201,8 +203,8 @@ each from a commit someone else made.</p>
 <p>Each person added a different file. A conflict needs two changes to the <em>same lines</em> of the <em>same file</em>, as in step 6.</p>
 </details>
 
-<p class="note">Push from your Student VM? It needs a GitHub token, typed at a hidden prompt. See
-<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/student-setup.md#keep-your-work-in-a-repo-of-your-own">Keep your work in a repo of your own</a>.</p>
+<p class="note">Push your own repo from the terminal? GitHub needs you signed in: <code>gh auth login --web</code> does it through your
+browser (<a href="https://cli.github.com/">GitHub CLI</a>).</p>
 
 <h2 id="check">Check yourself</h2>
 
@@ -233,11 +235,10 @@ each from a commit someone else made.</p>
 
 <h2 id="clean">Clean up</h2>
 <pre><code>rm -rf ~/git-basics ~/git-practice</code></pre>
-<p>Both are practice. Your clone of the workshop repo, <code>~/k8s-workshop-v2</code>, is untouched.</p>
+<p>Both are practice. A clone of the workshop repo, <code>~/k8s-workshop-v2</code>, is untouched.</p>
 
 <div class="footer">
-<p><strong>Keep:</strong> the <a href="../reference/git-basics.html">reference sheet</a>, every command from this page on one page.
-Next: <a href="../kubectl-basics/kubectl-basics.html">kubectl basics</a>.</p>
+<p><strong>Keep:</strong> the <a href="../reference/git-basics.html">reference sheet</a>, every command from this page on one page.</p>
 <p><strong>Ask.</strong> A different output? Bring the command and what it printed to the instructor.</p>
 <p><a href="../index.html">All supplements</a></p>
 </div>
