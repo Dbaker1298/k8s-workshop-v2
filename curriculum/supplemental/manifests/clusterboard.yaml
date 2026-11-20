@@ -1,0 +1,371 @@
+# All of Clusterboard, for the Session 3 and Session 4 supplements, on your own
+# VM's k3s: k8s/session-04's files with their gaps filled, but the Secret, the
+# Ingress, and the LoadBalancer. The images are the workshop's own, at v1.0.0.
+# Each part keeps the comments of the file it came from.
+#
+# The Secret is made by a command, so no password is ever in a file:
+#   kubectl create secret generic db --from-literal=password="$(openssl rand -hex 16)"
+#   kubectl apply -f curriculum/supplemental/manifests/clusterboard.yaml
+# Clusterboard's configuration: unchanged from Session 3. Nothing sensitive goes
+# here; that is secret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clusterboard
+data:
+  # How API and Worker reach Db. Db reads PGDATABASE and PGUSER too, under the
+  # names the postgres image expects: see db.yaml.
+  PGHOST: db
+  PGDATABASE: clusterboard
+  PGUSER: clusterboard
+  # How Web reaches API.
+  API_URL: http://api:8080
+  # How long Worker waits between ticks.
+  WORKER_INTERVAL: 5s
+
+---
+# Db: Session 3's PersistentVolumeClaim, Deployment, and Kubernetes Service, now
+# with requests and limits. The claim is still on local-path, and Db still cannot
+# leave its node. See docs/adr/0001-local-path-storage-for-postgres.md for why.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  labels:
+    app: db
+spec:
+  # local-path is also the cluster's default StorageClass, so this line changes
+  # nothing. It is here so that the choice, and what it costs, is visible.
+  storageClassName: local-path
+  # One node at a time may mount it, and local-path offers nothing else.
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  labels:
+    app: db
+spec:
+  replicas: 1
+  # Stop the old pod before starting its replacement. The default, RollingUpdate,
+  # starts the new pod first, and two Postgres servers must never share one data
+  # directory.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: db
+          # The same image as the db compose service, pinned by digest.
+          image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # The postgres image creates its database and user on first start, from
+          # its own variable names, so the ConfigMap's values are read under those.
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          # Requests equal to limits, for CPU and memory both, make the pod
+          # Guaranteed: the last to be evicted when a node runs short of memory. Db
+          # is the one component whose loss everything else feels. Postgres keeps a
+          # 128MB buffer cache by default, so 256Mi leaves it room.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels:
+    app: db
+spec:
+  type: ClusterIP
+  selector:
+    app: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+
+---
+# API: Session 3's Deployment and Kubernetes Service, now with requests and limits,
+# and a rolling update slow enough to watch on the dashboard.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: 3
+  # A new pod must stay ready for 10 seconds before it counts as available and the
+  # rollout moves on. API starts in well under a second, so without this a rolling
+  # update is over before you can refresh the dashboard.
+  minReadySeconds: 10
+  # Replace one replica at a time: start one new pod (maxSurge), and stop an old one
+  # only once the new one is available (maxUnavailable: 0). Three replicas keep
+  # serving throughout, on a mix of versions while the update runs.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      # Prefer to put each replica on a different node. ScheduleAnyway makes it a
+      # preference, not a rule, so a replica still starts when a node is full or gone.
+      # matchLabelKeys spreads each version's replicas on their own: without it, a
+      # rolling update counts the old replicas too, and can put two new ones on one
+      # node.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: api
+          matchLabelKeys:
+            - pod-template-hash
+      containers:
+        - name: api
+          image: platform1298/k8s-workshop:api-v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGHOST
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          # Requests are what the scheduler reserves on a node for this container;
+          # limits are the most it may use. API idles at a few megabytes and a
+          # sliver of CPU.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  type: ClusterIP
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
+---
+# Worker: Session 3's Deployment, still with no Kubernetes Service, now with
+# requests and limits.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          image: platform1298/k8s-workshop:worker-v1.0.0
+          env:
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: WORKER_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: WORKER_INTERVAL
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGHOST
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          # Worker's tick writes one heartbeat every five seconds, so it asks for
+          # little, and may use a little more. Limits above requests: Burstable.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+
+---
+# Web: Session 3's Deployment and NodePort Kubernetes Service, now with requests and
+# limits. The NodePort stays: the Ingress in ingress.yaml is a second way in, not a
+# replacement.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: platform1298/k8s-workshop:web-v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: API_URL
+          # Requests about what nginx uses, and limits a little above them.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

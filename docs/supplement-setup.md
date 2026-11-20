@@ -1,6 +1,6 @@
 # Supplement setup
 
-The **supplements** are optional work after Sessions 1 and 2, on a Linux machine of your own: your **own VM**. They need `sudo`, which your Student VM doesn't give. This guide gets your own VM ready, and opens the supplements in your browser. It takes about 45 minutes, once.
+The **supplements** are optional work after a Session, on a Linux machine of your own: your **own VM**. They need `sudo`, which your Student VM doesn't give. This guide gets your own VM ready, and opens the supplements in your browser. It takes about 45 minutes, once.
 
 Nothing here touches your Student VM, and nothing here is recorded. It is all on your own machine, and it is optional: nothing in the workshop depends on it.
 

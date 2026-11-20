@@ -102,6 +102,18 @@ pod addresses and reachable only from inside the cluster; cluster DNS resolves t
 Kubernetes Service's name to it. Also the default type of Kubernetes Service.
 _Avoid_: pod IP, internal IP
 
+**kube-proxy**:
+The part of every node that turns each Kubernetes Service into rules in the node's
+kernel, so a packet for its ClusterIP or NodePort reaches one of its ready endpoints.
+It writes the rules and forwards nothing itself.
+_Avoid_: proxy (it is not in the packet's path), load balancer
+
+**Endpoint**:
+The address and port of one pod behind a Kubernetes Service, listed in its
+EndpointSlice and marked ready or not by the pod's readiness probe. kube-proxy sends
+traffic only to ready ones.
+_Avoid_: backend; pod (an endpoint is the pod's address, not the pod)
+
 **Node**:
 A machine in the Kubernetes cluster. The **Student VM**, where compose runs, is
 never a node.

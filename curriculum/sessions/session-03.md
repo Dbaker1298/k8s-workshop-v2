@@ -385,3 +385,15 @@ Kubernetes Service, and so are `db` and `web`. New this session: **ConfigMap**,
 **StorageClass**, **Kubernetes Service**. In prose say "PersistentVolumeClaim"
 or "claim"; `pvc` is for commands. A Deployment is an object; deploying is what
 you did with it. The machines are nodes; the Student VM is not one of them.
+
+## Supplement
+
+Optional, on the k3s of Session 2's supplement: [Clusterboard's plumbing from
+the node's side](../supplemental/index.html). All of Clusterboard runs on your
+own VM, and you read from the node what this session could only tell you: Db's
+data as a directory on the node's disk, a Kubernetes Service as rules kube-proxy
+writes into the kernel, a NodePort as one more rule, cluster DNS answering `db`
+with its ClusterIP, and a failed readiness probe emptying the rules. WSL and
+Ubuntu tracks. Set up with the
+[supplement setup guide](../../docs/supplement-setup.md), and open it with
+`task supplement:open`.
