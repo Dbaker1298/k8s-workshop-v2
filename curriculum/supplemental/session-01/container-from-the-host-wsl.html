@@ -57,7 +57,7 @@ Here that is <code>2 cgroupfs</code>: cgroup v2, and the cgroup driver this page
 <p>Bring Clusterboard up, exactly as on the Student VM, and ask who served you:</p>
 <pre><code>task up
 curl -s localhost:8000/api/served-by</code></pre>
-<pre class="output">{"hits":1,"served_by":{"replica":"4c4a1b09b685","node":"ryzen9","version":"v1.0.0"}}</pre>
+<pre class="output">{"hits":1,"served_by":{"replica":"4c4a1b09b685","node":"wsl-vm","version":"v1.0.0"}}</pre>
 <p>Your replica name and node differ: the replica is API's container ID, the node is your own VM's hostname. Keep the replica name in mind.</p>
 
 <h2 id="process">1. Find API on your own VM</h2>

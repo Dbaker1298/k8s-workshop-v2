@@ -56,7 +56,7 @@ without them:</p>
 kubectl -n kube-system get service traefik</code></pre>
 <pre class="output">deployment "traefik" successfully rolled out
 NAME      TYPE           CLUSTER-IP     EXTERNAL-IP     PORT(S)                      AGE
-traefik   LoadBalancer   10.43.26.215   192.168.1.151   80:30975/TCP,443:31359/TCP   7s</pre>
+traefik   LoadBalancer   10.43.26.215   192.168.1.100   80:30975/TCP,443:31359/TCP   7s</pre>
 <p>Run <code>rollout status</code> again if it says the deployment is not found: k3s installs Traefik a few seconds after it starts. Traefik itself is
 a LoadBalancer Kubernetes Service, and it already has an <code>EXTERNAL-IP</code>: your own VM's address.</p>
 
@@ -68,13 +68,13 @@ sleep 10
 kubectl get service web-lb
 kubectl describe service web-lb | sed -n '/Events/,$p'</code></pre>
 <pre class="output">NAME     TYPE           CLUSTER-IP    EXTERNAL-IP     PORT(S)          AGE
-web-lb   LoadBalancer   10.43.42.11   192.168.1.151   8080:32188/TCP   8s
+web-lb   LoadBalancer   10.43.42.11   192.168.1.100   8080:32188/TCP   8s
 Events:
   Type    Reason                Age   From                   Message
   ----    ------                ----  ----                   -------
   Normal  EnsuringLoadBalancer  17s   service-controller     Ensuring load balancer
   Normal  AppliedDaemonSet      17s   service-lb-controller  Applied LoadBalancer DaemonSet kube-system/svclb-web-lb-98cd1dd0
-  Normal  UpdatedLoadBalancer   16s   service-lb-controller  Updated LoadBalancer with new IPs: [] -&gt; [192.168.1.151]</pre>
+  Normal  UpdatedLoadBalancer   16s   service-lb-controller  Updated LoadBalancer with new IPs: [] -&gt; [192.168.1.100]</pre>
 <p>In Session 4 this was <code>&lt;pending&gt;</code>, with no events: nothing tried. Here, three events, from two controllers:</p>
 <ol class="steps">
   <li><code>service-controller</code>, part of Kubernetes, saw a LoadBalancer Kubernetes Service and asked for a load balancer.</li>
@@ -112,8 +112,8 @@ IP=$(hostname -I | awk '{print $1}')
 curl -s -H 'Host: clusterboard.localhost' "http://$IP/api/served-by"; echo
 curl -s "http://$IP/"; echo</code></pre>
 <pre class="output">NAME           CLASS     HOSTS                    ADDRESS         PORTS   AGE
-clusterboard   traefik   clusterboard.localhost   192.168.1.151   80      5s
-{"hits":2,"served_by":{"replica":"api-75454d48bb-r6xw9","node":"ryzen9","version":"v1.0.0"}}
+clusterboard   traefik   clusterboard.localhost   192.168.1.100   80      5s
+{"hits":2,"served_by":{"replica":"api-75454d48bb-r6xw9","node":"wsl-vm","version":"v1.0.0"}}
 404 page not found</pre>
 <p>The same as in Session 4: the host and <code>/api</code> reach API, and a request with no matching host gets Traefik's 404. One difference:
 <code>ADDRESS</code> is filled in. Traefik copies its own Kubernetes Service's <code>EXTERNAL-IP</code> there, and in Session 4 it had none.</p>

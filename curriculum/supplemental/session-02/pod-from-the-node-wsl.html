@@ -67,7 +67,7 @@ Traefik and the service load balancer are switched off, because nothing here nee
 <pre><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 kubectl get nodes -o wide</code></pre>
 <pre class="output">NAME     STATUS   ROLES           AGE   VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION                              CONTAINER-RUNTIME
-ryzen9   Ready    control-plane   4s    v1.37.2+k3s1   192.168.1.151   &lt;none&gt;        Ubuntu 22.04.5 LTS   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1</pre>
+wsl-vm   Ready    control-plane   4s    v1.37.2+k3s1   192.168.1.100   &lt;none&gt;        Ubuntu 22.04.5 LTS   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1</pre>
 <p>Give it half a minute if it is not <code>Ready</code> yet. One node, named after your own VM, and its runtime is containerd. Not Forbidden: on this
 cluster you are the admin. Step 7 comes back to that. Run <code>export KUBECONFIG=…</code> again in any new shell.</p>
 <p class="note">No <code>kubectl</code> at all? The installer linked one. Otherwise <code>k3s kubectl</code> works the same.</p>
@@ -99,7 +99,7 @@ kubectl get pods -o wide</code></pre>
 <pre class="output">deployment.apps/api created
 deployment "api" successfully rolled out
 NAME                   READY   STATUS    RESTARTS   AGE   IP          NODE     NOMINATED NODE   READINESS GATES
-api-8686f57c54-fhws7   1/1     Running   0          1s    10.42.0.6   ryzen9   &lt;none&gt;           &lt;none&gt;</pre>
+api-8686f57c54-fhws7   1/1     Running   0          1s    10.42.0.6   wsl-vm   &lt;none&gt;           &lt;none&gt;</pre>
 <p>Nothing was pulled. The tag is not <code>latest</code>, so Kubernetes only pulls if the node lacks the image
 (<a href="https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy">image pull policy</a>), and this node has it.</p>
 
@@ -177,7 +177,7 @@ kube-dns   ClusterIP   10.43.0.10   &lt;none&gt;        53/UDP,53/TCP,9153/TCP  
 
 <p>You are on the node, so you can reach the pod's IP directly, with no <code>kubectl port-forward</code>:</p>
 <pre><code>curl -s "$(kubectl get pod -l app=api -o jsonpath='{.items[0].status.podIP}'):8080/api/served-by"</code></pre>
-<pre class="output">{"error":"Db unavailable","served_by":{"replica":"api-8686f57c54-fhws7","node":"ryzen9","version":"v1.0.0"}}</pre>
+<pre class="output">{"error":"Db unavailable","served_by":{"replica":"api-8686f57c54-fhws7","node":"wsl-vm","version":"v1.0.0"}}</pre>
 <p>On the workshop's cluster, pod IPs are reachable only from the nodes, which is why Session 2 used a port-forward.</p>
 
 <h2 id="cgroup">5. Find the pod's cgroup, and give it a limit</h2>
@@ -293,7 +293,7 @@ kubectl auth can-i delete nodes --as=$AS</code></pre>
 <pre class="output">clusterrole.rbac.authorization.k8s.io/node-reader created
 clusterrolebinding.rbac.authorization.k8s.io/student-node-reader created
 NAME     STATUS   ROLES           AGE    VERSION
-ryzen9   Ready    control-plane   114s   v1.37.2+k3s1
+wsl-vm   Ready    control-plane   114s   v1.37.2+k3s1
 Warning: resource 'nodes' is not namespace scoped
 
 no</pre>
