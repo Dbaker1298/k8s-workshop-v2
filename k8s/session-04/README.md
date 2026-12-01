@@ -242,11 +242,11 @@ kubectl get pods -l app=api -o wide
 
 ```
 NAME                   READY   STATUS    RESTARTS   AGE    IP           NODE                          NOMINATED NODE   READINESS GATES
-api-6cf5bc4984-b4b2p   1/1     Running   0          11s    10.42.0.60   ip-10-200-0-10.ec2.internal   <none>           <none>
-api-6cf5bc4984-bbxml   1/1     Running   0          112s   10.42.5.90   ip-10-200-0-13.ec2.internal   <none>           <none>
-api-6cf5bc4984-bs226   1/1     Running   0          11s    10.42.1.96   ip-10-200-0-11.ec2.internal   <none>           <none>
-api-6cf5bc4984-nxcp6   1/1     Running   0          2m9s   10.42.3.85   ip-10-200-0-14.ec2.internal   <none>           <none>
-api-6cf5bc4984-r2xfw   1/1     Running   0          102s   10.42.4.91   ip-10-200-0-12.ec2.internal   <none>           <none>
+api-6cf5bc4984-b4b2p   1/1     Running   0          11s    10.42.0.60   node-0                        <none>           <none>
+api-6cf5bc4984-bbxml   1/1     Running   0          112s   10.42.5.90   node-3                        <none>           <none>
+api-6cf5bc4984-bs226   1/1     Running   0          11s    10.42.1.96   node-1                        <none>           <none>
+api-6cf5bc4984-nxcp6   1/1     Running   0          2m9s   10.42.3.85   node-4                        <none>           <none>
+api-6cf5bc4984-r2xfw   1/1     Running   0          102s   10.42.4.91   node-2                        <none>           <none>
 ```
 
 The spread constraint prefers different nodes, but promises no number on any.
@@ -286,11 +286,11 @@ meant for other students' names. If you applied one, delete it at once with
 kubectl get ingress
 ```
 
-Shown here for the namespace `david2`; yours names your own.
+Shown here for the namespace `alex`; yours names your own.
 
 ```
 NAME           CLASS     HOSTS              ADDRESS   PORTS   AGE
-clusterboard   traefik   david2.localhost             80      2m9s
+clusterboard   traefik   alex.localhost               80      2m9s
 ```
 
 Start the [Ingress forward](../../docs/browser-access.md#ingress), and open
@@ -307,7 +307,7 @@ kubectl describe ingress clusterboard
 Rules:
   Host              Path  Backends
   ----              ----  --------
-  david2.localhost
+  alex.localhost
                     /api   api:http (10.42.3.85:8080,10.42.5.90:8080,10.42.4.91:8080 + 2 more...)
                     /      web:http (10.42.3.86:8080)
 ```

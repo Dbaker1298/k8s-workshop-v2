@@ -62,12 +62,12 @@ kubectl apply -f curriculum/supplemental/manifests/clusterboard.yaml
 kubectl rollout status deployment/api
 kubectl get pods -o wide</code></pre>
 <pre class="output">NAME                     READY   STATUS    RESTARTS      AGE   IP           NODE     NOMINATED NODE   READINESS GATES
-api-75454d48bb-fkvrx     1/1     Running   0             23s   10.42.0.7    ryzen9   &lt;none&gt;           &lt;none&gt;
-api-75454d48bb-j68bt     1/1     Running   0             23s   10.42.0.11   ryzen9   &lt;none&gt;           &lt;none&gt;
-api-75454d48bb-k9rbn     1/1     Running   0             23s   10.42.0.9    ryzen9   &lt;none&gt;           &lt;none&gt;
-db-599676cd48-9bh8q      1/1     Running   0             24s   10.42.0.12   ryzen9   &lt;none&gt;           &lt;none&gt;
-web-6c89549cd4-5z4bq     1/1     Running   0             23s   10.42.0.10   ryzen9   &lt;none&gt;           &lt;none&gt;
-worker-7b5f9f79c-4ht2q   1/1     Running   2 (25s ago)   37s   10.42.0.8    ryzen9   &lt;none&gt;           &lt;none&gt;</pre>
+api-75454d48bb-fkvrx     1/1     Running   0             23s   10.42.0.7    wsl-vm   &lt;none&gt;           &lt;none&gt;
+api-75454d48bb-j68bt     1/1     Running   0             23s   10.42.0.11   wsl-vm   &lt;none&gt;           &lt;none&gt;
+api-75454d48bb-k9rbn     1/1     Running   0             23s   10.42.0.9    wsl-vm   &lt;none&gt;           &lt;none&gt;
+db-599676cd48-9bh8q      1/1     Running   0             24s   10.42.0.12   wsl-vm   &lt;none&gt;           &lt;none&gt;
+web-6c89549cd4-5z4bq     1/1     Running   0             23s   10.42.0.10   wsl-vm   &lt;none&gt;           &lt;none&gt;
+worker-7b5f9f79c-4ht2q   1/1     Running   2 (25s ago)   37s   10.42.0.8    wsl-vm   &lt;none&gt;           &lt;none&gt;</pre>
 <p>The first start pulls four images, so <code>rollout status</code> may wait a minute. Worker may show <code>Error</code>, and a restart or two: it exits
 if Db is not answering yet, and the kubelet starts it again, as in Session 3. Give it half a minute. Every pod is on your one node: the node column has nowhere else to go.</p>
 
@@ -105,7 +105,7 @@ the <code>postgres</code> user inside Db's image, a user your own VM has no name
 <pre><code>kubectl describe pv | grep -A 2 'Node Affinity'</code></pre>
 <pre class="output">Node Affinity:
   Required Terms:
-    Term 0:        kubernetes.io/hostname in [ryzen9]</pre>
+    Term 0:        kubernetes.io/hostname in [wsl-vm]</pre>
 <p>The directory is on one node's disk, so the PersistentVolume names that node, and the scheduler may put Db only there. Here there is one node, so
 it never bites. On the workshop's five it did.</p>
 </details>
@@ -117,7 +117,7 @@ CIP=$(kubectl get service api -o jsonpath='{.spec.clusterIP}')
 curl -s "http://$CIP:8080/api/served-by"; echo</code></pre>
 <pre class="output">NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
 api    ClusterIP   10.43.242.22   &lt;none&gt;        8080/TCP   116s
-{"hits":1,"served_by":{"replica":"api-75454d48bb-k9rbn","node":"ryzen9","version":"v1.0.0"}}</pre>
+{"hits":1,"served_by":{"replica":"api-75454d48bb-k9rbn","node":"wsl-vm","version":"v1.0.0"}}</pre>
 <p>The ClusterIP answers from the node. Now look for whatever is listening on it:</p>
 <pre><code>ip addr | grep "$CIP"
 sudo ss -ltn | grep "$CIP"</code></pre>
@@ -193,7 +193,7 @@ kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide</code></pre>
 <pre class="output">Name:	db.default.svc.cluster.local
 Address: 10.43.14.231
 NAME                       READY   STATUS    RESTARTS   AGE    IP          NODE     NOMINATED NODE   READINESS GATES
-coredns-577d995dff-w9v2g   1/1     Running   0          5m9s   10.42.0.5   ryzen9   &lt;none&gt;           &lt;none&gt;</pre>
+coredns-577d995dff-w9v2g   1/1     Running   0          5m9s   10.42.0.5   wsl-vm   &lt;none&gt;           &lt;none&gt;</pre>
 <p>Cluster DNS is a pod, CoreDNS, which watches the Kubernetes Services and answers for them under <code>cluster.local</code>. Its configuration says so:
 <code>kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'</code>, the line starting <code>kubernetes cluster.local</code>.</p>
 

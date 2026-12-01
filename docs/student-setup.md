@@ -170,7 +170,7 @@ It must print `The Session Manager plugin was installed successfully.`
 
 ## 2. Sign in to AWS for the first time
 
-1. Open <https://d-90678cadf0.awsapps.com/start> in your browser.
+1. Open <https://START-URL.awsapps.com/start> in your browser.
 2. Enter **your email address** as the username.
 3. AWS emails you a one-time code. Enter it, then choose a password.
 4. Register your authenticator app or passkey when asked. You'll need it every time you sign in.
@@ -182,7 +182,7 @@ You should now see one AWS account, **sl-lab**, with one role, **StudentLab**.
 Run these five commands, one at a time. They're the same on every laptop. Each prints nothing.
 
 ```sh
-aws configure set sso_start_url https://d-90678cadf0.awsapps.com/start --profile sl-lab-student
+aws configure set sso_start_url https://START-URL.awsapps.com/start --profile sl-lab-student
 ```
 
 ```sh
@@ -190,7 +190,7 @@ aws configure set sso_region us-east-1 --profile sl-lab-student
 ```
 
 ```sh
-aws configure set sso_account_id 793892627935 --profile sl-lab-student
+aws configure set sso_account_id ACCOUNT-ID --profile sl-lab-student
 ```
 
 ```sh
