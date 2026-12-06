@@ -251,7 +251,7 @@ _Avoid_: ingress controller, load balancer
 
 **Ingress controller**:
 The running software that reads the Ingresses of its ingress class, in every
-namespace, and routes traffic by their rules. On this cluster, Traefik, which RKE2
+namespace, and routes traffic by their rules. On your cluster, Traefik, which k3s
 bundles.
 _Avoid_: Ingress (the rules, not the router)
 
@@ -270,15 +270,17 @@ _Avoid_: klipper (the name of its image), cloud controller
 
 ## Platform
 
-**RKE2**:
-The Kubernetes distribution the workshop's cluster runs. Relevant because it ships
-Traefik as its ingress controller, ships no default StorageClass, and does not
-include Docker.
-_Avoid_: k8s, K3s, vanilla Kubernetes
+**k3s**:
+The Kubernetes distribution each learner's cluster runs, made by `task cluster:up`: one
+service that is the control plane and the only node at once. Relevant because it ships
+Traefik as its ingress controller, local-path as its default StorageClass, and its own
+**containerd**, and keeps the cluster's state in SQLite rather than etcd.
+_Avoid_: k8s, vanilla Kubernetes; RKE2, the first cohort's shared cluster
 
 **containerd**:
-The container runtime on the cluster nodes. Images are built with Docker elsewhere and
-run by containerd here, which is why nothing on a node answers to `docker`.
+The container runtime on the cluster's node: k3s's own, separate from the Docker on
+the same machine. Images built with Docker reach it only through a registry, and
+`sudo k3s crictl images` lists what it holds.
 _Avoid_: Docker, the Docker daemon
 
 **Container runtime interface**:
@@ -287,14 +289,15 @@ the cluster can run Docker-built images without Docker.
 _Avoid_: CRI in prose (fine in commands), runtime shim
 
 **Namespace**:
-A scope within the cluster. In this workshop it is also the unit of per-student
-tenancy: one namespace per student, and the boundary their permissions stop at.
-Each is named after its student's **Student Handle**, but it is a place, not an identity.
-_Avoid_: project, tenant, environment; "your handle" when your namespace is meant
+A scope within the cluster, and the boundary a user's permissions can stop at. On a
+shared cluster, each person or team gets one. Every learner's work goes in the
+namespace `alex`, the only one the context `alex` may touch. It is a place, not an identity.
+_Avoid_: project, tenant, environment
 
 **Kubeconfig**:
-The credential and connection details a student uses to reach the cluster. Each one is
-scoped to a single namespace, and is the only access to the cluster students are given.
+The credential and connection details kubectl uses to reach the cluster, in
+`~/.kube/config`. `task cluster:up` writes it with two contexts: `alex`, scoped to the
+namespace `alex`, which every lesson uses, and `admin`, k3s's administrator.
 _Avoid_: config, cluster credentials, cert
 
 **Own VM**:

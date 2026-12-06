@@ -1,9 +1,10 @@
 # Clusterboard's images
 
-Under compose, Clusterboard's images are built on your Student VM and never
-leave it. A cluster cannot use them there, so from Session 2 every image lives in
-a registry: your own Docker Hub repository, or the workshop's fallback repository
-if yours is not working.
+Under compose, Clusterboard's images are built by Docker on your own VM and
+never leave it. Your cluster runs on the same machine, but cannot use them
+there: k3s runs containers with its own containerd, which has its own images.
+So from Session 2 every image lives in a registry: your own Docker Hub
+repository, or the course's fallback repository if yours is not working.
 
 ## Tags
 
@@ -30,7 +31,7 @@ refresh, and change back when you roll back.
 
 `latest` is not special. It is just the tag Docker uses when you give none, and
 means "whatever was pushed last under this name", not "the newest version". This
-workshop never pushes it, for two reasons:
+course never pushes it, for two reasons:
 
 - **It leaves nothing to roll back to.** Push v2.0.0 as `latest` over v1.0.0 as
   `latest`, and v1.0.0 no longer has a name. A rollback returns the Deployment
@@ -50,8 +51,10 @@ is the production answer. See [GLOSSARY.md](../GLOSSARY.md) for tag versus diges
 
 ## Pushing your own images
 
-You push v1.0.0 after Session 2, and v2.0.0 in HW2. You need a Docker Hub account
-with a public repository named `k8s-workshop`. Set your username once:
+You push v1.0.0 in Session 2, and v2.0.0 in HW2. You need a free Docker Hub
+account. The first push makes a repository named `k8s-workshop`, public unless
+you changed Docker Hub's default: keep it public, so your cluster can pull from
+it without logging in. Set your username once:
 
 ```sh
 DOCKER_USER=your-docker-hub-user
@@ -61,8 +64,8 @@ docker login -u "$DOCKER_USER"
 At the password prompt, paste a Docker Hub personal access token, not your
 account password: in Docker Hub, **Account settings > Personal access tokens**,
 with Read & Write access. Docker keeps what you enter in `~/.docker/config.json`
-on your Student VM, and a token, unlike your password, can be revoked on its
-own. Revoke it when the workshop ends.
+on your own VM, and a token, unlike your password, can be revoked on its
+own. Revoke it when you finish the course.
 
 `task up` has already built v1.0.0 of each image, named after the tag it will
 be pushed under, in a local repository called `clusterboard` (or `IMAGE_REPO` in
@@ -88,8 +91,8 @@ done
 
 Check your repository's page on Docker Hub shows the six tags, and no `latest`.
 
-Your Student VM and the cluster's nodes are all amd64, so what you build runs on
-any node as it is.
+You build on your own VM, which is also your cluster's node, so what you build
+is for the node's platform, amd64 or arm64, and runs there as it is.
 
 Compose can do this in fewer commands. Set
 `IMAGE_REPO=$DOCKER_USER/k8s-workshop` in `app/.env`, then
@@ -110,10 +113,12 @@ for someone, use it and carry on. You are never blocked on your own push.
 docker pull platform1298/k8s-workshop:api-v1.0.0
 ```
 
-The instructor publishes it with `task publish`, which builds each image for
-both platforms, pushes it, and checks every tag pulls without logging in. It
-never pushes `latest`, and fails if the repository has one. It never overwrites a
-published tag, since someone may be running it.
+The course's maintainer publishes it with `task publish`, which builds each
+image for both platforms, pushes it, and checks every tag pulls without logging
+in. It never pushes `latest`, and fails if the repository has one. It leaves a
+published tag alone, since someone may be running it, unless run with
+`REPUBLISH=1`: only for a fix that changes nothing a lesson relies on, such as
+the wording of an error message.
 
 ## Image references
 
