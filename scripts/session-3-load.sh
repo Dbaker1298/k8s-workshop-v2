@@ -34,8 +34,11 @@ for svc in db web; do
     kubectl patch service "$svc" --type=json -p '[{"op":"remove","path":"/spec/selector"}]' >/dev/null
   fi
   # Kubernetes leaves the endpoints a selector found when the selector goes, so
-  # a Service that had one would still send traffic. alex may not delete them;
-  # the cluster's administrator may.
+  # a Service that had one would still send traffic: the Endpoints object, and
+  # an EndpointSlice mirrored from it. alex may not delete them; the cluster's
+  # administrator may.
+  kubectl --context admin --namespace alex delete endpoints "$svc" \
+    --ignore-not-found >/dev/null 2>&1
   kubectl --context admin --namespace alex delete endpointslices \
     -l kubernetes.io/service-name="$svc" --ignore-not-found >/dev/null
   say "service/$svc has no selector: set it with kubectl edit service $svc"
