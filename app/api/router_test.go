@@ -15,6 +15,7 @@ import (
 	"os"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
@@ -163,6 +164,43 @@ func TestHealthFailsOnceDbIsUnreachable(t *testing.T) {
 	pool.Close()
 
 	if got := healthStatus(t, srv); got != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503", got)
+	}
+}
+
+// A Db that accepts a connection and never answers is what API meets on the
+// course's k3s while Db's Kubernetes Service has no ready pod: the connection is
+// neither refused nor answered. The kubelet gives a probe one second, so /healthz
+// must say 503 within it, or the probe reports a timeout instead of Db.
+func TestHealthAnswersInTimeWhenDbNeverAnswers(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+		}
+	}()
+
+	pool, err := pgxpool.New(context.Background(), "postgres://clusterboard@"+ln.Addr().String()+"/clusterboard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	srv := newTestServer(t, servedBy{Replica: "api-1", Node: "node-1", Version: "v1.0.0"}, pool)
+
+	start := time.Now()
+	got := healthStatus(t, srv)
+	if took := time.Since(start); took >= time.Second {
+		t.Errorf("/healthz took %v, want under a probe's 1s", took)
+	}
+	if got != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503", got)
 	}
 }
