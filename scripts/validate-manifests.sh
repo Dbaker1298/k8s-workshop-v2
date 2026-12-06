@@ -8,10 +8,10 @@
 #     a throwaway k3s API server, which catches YAML that does not parse and kinds
 #     or API versions the cluster does not serve.
 #
-# Both use the Kubernetes version of the pinned k3s image, which matches the
-# cluster's RKE2. They can catch schema errors and typos; they cannot catch a
-# selector mismatch, a pod that never starts, or a stranded PersistentVolumeClaim.
-# Those are covered by the rehearsal checklist against the real cluster.
+# Both use the Kubernetes version of the pinned k3s image, kept at the k3s
+# `task cluster:up` installs (K3S_VERSION in scripts/cluster-up.sh). They can catch schema errors and typos; they cannot
+# catch a selector mismatch, a pod that never starts, or a stranded
+# PersistentVolumeClaim. Those are caught by running each session on a real cluster.
 #
 # Usage: scripts/validate-manifests.sh [directory...]
 # With no directories, validates every directory under k8s/, skipping any that

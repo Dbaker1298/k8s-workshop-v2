@@ -6,7 +6,7 @@
 set -euo pipefail
 
 bin="$PWD/.bin"
-# The Student VM may be amd64 or arm64; the cluster nodes are amd64.
+# A learner's own VM, and so its k3s node, may be amd64 or arm64.
 platforms=(linux/amd64 linux/arm64)
 
 shopt -s nullglob

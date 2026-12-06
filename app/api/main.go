@@ -7,7 +7,7 @@
 //
 //	REPLICA_NAME  the name served-by reports; defaults to the hostname, which is
 //	              the container ID under compose and the pod name under Kubernetes
-//	NODE_NAME     the machine API runs on: the Student VM, or a node
+//	NODE_NAME     the machine API runs on: your own VM, or a node
 //	PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
 //	              how to reach Db, read by the Postgres driver itself
 //

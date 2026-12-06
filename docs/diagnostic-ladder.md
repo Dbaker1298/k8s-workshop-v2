@@ -4,8 +4,12 @@ When something on the cluster breaks, climb the same six rungs in the same
 order, every time. Stop when a rung tells you why. Skip none because you think
 you know the answer.
 
-If it is the browser that cannot reach a page, [check the forward](browser-access.md#when-a-page-will-not-open)
-first. A closed forward is not a Clusterboard failure, and no rung will find it.
+If it is the browser that cannot reach a page, first check you are using the
+right address for your own VM, as
+[Open a page in your browser](setup.md#open-a-page-in-your-browser) says: under
+WSL a NodePort needs Ubuntu's address, not `localhost`, and through an SSH tunnel
+a closed connection closes every page. A wrong address is not a Clusterboard
+failure, and no rung will find it.
 
 1. **get**: what state is everything in?
 2. **describe**: what does Kubernetes know about it that `get` does not show?

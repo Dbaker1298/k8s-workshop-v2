@@ -1,7 +1,7 @@
 # Build stage: the Go toolchain compiles a static binary, then is thrown away.
 # Matches the toolchain pinned in go.mod. The build stage runs on the building
 # machine's own platform and cross-compiles for the image's, so one build makes
-# images for amd64 nodes and for an arm64 Student VM without emulating either.
+# images for amd64 and arm64 nodes without emulating either.
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /src
 

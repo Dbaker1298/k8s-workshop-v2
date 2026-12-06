@@ -1,6 +1,6 @@
 name: pages
 
-# Publishes the supplements, and nothing else from this private repo, as a public
+# Publishes the supplements as a public
 # site: https://dbaker1298.github.io/k8s-workshop-v2/
 on:
   push:
