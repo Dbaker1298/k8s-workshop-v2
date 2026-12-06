@@ -9,6 +9,11 @@
 # NET_BIND_SERVICE. Its own dashboard and metrics ports move to 9000 and 9100,
 # clear of the 8000 and 8080 the course uses.
 #
+# Its Kubernetes Service is a ClusterIP, not the chart's usual LoadBalancer:
+# nothing needs to build Traefik a load balancer. If ServiceLB is turned on, as
+# the Session 4 supplement does, a LoadBalancer Traefik would get ServiceLB pods
+# claiming 80 and 443 too, and they would push Traefik itself off the node.
+#
 # `task cluster:up` copies this file into
 # /var/lib/rancher/k3s/server/manifests/, where k3s applies it to Traefik's chart
 # (https://docs.k3s.io/helm#customizing-packaged-components-with-helmchartconfig).
@@ -20,6 +25,9 @@ metadata:
 spec:
   valuesContent: |-
     hostNetwork: true
+    service:
+      spec:
+        type: ClusterIP
     # One node, one set of ports: the old pod must go before the new one binds.
     updateStrategy:
       type: RollingUpdate

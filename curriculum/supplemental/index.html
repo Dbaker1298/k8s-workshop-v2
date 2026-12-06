@@ -75,46 +75,40 @@ with a check after each step, and ends with your own cluster. On Windows, take i
 
 <h2>Supplements</h2>
 <p>Optional, and nothing in the course depends on them. Each goes below what its Session shows, using <code>sudo</code> on your
-own machine: the kernel's side of a container, the node's side of a pod. Each comes in two tracks, which teach the same thing;
-the setup and a few paths differ.</p>
+own machine: the kernel's side of a container, the node's side of a pod. They run on your own VM and its cluster, the one the
+sessions use, as its administrator.</p>
 <table>
-<tr><th>After</th><th>Supplement</th><th>Tracks</th><th>Reference</th></tr>
+<tr><th>After</th><th>Supplement</th><th>Reference</th></tr>
 <tr>
   <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-01.md">Session 1</a></td>
-  <td>A container is a process: Clusterboard's API read from the kernel's side, through its Linux namespaces and cgroup</td>
-  <td><a href="session-01/container-from-the-host-wsl.html">WSL</a> · <a href="session-01/container-from-the-host-ubuntu.html">Ubuntu</a></td>
+  <td><a href="session-01/container-from-the-host.html">A container is a process</a>: Clusterboard's API read from the kernel's side, through its Linux namespaces and cgroup</td>
   <td><a href="reference/container-from-the-host.html">Sheet</a></td>
 </tr>
 <tr>
   <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-02.md">Session 2</a></td>
-  <td>A pod from the node's side: your own VM as a k3s node, API's pod sandbox, what its containers share, restart against replace, and RBAC as the admin</td>
-  <td><a href="session-02/pod-from-the-node-wsl.html">WSL</a> · <a href="session-02/pod-from-the-node-ubuntu.html">Ubuntu</a></td>
+  <td><a href="session-02/pod-from-the-node.html">A pod from the node's side</a>: your own VM as the k3s node, API's pod sandbox, what its containers share, restart against replace, and RBAC as the admin</td>
   <td><a href="reference/pod-from-the-node.html">Sheet</a></td>
 </tr>
 <tr>
   <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-03.md">Session 3</a></td>
-  <td>Clusterboard's plumbing from the node's side: Db's data on the node's disk, a Kubernetes Service as kernel rules, cluster DNS, and readiness emptying the rules</td>
-  <td><a href="session-03/plumbing-from-the-node-wsl.html">WSL</a> · <a href="session-03/plumbing-from-the-node-ubuntu.html">Ubuntu</a></td>
+  <td><a href="session-03/plumbing-from-the-node.html">Clusterboard's plumbing from the node's side</a>: Db's data on the node's disk, a Kubernetes Service as kernel rules, cluster DNS, and readiness emptying the rules</td>
   <td><a href="reference/plumbing-from-the-node.html">Sheet</a></td>
 </tr>
 <tr>
   <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-04.md">Session 4</a></td>
-  <td>Operating Clusterboard from the node's side: a LoadBalancer that does arrive, an Ingress on your own Traefik, an OOM kill from the kernel, the scheduler's numbers, and a rollout in containerd</td>
-  <td><a href="session-04/operate-from-the-node-wsl.html">WSL</a> · <a href="session-04/operate-from-the-node-ubuntu.html">Ubuntu</a></td>
+  <td><a href="session-04/operate-from-the-node.html">Operating Clusterboard from the node's side</a>: a LoadBalancer that does arrive, Traefik on the node, an OOM kill from the kernel, the scheduler's numbers, and a rollout in containerd</td>
   <td><a href="reference/operate-from-the-node.html">Sheet</a></td>
 </tr>
 </table>
 
-<p>Before you start one, see the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>: they still install and run k3s
-their own way, so you remove the course's cluster with <code>task cluster:down</code> first, and make it again afterwards with
-<code>task cluster:up</code>. Then, each time, in your clone:</p>
+<p>Do each after its Session, with your cluster up. See the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>;
+then, each time, in your clone:</p>
 <pre><code>cd ~/k8s-workshop-v2
 git pull --ff-only
 task supplement:check
 task supplement:open</code></pre>
-<p><code>task supplement:check</code> says whether your machine is ready, and which track to use: <strong>WSL</strong> for
-Ubuntu under WSL 2 with systemd off, <strong>Ubuntu</strong> for Ubuntu in a VM or cloud instance, or under WSL with systemd
-on, as the setup guide leaves it. Not Docker Desktop, and not macOS: there, every container runs in a VM out of your reach.</p>
+<p><code>task supplement:check</code> says whether your machine is ready. Not Docker Desktop, and not macOS: there, every container runs in a
+VM out of your reach.</p>
 
 <h3>Git basics, on any machine</h3>
 <p>Commit, undo, branch, merge, fix a conflict, and send a pull request. Any terminal with git will do.</p>

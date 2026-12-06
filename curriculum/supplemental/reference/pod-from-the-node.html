@@ -16,27 +16,23 @@
 and a cgroup, held open by a <code>pause</code> process. Each container joins the sandbox's namespaces, keeps its own filesystem and
 process IDs, and gets its own cgroup inside the pod's. The kubelet asks containerd for all of it, through the container runtime interface.</p>
 
-<h2>k3s on your own VM</h2>
+<h2>Your cluster, as its administrator</h2>
 <table>
-<tr><th></th><th>WSL (no systemd)</th><th>Ubuntu (systemd)</th></tr>
-<tr><td>Install</td><td><code>curl -sfL https://get.k3s.io | INSTALL_K3S_SKIP_ENABLE=true INSTALL_K3S_SKIP_START=true sh -</code></td>
-    <td><code>curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td></tr>
-<tr><td>Run</td><td>Second shell: <code>sudo k3s server --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td>
-    <td><code>systemctl is-active k3s</code></td></tr>
-<tr><td>Stop</td><td>Ctrl-C, then <code>sudo k3s-killall.sh</code></td><td><code>sudo systemctl stop k3s</code>, then <code>sudo k3s-killall.sh</code></td></tr>
-<tr><td>Remove</td><td colspan="2"><code>sudo k3s-uninstall.sh</code>: the cluster's data and k3s. Docker is untouched.</td></tr>
-<tr><td>kubectl</td><td colspan="2"><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml</code> in every shell; or <code>k3s kubectl</code></td></tr>
+<tr><th>What</th><th>How</th></tr>
+<tr><td>k3s, the service</td><td><code>systemctl is-active k3s</code>; made by <code>task cluster:up</code></td></tr>
+<tr><td>Act as admin</td><td><code>kubectl --context admin …</code>, in <code>default</code>; your current context stays <code>alex</code></td></tr>
+<tr><td>The node's runtime</td><td><code>sudo crictl …</code>: k3s's containerd. <code>--namespace default</code> leaves out <code>alex</code>'s pods.</td></tr>
 </table>
 <p>Sources: <a href="https://docs.k3s.io/installation/configuration">k3s configuration</a>, <a href="https://docs.k3s.io/installation/requirements">requirements</a>.</p>
 
-<h2>A Docker-built image, into the node</h2>
-<pre><code>docker save clusterboard:api-v1.0.0 | sudo k3s ctr images import -
-sudo crictl images</code></pre>
+<h2>One image, two runtimes</h2>
+<pre><code>docker image ls --digests platform1298/k8s-workshop:api-v1.0.0
+sudo crictl images --digests | grep 'k8s-workshop +api-v1.0.0'     # the same digest</code></pre>
 <p>A tag other than <code>latest</code> is pulled only if the node lacks it (<a href="https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy">image pull policy</a>).</p>
 
 <h2>From a pod to its processes</h2>
-<pre><code>kubectl rollout status deployment/api                         # wait first
-POD=$(sudo crictl pods --label app=api --latest -q)           # newest sandbox
+<pre><code>kubectl --context admin rollout status deployment/api         # wait first
+POD=$(sudo crictl pods --namespace default --label app=api --latest -q)   # newest sandbox
 CTR=$(sudo crictl ps --pod "$POD" -q)                         # its container
 PAUSE=$(sudo crictl inspectp -o go-template --template '{{.info.pid}}' "$POD")
 API=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")</code></pre>
@@ -62,10 +58,9 @@ Source: <a href="https://kubernetes.io/docs/concepts/workloads/pods/#what-is-a-p
 <h2>The pod's cgroup</h2>
 <table>
 <tr><th>Driver</th><th>Path of a container's cgroup</th></tr>
-<tr><td><code>cgroupfs</code> (WSL)</td><td><code>/sys/fs/cgroup/kubepods/&lt;qos&gt;/pod&lt;uid&gt;/&lt;container-id&gt;</code></td></tr>
-<tr><td><code>systemd</code> (Ubuntu)</td><td><code>/sys/fs/cgroup/kubepods.slice/kubepods-&lt;qos&gt;.slice/kubepods-&lt;qos&gt;-pod&lt;uid_with_underscores&gt;.slice/cri-containerd-&lt;id&gt;.scope</code></td></tr>
+<tr><td><code>systemd</code></td><td><code>/sys/fs/cgroup/kubepods.slice/kubepods-&lt;qos&gt;.slice/kubepods-&lt;qos&gt;-pod&lt;uid_with_underscores&gt;.slice/cri-containerd-&lt;id&gt;.scope</code></td></tr>
 </table>
-<p>Either way: <code>CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$API/cgroup)</code>. The pod's directory holds one cgroup per container, plus the sandbox's.</p>
+<p>Or let the process say: <code>CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$API/cgroup)</code>. The pod's directory holds one cgroup per container, plus the sandbox's.</p>
 <table>
 <tr><th>QoS class</th><th>When</th><th><code>&lt;qos&gt;</code></th></tr>
 <tr><td>Guaranteed</td><td>Every container: CPU and memory requests = limits</td><td>none: directly under <code>kubepods</code></td></tr>
@@ -79,22 +74,24 @@ Changing resources replaces the pod. Source: <a href="https://kubernetes.io/docs
 <table>
 <tr><th>What happened</th><th>Who acts</th><th>Pod</th><th>You see</th></tr>
 <tr><td>A container's process exits</td><td>The kubelet</td><td>The same pod, the same node</td><td><code>RESTARTS 1</code>; <code>crictl ps -a</code>: <code>ATTEMPT</code> 0 Exited, 1 Running, one <code>POD ID</code></td></tr>
-<tr><td>The pod is deleted, or its template changes</td><td>A controller (the Deployment's)</td><td>A new pod, maybe another node</td><td>New name and UID, new sandbox; the old one <code>NotReady</code></td></tr>
+<tr><td>The pod is deleted, or its template changes</td><td>A controller (the Deployment's)</td><td>A new pod, on a cluster of several nodes maybe another</td><td>New name and UID, new sandbox; the old one <code>NotReady</code></td></tr>
 </table>
 <p>"A given Pod … is never 'rescheduled' to a different node; instead, that Pod can be replaced."
 Source: <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-fault-recovery">pod lifecycle</a>.</p>
 
 <h2>RBAC, as the admin</h2>
-<pre><code>kubectl auth whoami                                   # system:admin, group system:masters
-kubectl get nodes --as=system:serviceaccount:alex:student
-kubectl auth can-i list nodes --as=system:serviceaccount:alex:student
-kubectl create clusterrole node-reader --verb=get,list,watch --resource=nodes
-kubectl create clusterrolebinding student-node-reader --clusterrole=node-reader --serviceaccount=alex:student</code></pre>
+<pre><code>kubectl --context admin auth whoami                   # system:admin, group system:masters
+kubectl --context alex auth whoami                    # system:serviceaccount:alex:student
+kubectl --context alex get nodes                      # Forbidden
+kubectl --context admin create clusterrole node-reader --verb=get,list,watch --resource=nodes
+kubectl --context admin create clusterrolebinding alex-node-reader --clusterrole=node-reader --serviceaccount=alex:student
+kubectl --context admin delete clusterrolebinding alex-node-reader     # and the clusterrole: undo</code></pre>
 <p>Cluster-scoped resources, like nodes, need a ClusterRole and a ClusterRoleBinding: a Role grants only inside one namespace.
-<code>--as</code> is <a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation">impersonation</a>.</p>
+As admin, <code>--as=system:serviceaccount:alex:student</code> asks as <code>alex</code> without its context:
+<a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation">impersonation</a>.</p>
 
 <div class="footer">
-<p>From: <a href="../session-02/pod-from-the-node-wsl.html">WSL track</a> · <a href="../session-02/pod-from-the-node-ubuntu.html">Ubuntu track</a> ·
+<p>From: <a href="../session-02/pod-from-the-node.html">the Session 2 supplement</a> ·
 <a href="container-from-the-host.html">Session 1's sheet</a> · <a href="../index.html">All supplements</a></p>
 </div>
 

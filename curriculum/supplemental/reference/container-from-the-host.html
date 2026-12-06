@@ -15,12 +15,12 @@
 <p><strong>A container is processes</strong>, in a set of <strong>Linux namespaces</strong> (what they can see) and one
 <strong>cgroup</strong> (what they can use), started from an image's filesystem. Everything below is a way to look at one of those parts.</p>
 
-<h2>Which own VM am I on?</h2>
+<h2>Is my own VM ready?</h2>
 <pre><code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}} {{.OperatingSystem}}'</code></pre>
 <table>
 <tr><th>Prints</th><th>Cgroup of a container</th><th>Kernel log</th><th>Swap limit</th></tr>
-<tr><td><code>2 systemd …</code> (Ubuntu)</td><td><code>/sys/fs/cgroup/system.slice/docker-&lt;id&gt;.scope/</code></td><td><code>sudo journalctl -k</code></td><td>Docker sets it: as much swap as memory</td></tr>
-<tr><td><code>2 cgroupfs …</code> (WSL)</td><td><code>/sys/fs/cgroup/docker/&lt;id&gt;/</code></td><td><code>sudo dmesg</code></td><td>Docker cannot: <code>max</code> unless root sets it</td></tr>
+<tr><td><code>2 systemd …</code></td><td><code>/sys/fs/cgroup/system.slice/docker-&lt;id&gt;.scope/</code></td><td><code>sudo journalctl -k</code></td><td>Docker sets it: as much swap as memory</td></tr>
+<tr><td><code>2 cgroupfs …</code></td><td colspan="3">systemd is off. Under WSL, turn it on: the setup guide's WSL step 2.</td></tr>
 <tr><td><code>1 …</code></td><td colspan="3">cgroup v1: not covered. Update WSL, or use Ubuntu 22.04 or later.</td></tr>
 <tr><td><code>… Docker Desktop</code></td><td colspan="3">Containers run in Docker Desktop's VM: invisible from here.</td></tr>
 </table>
@@ -79,7 +79,7 @@ Sources: <a href="https://man7.org/linux/man-pages/man7/namespaces.7.html">names
 or that process exits because of it. Exit 137 = 128 + signal 9.</p>
 
 <div class="footer">
-<p>From: <a href="../session-01/container-from-the-host-wsl.html">WSL track</a> · <a href="../session-01/container-from-the-host-ubuntu.html">Ubuntu track</a> · <a href="../index.html">All supplements</a></p>
+<p>From: <a href="../session-01/container-from-the-host.html">the Session 1 supplement</a> · <a href="../index.html">All supplements</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

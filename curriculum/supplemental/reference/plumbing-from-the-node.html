@@ -15,31 +15,23 @@
 <p><strong>Storage, Kubernetes Services, and names are all on the node.</strong> Db's data is a directory on one node's disk.
 A Kubernetes Service is rules that kube-proxy writes into each node's kernel. Cluster DNS is a pod, CoreDNS, that answers a Kubernetes Service's name with its ClusterIP.</p>
 
-<h2>k3s and Clusterboard</h2>
-<table>
-<tr><th></th><th>WSL (no systemd)</th><th>Ubuntu (systemd)</th></tr>
-<tr><td>Install</td><td><code>curl -sfL https://get.k3s.io | INSTALL_K3S_SKIP_ENABLE=true INSTALL_K3S_SKIP_START=true sh -</code></td>
-    <td><code>curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td></tr>
-<tr><td>Run</td><td>Second shell: <code>sudo k3s server --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></td>
-    <td><code>systemctl is-active k3s</code></td></tr>
-<tr><td>Remove</td><td>Ctrl-C, <code>sudo k3s-killall.sh</code>, <code>sudo k3s-uninstall.sh</code></td><td><code>sudo k3s-uninstall.sh</code></td></tr>
-</table>
-<pre><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-kubectl create secret generic db --from-literal=password="$(openssl rand -hex 16)"
-kubectl apply -f curriculum/supplemental/manifests/clusterboard.yaml
-kubectl delete -f curriculum/supplemental/manifests/clusterboard.yaml   # deletes Db's data too</code></pre>
+<h2>Clusterboard, as admin</h2>
+<pre><code>kubectl --context admin create secret generic db --from-literal=password="$(openssl rand -hex 16)"
+kubectl --context admin apply -f curriculum/supplemental/manifests/clusterboard.yaml
+kubectl --context admin delete -f curriculum/supplemental/manifests/clusterboard.yaml   # deletes Db's data too</code></pre>
+<p>In <code>default</code>, beside your own Clusterboard in <code>alex</code>: their rules say <code>default/</code> and <code>alex/</code>.</p>
 
 <h2>Db's data</h2>
-<pre><code>kubectl get pvc,pv
-DATA=$(kubectl get pv -o jsonpath='{.items[0].spec.local.path}')   # on the node
+<pre><code>kubectl --context admin get pvc,pv
+DATA=$(kubectl --context admin get pv -o jsonpath='{.items[0].spec.local.path}')   # on the node
 sudo ls -l "$DATA"
-kubectl exec deploy/db -- grep postgresql /proc/1/mountinfo          # bind-mounted into Db
-kubectl describe pv | grep -A 2 'Node Affinity'                     # pinned to one node</code></pre>
+kubectl --context admin exec deploy/db -- grep postgresql /proc/1/mountinfo          # bind-mounted into Db
+kubectl --context admin describe pv | grep -A 2 'Node Affinity'                     # pinned to one node</code></pre>
 <p>Path: <code>/var/lib/rancher/k3s/storage/&lt;volume&gt;_&lt;namespace&gt;_&lt;claim&gt;</code>. Reclaim policy <code>Delete</code>: deleting the claim deletes the directory.
 Source: <a href="https://docs.k3s.io/storage">k3s volumes and storage</a>.</p>
 
 <h2>A Kubernetes Service, in the kernel</h2>
-<pre><code>CIP=$(kubectl get service api -o jsonpath='{.spec.clusterIP}')
+<pre><code>CIP=$(kubectl --context admin get service api -o jsonpath='{.spec.clusterIP}')
 sudo iptables-save | grep -E 'KUBE-(SERVICES|SVC|SEP)' | grep 'default/api'
 sudo iptables-save | grep KUBE-NODEPORTS | grep 'default/web'</code></pre>
 <table>
@@ -50,12 +42,13 @@ sudo iptables-save | grep KUBE-NODEPORTS | grep 'default/web'</code></pre>
 <tr><td><code>KUBE-SEP-…</code></td><td>One endpoint</td><td><code>DNAT</code> to that pod's IP and port</td></tr>
 </table>
 <p>No process listens on a ClusterIP or a NodePort: <code>sudo ss -ltn</code> shows neither. With no ready endpoint, one rule remains:
-<code>has no endpoints … -j REJECT</code>, and a client gets "connection refused" (curl exit 7). Source:
+<code>has no endpoints … -j REJECT</code>: from the node, "connection refused" (curl exit 7). From a pod, on your cluster, the
+connection waits instead, and Web's nginx gives <code>504</code> after 3 seconds. Source:
 <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/">Virtual IPs and Service Proxies</a>.</p>
 
 <h2>Cluster DNS</h2>
-<pre><code>kubectl exec deploy/web -- cat /etc/resolv.conf
-kubectl exec deploy/web -- getent hosts db
+<pre><code>kubectl --context admin exec deploy/web -- cat /etc/resolv.conf
+kubectl --context admin exec deploy/web -- getent hosts db
 nslookup db.default.svc.cluster.local 10.43.0.10                    # from the node</code></pre>
 <table>
 <tr><th>Name</th><th>Means</th></tr>
@@ -66,11 +59,11 @@ nslookup db.default.svc.cluster.local 10.43.0.10                    # from the n
 <p>The answer is the ClusterIP, never a pod IP. Source: <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a>.</p>
 
 <h2>Readiness, from probe to packet</h2>
-<pre><code>kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}  ready={.conditions.ready}{"\n"}{end}'</code></pre>
+<pre><code>kubectl --context admin get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}  ready={.conditions.ready}{"\n"}{end}'</code></pre>
 <p>kubelet probe fails → pod not ready → EndpointSlice <code>ready=false</code> → kube-proxy drops its <code>KUBE-SEP</code> rules. Nothing restarts.</p>
 
 <div class="footer">
-<p><a href="../session-03/plumbing-from-the-node-wsl.html">WSL track</a> · <a href="../session-03/plumbing-from-the-node-ubuntu.html">Ubuntu track</a> · <a href="../index.html">All supplements</a></p>
+<p><a href="../session-03/plumbing-from-the-node.html">The Session 3 supplement</a> · <a href="../index.html">All supplements</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

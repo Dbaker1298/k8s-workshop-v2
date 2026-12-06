@@ -4,6 +4,11 @@ status: accepted
 
 # Local-path storage for Db, chosen for the failure it causes
 
+> **Note (2026-12-06):** since [ADR 0006](0006-bring-your-own-vm.md) the course
+> runs on k3s, whose default StorageClass is this same local-path provisioner.
+> The choice, and the failure it teaches, stand; the RKE2 context below is
+> from the course's first cluster.
+
 RKE2 ships no default StorageClass, so the workshop must pick one for Db's
 PersistentVolumeClaim. We use Rancher's local-path provisioner, fully aware that it
 pins a PersistentVolume to the node that first used it, so a Db pod can run only on

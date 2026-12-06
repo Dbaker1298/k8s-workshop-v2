@@ -10,9 +10,6 @@
   --accent: #8a3b12;
   --ok: #1e6b3a;
   --bad: #9b1c1c;
-  --wsl: #2d4f8a;
-  --ubuntu: #a3410f;
-  --vm: #4a5a3a;
   --measure: 40rem;
 }
 
@@ -82,22 +79,6 @@ pre.output::before {
   color: var(--muted);
   margin-bottom: 0.3rem;
 }
-
-/* Track badge: which own VM this page is for. */
-.track {
-  display: inline-block;
-  font-family: system-ui, sans-serif;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fff;
-  padding: 0.15rem 0.55rem;
-  border-radius: 3px;
-  margin-bottom: 0.8rem;
-}
-.track.wsl { background: var(--wsl); }
-.track.ubuntu { background: var(--ubuntu); }
-.track.vm { background: var(--vm); }
 
 /* Margin notes: beside the text on wide screens, inline on narrow ones and in print. */
 .note {

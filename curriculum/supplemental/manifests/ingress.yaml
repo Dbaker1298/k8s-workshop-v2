@@ -1,8 +1,9 @@
-# Clusterboard's Ingress, for the Session 4 supplement, on your own VM's k3s:
-# k8s/session-04/ingress.yaml with its gaps filled. Your own VM's cluster is
-# yours alone, so the host is a fixed name, clusterboard.localhost.
+# Clusterboard's Ingress, for the Session 4 supplement, in the namespace
+# default of your own cluster: k8s/session-04/ingress.yaml with its gaps filled.
+# Its host, clusterboard.localhost, keeps its rules apart from your own
+# Ingress's, alex.localhost, on the same Traefik.
 #
-#   kubectl apply -f curriculum/supplemental/manifests/ingress.yaml
+#   kubectl --context admin apply -f curriculum/supplemental/manifests/ingress.yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

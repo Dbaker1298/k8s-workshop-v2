@@ -149,7 +149,7 @@ checked:
 | `task cluster:up`   | Make, or repair, your one-node k3s cluster        |
 | `task clear`    | Empty your namespace, keeping your access             |
 | `task break:warm-up`, `task break:round`, `task break:answer` | Break Clusterboard without saying how, then name what broke |
-| `task supplement:check` | On your own VM: is it ready for the [supplements](docs/supplement-setup.md), and which track? |
+| `task supplement:check` | On your own VM: is it ready for the [supplements](docs/supplement-setup.md)? |
 | `task supplement:open`  | On your own VM: open the supplements in your browser  |
 
 ## Repository layout
