@@ -1,7 +1,7 @@
 # Your project story
 
 "Tell me about a project you worked on" opens most interviews, and this
-workshop prepares you for it. This is a template for your answer: four parts,
+course prepares you for it. This is a template for your answer: four parts,
 about three minutes spoken, in your own words and evidence. It is not a script,
 and nothing here is an answer to copy: an answer learnt by heart sounds it.
 
@@ -42,7 +42,7 @@ Be ready to say, for each step:
 
 - **Steps 1 and 3**: a NodePort Kubernetes Service opens one port on every node
   and sends traffic to a ready Web pod, on whichever node it is. Under compose
-  this was `ports: "8000:8080"` on one Student VM.
+  this was `ports: "8000:8080"` on your own VM.
 - **Step 4**: Web finds API by name. `api` is a ClusterIP Kubernetes Service,
   answered by cluster DNS, and it picks one of API's three ready pods. Under
   compose, `api` was a compose service name, answered by Docker's DNS. (D4)
@@ -99,12 +99,12 @@ when its node goes away (D6, P1).
 
 ```mermaid
 flowchart LR
-  B(["Browser"]) -- "a forward to port 80,<br/>your host name" --> T["Traefik<br/>on every node,<br/>shared by the whole cohort"]
+  B(["Browser"]) -- "port 80,<br/>your host name" --> T["Traefik<br/>on the node,<br/>shared by every app"]
   T -- "/" --> W["web Kubernetes Service"]
   T -- "/api" --> A["api Kubernetes Service"]
 ```
 
-Your Ingress holds the rules; Traefik, the ingress controller RKE2 bundles,
+Your Ingress holds the rules; Traefik, the ingress controller k3s bundles,
 carries them out. Be ready to say why this came after the NodePort, and why your
 Ingress needed its own host name (D12).
 
@@ -128,8 +128,8 @@ Walk the diagrams. Pick decisions you can defend, and say why, not only what.
 - How the images are built and tagged. Why not `latest`? (D1, D2, D11)
 - Which Kubernetes object replaced what, from compose to the cluster. (D5)
 - How traffic gets from the browser to Db. (D4, D12)
-- The one thing on the dashboard that shows what the cluster added over one
-  Student VM. (D7)
+- The one thing on the dashboard that shows what the cluster added over compose
+  on one VM. (D7)
 
 > _Your answer:_
 
@@ -154,7 +154,7 @@ This was a dev environment, and the interviewer knows it. Say so before they do,
 and show you know what it lacks. Pick the two or three defects from your
 production-readiness memo (homework 4) you can argue best.
 
-- Which workshop failure would hurt most in production, and what would you do
+- Which failure in the course would hurt most in production, and what would you do
   instead? (P1, P8, P15)
 - What is missing entirely: security, backups, observability, delivery? (P3, P4,
   P5, P11, P12, P13)

@@ -6,12 +6,9 @@ hands-on piece, one of writing, and one of rehearsal. Each names the
 are now the production half, P1 to P15, and the memo in part 2 is where you
 write your own answers to them.
 
-The cluster stays up until this homework is due. Your instructor will say when
-it goes.
-
 Plan on about four hours. If you have two, do the rollout in part 1 and a
 half-page memo of three defects. Draw all four project-story pictures here:
-the session drew two. These hours are a plan, not a measurement from a cohort.
+the session drew two. These hours are an estimate: take what you need.
 
 ## 1. Roll out v2.0.0, and roll it back, the way work does
 
@@ -23,14 +20,11 @@ is made in the file, as it would be in git at work, and you capture what happens
 as evidence.
 
 Start from Session 4's directory, filled in with your images at v1.0.0 and
-applied to a clear namespace. Clear it first, as between troubleshooting rounds:
-the last round's Db, and its password, may still be there. Do not delete every
-Secret: `student-token` is your access.
+applied to a clear namespace. Session 4 ended with `task clear`; if anything is
+left, from a last troubleshooting round, clear it again:
 
 ```sh
-kubectl delete -f k8s/session-04/
-kubectl delete -f k8s/session-03/
-kubectl delete events --all
+task clear
 ```
 
 Then apply, and make a directory for the evidence:
@@ -41,15 +35,14 @@ kubectl rollout status deployment/api
 mkdir -p ~/hw4
 ```
 
-In a second terminal, for the whole of this part, ask API twice a second who
-is serving, through the NodePort on a node, and keep every answer. Run this on
-your Student VM, where `10.200.0.10` is a node; `localhost` there is the VM,
-which has no NodePort:
+In a second terminal on your own VM, for the whole of this part, ask API twice
+a second who is serving, through Web's NodePort, and keep every answer. On the
+VM itself `localhost` reaches a NodePort, under WSL too:
 
 ```sh
 port=$(kubectl get service web -o jsonpath='{.spec.ports[0].nodePort}')
 while sleep 0.5; do
-  echo "$(date +%T) $(curl -s -m 2 -w ' %{http_code}' "http://10.200.0.10:${port}/api/served-by" | tr -d '\n')"
+  echo "$(date +%T) $(curl -s -m 2 -w ' %{http_code}' "http://localhost:${port}/api/served-by" | tr -d '\n')"
 done | tee ~/hw4/requests.txt
 ```
 
@@ -111,8 +104,8 @@ Then answer, pointing at the lines of evidence:
 
 - How long did step 1's rollout and step 2's rollback each take, from the first
   answer at the new version to the last answer at the old one?
-- How many requests failed, and when? Why did they fail, and what would it take
-  for none to? (P15)
+- How many requests failed, and when? If none did, what could still make one
+  fail under heavier traffic, and what would it take for none to? (P15)
 - What did `kubectl diff` show after step 2, and what would the next
   `kubectl apply` of the directory have done if you had skipped step 3?
 - In the three histories, which revision numbers appeared, disappeared, or
@@ -131,19 +124,21 @@ are what you saw.
 
 **Feeds:** P1 to P15, and the fourth part of your project story.
 
-This workshop built a dev environment, and every interviewer who hears about it
+This course built a dev environment, and every interviewer who hears about it
 asks next: would you run it like that in production? Here you write the
 production half of your answers yourself, from what you saw. Only an answer
 from your own evidence is one you can defend. Recited from someone else's
 list, it is not.
 
-Write one page, no more, before your instructor sends the production model
-answers. The questions, weak answers, and follow-ups are already in the bank.
-The model answers are not, so the memo cannot be a paraphrase of them. Name
+Write one page, no more, before you open the production model answers in
+[production-answers.md](../interview/production-answers.md). The questions, weak
+answers, and follow-ups are already in the bank; the model answers are kept
+apart, so the memo is not a paraphrase of them. Opening that file first spends
+the exercise. Name
 five defects in this dev environment, and for each:
 
 - **The defect**, in one sentence.
-- **The evidence**: what you saw in the workshop that shows it, with the command
+- **The evidence**: what you saw in the course that shows it, with the command
   and the line of output, or what would happen, and how you know.
 - **What it costs in production**: who is hurt, and how badly, when it goes
   wrong.
@@ -151,7 +146,7 @@ five defects in this dev environment, and for each:
 
 The rules:
 
-- At least two come from something you watched go wrong in this workshop, on
+- At least two come from something you watched go wrong in this course, on
   purpose or not.
 - At least one is not about a Kubernetes object: think of the images, how a
   change reaches the cluster, how anyone would learn something was wrong, or the
@@ -159,7 +154,7 @@ The rules:
 - Start from your list, kept through Sessions 3 and 4, of what you would not run
   in production, and from the defects you argued at the interview debrief.
 
-Then, once the production model answers arrive, compare. Below the memo, not
+Then open the production model answers, and compare. Below the memo, not
 in it, list each defect you wrote with the question-bank tag it answers; then
 each bank entry your memo lacks, and whether you now think it belongs in your
 five. Keep the memo as written. Where an answer disagrees with you, decide
