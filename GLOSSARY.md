@@ -279,8 +279,8 @@ _Avoid_: k8s, vanilla Kubernetes; RKE2, the first cohort's shared cluster
 
 **containerd**:
 The container runtime on the cluster's node: k3s's own, separate from the Docker on
-the same machine. Images built with Docker reach it only through a registry, and
-`sudo k3s crictl images` lists what it holds.
+the same machine. Images built with Docker reach it through a registry, as the course
+moves them, or by importing one by hand, and `sudo k3s crictl images` lists what it holds.
 _Avoid_: Docker, the Docker daemon
 
 **Container runtime interface**:

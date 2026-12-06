@@ -104,9 +104,10 @@ docker image ls clusterboard
 
 ### Push to your own registry
 
-Your cluster can't use the images you built: it runs them with its own
+Your cluster can't see the images you built: it runs them with its own
 containerd, not Docker, and you see why below. It pulls them from a registry,
-so push yours to Docker Hub, following "Pushing your own images" in
+as clusters at work do, so push yours to Docker Hub, following "Pushing your
+own images" in
 [docs/images.md](../../docs/images.md):
 
 - Push API, Web, and Worker at v1.0.0 to `<your-docker-hub-user>/k8s-workshop`.
@@ -169,7 +170,9 @@ cluster's stored state.
   **container runtime interface**, and k3s brings containerd for that, with its
   own store of images. `sudo k3s crictl images` lists them: none of
   `docker image ls`'s. Your Docker-built images still run, because an image is
-  a standard format, but they reach containerd only through a registry.
+  a standard format, but containerd has to be given them. This course pushes
+  them to a registry, as work does; the Session 2 supplement imports one by
+  hand instead.
   Homework 2 researches the history.
 - Say what a **namespace** is, and what yours is for: a scope within the
   cluster, and the boundary your permissions stop at. On a cluster shared by
