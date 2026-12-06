@@ -1,37 +1,38 @@
 # Session 2: images, registries, and meet the cluster
 
-Session 1 ended with everything on one Student VM. This
-session is half Docker, half Kubernetes. First, images: what they are made of,
+Session 1 ended with everything on one machine, your own VM. This session is
+half Docker, half Kubernetes. First, images: what they are made of,
 how to keep them small and quick to build, and how to push them to a registry a
 cluster can pull from. Then the cluster: what it is made of, what you may do on
 it, and API running there alone, replaced when you delete it.
 
-These are goals, not a timetable. Do them in the order below. If you fall
-behind, jump to the heading the instructor names.
+These are goals, not a timetable. Take them in the order below, at your own
+pace: each builds on the one before.
 
 ## Before you start
 
-Open a terminal on your Student VM ([setup guide, step
-5](../../docs/student-setup.md#5-open-a-terminal-on-your-student-vm)), and run
+Open a terminal on your own VM, bring your clone up to date as in
+[Each time you come back](../../docs/setup.md#each-time-you-come-back), and run
 every command in this session from the repo root:
 
 ```sh
 cd ~/k8s-workshop-v2
-git pull --ff-only
 docker history clusterboard:api-v1.0.0
 docker image ls clusterboard
 ```
 
 - `docker image ls clusterboard` lists Clusterboard's images, built by
   `task up` in Session 1. If it lists none, run `task up` now.
-- No Docker Hub account is needed today. You pull from the workshop's public
-  repository, `platform1298/k8s-workshop`. Pushing to your own is a follow-up,
-  in [Push to your own registry](#push-to-your-own-registry-after-the-session).
-- Homework 1 isn't needed today. Do it any time: it is reviewed in a separate
-  session.
-- `kubectl` and your kubeconfig, both already on your Student VM, with nothing
-  to install or export. The kubeconfig is at `~/.kube/config`. Keep it private:
-  it is your credential.
+- A [Docker Hub](https://hub.docker.com/signup) account, free, to push your own
+  images to. If you have none, or signing up or pushing fails, use the course's
+  public repository, `platform1298/k8s-workshop`, and carry on: you are never
+  blocked on your own push.
+- Homework 1 isn't needed today. Do it any time.
+- `kubectl` and your kubeconfig, both made by `task cluster:up` in setup, with
+  nothing to install or export. The kubeconfig is at `~/.kube/config`. Keep it
+  private: it is your credential.
+- Stuck? Ask in the course's
+  [Discussions](https://github.com/Dbaker1298/k8s-workshop-v2/discussions).
 
 ## Goals: images
 
@@ -101,17 +102,23 @@ docker image ls clusterboard
   get `manifest unknown` for both. Later a node makes the same mistake, and
   reports it as `ImagePullBackOff`.
 
-### Push to your own registry, after the session
+### Push to your own registry
 
-Today you use `platform1298/k8s-workshop`. Once you have a Docker Hub account,
-push your own copy, following "Pushing your own images" in
+Your cluster can't see the images you built: it runs them with its own
+containerd, not Docker, and you see why below. It pulls them from a registry,
+as clusters at work do, so push yours to Docker Hub, following "Pushing your
+own images" in
 [docs/images.md](../../docs/images.md):
 
 - Push API, Web, and Worker at v1.0.0 to `<your-docker-hub-user>/k8s-workshop`.
-  v2.0.0 is homework.
+  v2.0.0 is homework. Each push ends with a line naming the tag and its digest.
 - Check your repository on Docker Hub: three tags, no `latest`.
 - Read your pushed image's digest with
   `docker buildx imagetools inspect <your-docker-hub-user>/k8s-workshop:api-v1.0.0`.
+  It is the digest the push printed, and the one your pod reports later.
+
+If your account or push fails, use `platform1298/k8s-workshop` from here on.
+Only the repository differs.
 
 ## Goals: the cluster
 
@@ -119,56 +126,57 @@ push your own copy, following "Pushing your own images" in
 
 ```mermaid
 flowchart TB
-  kubectl["kubectl, on your Student VM"] --> apiserver
-  subgraph cp["Control plane node"]
-    apiserver["API server"]
-    etcd[("etcd")]
-    scheduler["scheduler"]
-    cm["controller-manager"]
-    kcp["kubelet + containerd"]
+  kubectl["kubectl"] --> apiserver
+  subgraph vm["Your own VM: the cluster's one node"]
+    subgraph k3s["k3s: the control plane and the node, in one service"]
+      apiserver["API server"]
+      state[("the cluster's state: SQLite")]
+      scheduler["scheduler"]
+      cm["controller-manager"]
+      kubelet["kubelet"]
+    end
+    containerd["containerd, k3s's own"]
+    docker["Docker, from Session 1: Kubernetes doesn't use it"]
   end
-  subgraph w1["Worker node 1"]
-    k1["kubelet + containerd"]
-  end
-  subgraph w2["Worker node 2"]
-    k2["kubelet + containerd"]
-  end
-  subgraph w3["Worker node 3"]
-    k3["kubelet + containerd"]
-  end
-  subgraph w4["Worker node 4"]
-    k4["kubelet + containerd"]
-  end
-  apiserver --- etcd
+  apiserver --- state
   scheduler --> apiserver
   cm --> apiserver
-  kcp --> apiserver
-  k1 --> apiserver
-  k2 --> apiserver
-  k3 --> apiserver
-  k4 --> apiserver
+  kubelet --> apiserver
+  kubelet --> containerd
 ```
 
-Everything talks to the API server, and only the API server talks to etcd.
+Everything talks to the API server, and only the API server talks to the
+cluster's stored state.
 
 - Connect: `kubectl version` shows your kubectl's version and the cluster's;
-  `kubectl config view --minify` shows the cluster's address and the namespace
-  your kubeconfig names.
-- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): one
-  control plane node and the worker nodes, all running RKE2. (A worker
-  node is a machine; Worker is a Clusterboard component. They are unrelated.)
-- Say what the control plane does and where it runs: the API server every
-  `kubectl` command talks to, etcd holding the cluster's state, the scheduler
-  picking a node for each pod, and the controller-manager making what runs
-  match what you asked for. Here the control plane node also runs pods, so yours can land
-  on any node.
+  `kubectl config view --minify` shows the cluster's address,
+  `https://127.0.0.1:6443`, this same machine, and the namespace your
+  kubeconfig names, `alex`.
+- Describe the cluster from [docs/cluster.md](../../docs/cluster.md): one node,
+  your own VM, running k3s. It is the control plane and runs your pods too.
+  Bigger clusters have several nodes, often with the control plane on nodes of
+  its own, and **worker nodes** running the pods. (A worker node is a machine;
+  Worker is a Clusterboard component. They are unrelated.)
+- Say what the control plane does: the API server every `kubectl` command talks
+  to, the store holding the cluster's state, the scheduler picking a node for
+  each pod, and the controller-manager making what runs match what you asked
+  for. The store is usually **etcd**. k3s on one machine keeps it in SQLite
+  instead, in `/var/lib/rancher/k3s/server/db/state.db`: the API server is the
+  same either way.
 - Say what every node runs: the kubelet, which starts and watches the
   containers of pods scheduled there, and **containerd**, which runs them.
-- Explain why no node has Docker, yet your Docker-built images run: an image is
-  a standard format, and the kubelet talks to the node's runtime through the
-  **container runtime interface**. Homework 2 researches the history.
-- Say what a **namespace** is, and what yours is for: your own scope on a shared
-  cluster, and the boundary your permissions stop at.
+- Explain why your cluster doesn't use Docker, though Docker is on the same
+  machine: the kubelet talks to a runtime through the
+  **container runtime interface**, and k3s brings containerd for that, with its
+  own store of images. `sudo k3s crictl images` lists them: none of
+  `docker image ls`'s. Your Docker-built images still run, because an image is
+  a standard format, but containerd has to be given them. This course pushes
+  them to a registry, as work does; the Session 2 supplement imports one by
+  hand instead.
+  Homework 2 researches the history.
+- Say what a **namespace** is, and what yours is for: a scope within the
+  cluster, and the boundary your permissions stop at. On a cluster shared by
+  several people or teams, each gets their own.
 - Tell a **pod** from a **container**: the pod is what Kubernetes schedules,
   deletes, and replaces, holding one or more containers. Every pod here holds
   exactly one, which is why the two get confused.
@@ -182,12 +190,12 @@ Everything talks to the API server, and only the API server talks to etcd.
   ```
 
   ```
-  Error from server (Forbidden): nodes is forbidden: User "system:serviceaccount:<your-namespace>:student" cannot list resource "nodes" in API group "" at the cluster scope
+  Error from server (Forbidden): nodes is forbidden: User "system:serviceaccount:alex:student" cannot list resource "nodes" in API group "" at the cluster scope
   ```
 
 - Read the error left to right:
-  - **`system:serviceaccount:<your-namespace>:student`**: who you are to the
-    cluster. Not a person: a ServiceAccount named `student`, in your namespace.
+  - **`system:serviceaccount:alex:student`**: who you are to the cluster. Not
+    a person: a ServiceAccount named `student`, in your namespace, `alex`.
   - **`cannot list`**: the verb. `kubectl get nodes` lists them.
   - **`resource "nodes" in API group ""`**: what you asked for. `""` is the
     core API group.
@@ -197,7 +205,7 @@ Everything talks to the API server, and only the API server talks to etcd.
   `in the namespace "kube-system"`, not at the cluster scope. The same
   boundary, from the other side.
 - Read [session-2-rbac.yaml](session-2-rbac.yaml): the four objects that make
-  your access, exactly as they were created for you, then the `edit` role
+  your access, exactly as `task cluster:up` created them, then the `edit` role
   itself, rule by rule. One RoleBinding grants you `edit`, only in your
   namespace.
 - Ask what you may do, rather than find out by failing:
@@ -208,21 +216,39 @@ Everything talks to the API server, and only the API server talks to etcd.
 - Try to read your own RoleBinding: `kubectl get rolebinding` is Forbidden.
   You can't see or change your own permissions.
 - Explain why this is not a mistake to fix: on a shared cluster, the boundary
-  stops one student deleting another's work. The error names the exact missing
-  verb, resource, and scope: what you would need to write a Role allowing it.
-  See [ADR 0003](../../docs/adr/0003-shared-private-cluster-through-a-student-vm.md).
+  stops one person deleting another's work. Your cluster is yours alone, and
+  gives you the same boundary on purpose, so your work meets the limits it
+  would at work ([docs/cluster.md](../../docs/cluster.md)). The error names the
+  exact missing verb, resource, and scope: what you would need to write a Role
+  allowing it.
+- See the other side. Your kubeconfig also holds k3s's administrator, the
+  context `admin`, which has no boundary. For one command at a time:
+
+  ```sh
+  kubectl --context admin get nodes -o wide
+  kubectl --context admin get rolebinding --namespace alex
+  ```
+
+  The first lists your one node, `Ready`, with `containerd` as its
+  `CONTAINER-RUNTIME`. The second shows `student-edit`, binding
+  `ClusterRole/edit`: the RoleBinding you could not read. Same cluster, another
+  identity. Every lesson works as `alex`.
 
 ### Deploy API alone, then delete its pod
 
-You need two terminals on your Student VM, both in `~/k8s-workshop-v2`.
+You need two terminals on your own VM, both in `~/k8s-workshop-v2`. Under
+WSL, open a second Ubuntu tab.
 [k8s/session-02/README.md](../../k8s/session-02/README.md) explains the
 manifest, and what each failure looks like.
 
-1. Open `k8s/session-02/api.yaml` and fill in its one TODO, the image:
+1. Open `k8s/session-02/api.yaml` and fill in its one TODO, the image you
+   pushed:
 
    ```yaml
-             image: "platform1298/k8s-workshop:api-v1.0.0"
+             image: "<your-docker-hub-user>/k8s-workshop:api-v1.0.0"
    ```
+
+   If you didn't push, use `platform1298/k8s-workshop:api-v1.0.0`.
 
 2. Apply it, and watch the pod start. Press Ctrl-C once it is `Running`:
 
@@ -232,7 +258,7 @@ manifest, and what each failure looks like.
    ```
 
 3. See which node it landed on, and what it logged. `kubectl get nodes` was
-   Forbidden, yet you see your own pod's node:
+   Forbidden, yet you see your own pod's node, your own VM, the only one:
 
    ```sh
    kubectl get pods -o wide
@@ -240,7 +266,7 @@ manifest, and what each failure looks like.
    ```
 
 4. Find containerd in your pod: its **Container ID** starts `containerd://`,
-   and its **Image ID** ends in the image's digest:
+   and its **Image ID** ends in the digest your push printed:
 
    ```sh
    kubectl describe pod -l app=api
@@ -260,7 +286,8 @@ manifest, and what each failure looks like.
    ```
 
    `503 Service Unavailable` and `Db unavailable` are correct: there is no Db
-   on the cluster yet. served-by still names the pod and its cluster node.
+   on the cluster yet. served-by still names the pod, and its node, your own
+   VM.
 
 6. Delete the pod, and watch a new one, with a new name, replace it. Press
    Ctrl-C once it is `Running`:
@@ -270,19 +297,22 @@ manifest, and what each failure looks like.
    kubectl get pods --watch
    ```
 
-7. Look at the second terminal: the port-forward stopped with
-   `lost connection to pod`. It was connected to the pod you deleted, not to
-   the Deployment. Start it again there, then ask again:
+7. Ask again, from the first terminal:
 
    ```sh
    curl -si localhost:8080/api/served-by
    ```
 
-   The replica name has changed, and maybe the node.
+   It prints nothing: the reply was empty, and `-s` hides curl's error. The
+   second terminal now says `error: lost connection to pod`, and has stopped. The port-forward was
+   connected to the pod you deleted, not to the Deployment, and found out only
+   when your request came. Start it again there, then ask once more: the
+   replica name has changed. The node has not: there is only one.
 
 - Explain the difference from Session 1: under compose, Docker **restarted** a
-  container on the same Student VM. Here a controller **replaced** a pod, and
-  the new one could land on any node.
+  container on the same machine. Here a controller **replaced** a pod. On a
+  cluster of several nodes the new one could land on any of them; yours has
+  one.
 
 ## Break it, then fix it
 
@@ -373,7 +403,7 @@ For each, write your diagnostic log's three lines: symptom, diagnosis, fix.
 - API is on the cluster, replaced when it dies. It is also alone: no Db, so
   every answer is a 503; no Web, so no dashboard; no Kubernetes Service, so the
   only way in is a port-forward to one pod, which dies with that pod.
-- Say what Clusterboard needs here to work as it did on your Student VM: every
+- Say what Clusterboard needs here to work as it did under compose: every
   component, their configuration, Db's data somewhere that outlives its pod,
   and stable names for components to find each other. That is Session 3.
 
@@ -389,18 +419,18 @@ and what destroys it.
 From [GLOSSARY.md](../../GLOSSARY.md): **image**, **tag**, and **digest** are
 three different things. New this session:
 **node**, **pod**, **Deployment**, **replica**, **namespace**, **kubeconfig**,
-**RKE2**, **containerd**, **container runtime interface**. A node is a machine
-of the cluster, never your Student VM. There is still no bare "service": this
+**k3s**, **containerd**, **container runtime interface**. A node is a machine
+of the cluster: yours is your own VM, from this session on. There is still no
+bare "service": this
 session has no Kubernetes Service at all, and `api` in `app/compose.yaml` is a
 compose service.
 
 ## Supplement
 
-Optional, on the Linux machine of your own from Session 1's supplement: [a pod
-from the node's side](../supplemental/index.html). You install k3s, so your
-own VM is the node, and read API's pod the way the kubelet and containerd see
-it: its pod sandbox, the Linux namespaces its containers share, its cgroup, a
-restart against a replacement, and then, as the cluster's admin, the
-permission behind Session 2's `Forbidden`. WSL and Ubuntu tracks. Set up with
-the [supplement setup guide](../../docs/supplement-setup.md), and open it with
+Optional: [a pod from the node's side](../supplemental/index.html). Read API's
+pod the way the kubelet and containerd see it: its pod sandbox, the Linux
+namespaces its containers share, its cgroup, a restart against a replacement,
+and then, as the cluster's admin, the permission behind this session's
+`Forbidden`. Start with the
+[supplement setup guide](../../docs/supplement-setup.md), and open it with
 `task supplement:open`.

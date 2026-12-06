@@ -14,7 +14,7 @@ replaces the `api` compose service in `app/compose.yaml`:
 
 | Compose                                    | Here                                                       |
 | ------------------------------------------ | ---------------------------------------------------------- |
-| `image:`, built on your Student VM         | `image:`, pulled from Docker Hub by the node               |
+| `image:`, built on your own VM by Docker   | `image:`, pulled from Docker Hub by the node's containerd  |
 | `docker compose up --scale api=3`          | `replicas:`, kept true by the Deployment                   |
 | `restart: unless-stopped`                  | The Deployment replacing a pod that is gone                |
 | `NODE_NAME` from `app/.env`, one value     | `NODE_NAME` from the Downward API, the pod's own node      |
@@ -24,8 +24,8 @@ replaces the `api` compose service in `app/compose.yaml`:
 ## Fill in the image
 
 `api.yaml` is a manifest skeleton with one TODO: the image, between the quotes.
-Use `platform1298/k8s-workshop:api-v1.0.0`, or your own
-`your-docker-hub-user/k8s-workshop:api-v1.0.0` if you pushed one. Only the
+Use the one you pushed, `your-docker-hub-user/k8s-workshop:api-v1.0.0`, or the
+course's `platform1298/k8s-workshop:api-v1.0.0` if you didn't. Only the
 repository differs. See [docs/images.md](../../docs/images.md).
 
 Each mistake fails in a way worth reading. Left empty, the cluster refuses the
@@ -84,9 +84,9 @@ directory, not one file: from Session 3 each directory holds several manifests
 that belong together.
 
 Under compose, an exited container came back because its restart policy told
-Docker on your Student VM to restart it. A deleted pod is not restarted. It is
-replaced, by a controller watching the whole cluster, and the new one can land
-on any node.
+Docker on your own VM to restart it. A deleted pod is not restarted. It is
+replaced, by a controller watching the whole cluster. On a cluster of several
+nodes the new one can land on any of them; yours has one.
 
 ## Clean up
 
