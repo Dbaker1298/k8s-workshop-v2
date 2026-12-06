@@ -90,7 +90,7 @@ func identity() (servedBy, error) {
 	}
 	node := os.Getenv("NODE_NAME")
 	if node == "" {
-		return servedBy{}, errors.New("NODE_NAME is not set: it must name the Student VM or the node")
+		return servedBy{}, errors.New("NODE_NAME is not set: it must name the machine this runs on")
 	}
 	return servedBy{Replica: replica, Node: node, Version: version}, nil
 }

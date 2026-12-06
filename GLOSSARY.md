@@ -87,7 +87,7 @@ _Avoid_: bare "service"; "load balancer" (that is one exposure type, not the con
 
 **Bridge network**:
 The private network compose creates on one host, where each compose service's
-containers answer to its name. It ends at the edge of the Student VM.
+containers answer to its name. It ends at the edge of that host, your **own VM**.
 _Avoid_: network (ambiguous), cluster network
 
 **Cluster network**:
@@ -115,9 +115,9 @@ traffic only to ready ones.
 _Avoid_: backend; pod (an endpoint is the pod's address, not the pod)
 
 **Node**:
-A machine in the Kubernetes cluster. The **Student VM**, where compose runs, is
-never a node.
-_Avoid_: using "node" for the Student VM, or for a server generally
+A machine in the Kubernetes cluster. The course's cluster has one: your **own VM**,
+from Session 2 on. Running compose in Session 1 does not make it a node.
+_Avoid_: using "node" for a machine running compose, or for a server generally
 
 **Deployment**:
 The Kubernetes object that maintains a desired number of replicas of a pod. Distinct
@@ -297,16 +297,13 @@ The credential and connection details a student uses to reach the cluster. Each 
 scoped to a single namespace, and is the only access to the cluster students are given.
 _Avoid_: config, cluster credentials, cert
 
-**Student VM**:
-The one virtual machine each student works from, provided by the instructor. It runs
-compose in Session 1 and `kubectl` throughout. It is not a node.
-_Avoid_: compose VM, node, your VM, workstation
-
 **Own VM**:
-A Linux machine a student controls, with root: Ubuntu in a VM, or Ubuntu under WSL.
-Where the **supplements** run, because they need `sudo`, which the Student VM does not
-give. Not provided, recorded, or supported by the workshop.
-_Avoid_: your VM, laptop, Student VM
+The Linux machine a learner works from, with root: Ubuntu 24.04, on its own or under
+WSL2, set up with `docs/setup.md`. It runs compose in Session 1, `kubectl`
+throughout, and from Session 2 it is also the cluster's only **node**. The
+**supplements** run on it too.
+_Avoid_: Student VM (the instructor's machines of the first cohort, now gone), laptop,
+workstation
 
 **Student Handle**:
 A student's short unique name, usually their first name, such as `alex`: their username on their Student VM,
