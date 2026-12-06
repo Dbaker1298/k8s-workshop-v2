@@ -18,8 +18,10 @@ you know where your workload runs, and why some things behave as they do.
 - **local-path** as the default StorageClass, which keeps each PersistentVolume
   in a directory on the node. See
   [ADR 0001](adr/0001-local-path-storage-for-postgres.md) for why.
-- **Traefik**, the ingress controller k3s bundles, on ports 80 and 443 of the
-  node: `cluster/traefik-config.yaml` gives it those ports directly.
+- **Traefik**, the ingress controller k3s bundles, listening on ports 80 and
+  443 of the node itself: `cluster/traefik-config.yaml` runs it on the node's
+  network. Under WSL, that is what lets a Windows browser reach it. Its own
+  dashboard and metrics take ports 9000 and 9100.
 - **metrics-server**, so `kubectl top` works.
 - **No ServiceLB.** k3s's stand-in for a cloud load balancer is off
   (`cluster/k3s-config.yaml`), so a Kubernetes Service of type `LoadBalancer`
