@@ -45,9 +45,9 @@ warm_up() {
 
   # Web does not read NODE_NAME, so it can only lose its tag.
   if [ "$deployment" = web ] || [ $((RANDOM % 2)) -eq 0 ]; then
-    failure=image-pull
+    failure="image-pull"
   else
-    failure=crash-loop
+    failure="crash-loop"
   fi
 
   case "$failure" in

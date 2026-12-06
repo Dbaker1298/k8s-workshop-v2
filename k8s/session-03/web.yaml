@@ -52,7 +52,7 @@ metadata:
     app: web
 spec:
   # TODO: type. One that opens a port on every node. Leave the port number to
-  # Kubernetes: the whole cohort shares the nodes.
+  # Kubernetes, which picks one free on every node.
   #
   # TODO: selector. The labels of the pods this Kubernetes Service sends to.
   ports:

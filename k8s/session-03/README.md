@@ -4,7 +4,7 @@ Session 2 ran API alone, with no Db and no way in but a port-forward. This
 directory is all of Clusterboard, each component a Deployment, configured by a
 ConfigMap and a Secret, with Db's data on a PersistentVolumeClaim and
 Kubernetes Services joining them. Open the dashboard once it is running: the
-node column, your Student VM all through Session 1, now shows more than one.
+replica name now changes between three pods, on your one node.
 
 ## What this directory contains
 
@@ -13,7 +13,7 @@ node column, your Student VM all through Session 1, now shows more than one.
 | `configmap.yaml` | The ConfigMap `clusterboard`: where Db and API are, and Worker's interval.                 |
 | `secret.yaml`    | The Secret `db`: Db's password. A skeleton.                                                |
 | `db.yaml`        | Db: a PersistentVolumeClaim, a Deployment, and a ClusterIP Kubernetes Service. A skeleton. |
-| `api.yaml`       | API: a Deployment across the nodes, and a ClusterIP Kubernetes Service. A skeleton.        |
+| `api.yaml`       | API: a Deployment of three replicas, and a ClusterIP Kubernetes Service. A skeleton.       |
 | `worker.yaml`    | Worker: a Deployment, and no Kubernetes Service. A skeleton.                               |
 | `web.yaml`       | Web: a Deployment, and a NodePort Kubernetes Service. A skeleton.                          |
 
@@ -21,15 +21,16 @@ node column, your Student VM all through Session 1, now shows more than one.
 
 `api.yaml` is Session 2's, grown. Every change in the diff is one of these:
 
-- **replicas** is three, spread across the nodes.
+- **replicas** is three.
 - **Db's settings** arrive as environment variables, as under compose:
   `PGHOST`, `PGDATABASE`, and `PGUSER` from the ConfigMap, and `PGPASSWORD`
   from the Secret.
 - **Probes**: a readiness probe and a liveness probe, which you write.
 - **A Kubernetes Service**, `api`, so Web can reach API by name.
 - **A topology spread constraint**, asking the scheduler to prefer a different
-  node for each replica. It is a preference, not a rule: on a busy cluster two
-  can still share a node, which is normal scheduling, not a fault.
+  node for each replica. It is a preference, not a rule: on your one node all
+  three share it, and on a busy cluster two can still share a node. Both are
+  normal scheduling, not a fault.
 - **The selector is a gap.** Session 2 gave you `matchLabels`; here you write
   it, in every Deployment and Kubernetes Service.
 - The port and `NODE_NAME` are filled in, as in Session 2. The image is a gap
@@ -56,7 +57,7 @@ reproduce this table from memory.
 | The named volume `db-data`                                       | The PersistentVolumeClaim `db-data`, on the local-path StorageClass               |
 | The compose service name `db` or `api`, answered by Docker's DNS | The ClusterIP Kubernetes Service `db` or `api`, answered by cluster DNS           |
 | The network `clusterboard`                                       | Your namespace: inside it, a bare name like `db` finds that Kubernetes Service    |
-| `ports: "8000:8080"` on `web`, one port on your Student VM       | The NodePort Kubernetes Service `web`, one port on every node                     |
+| `ports: "8000:8080"` on `web`, one port on your own VM           | The NodePort Kubernetes Service `web`, one port on every node                     |
 | No `ports:` on `worker`                                          | No Kubernetes Service for Worker                                                  |
 | `healthcheck:` on `web`                                          | `readinessProbe` and `livenessProbe` on Web, and on API, which had no healthcheck |
 | `depends_on:`                                                    | Nothing. Each component retries or is restarted, and readiness holds traffic back |
@@ -66,7 +67,8 @@ reproduce this table from memory.
 In the session, fill `api.yaml` only: replicas, image, the Deployment
 selector, both probes, and the api Kubernetes Service selector. Apply the
 directory once with every gap open, so you see a Deployment refused and a
-Kubernetes Service accepted. Your instructor then loads the other objects.
+Kubernetes Service accepted. `task session-3:load` then loads the other
+objects, from `k8s/session-03-answers/`.
 A Deployment selector cannot be left empty: the API server refuses the
 object. A Kubernetes Service selector can, and the db and web ones arrive
 empty so you can set them.
@@ -84,7 +86,7 @@ Every file but `configmap.yaml` is a manifest skeleton. The gaps:
 - **db.yaml, the claim**: the `data` volume in Db's pod is a
   `persistentVolumeClaim`, whose `claimName` is the PersistentVolumeClaim at the
   top of the file.
-- **api.yaml, replicas**: three, so the node column shows more than one node.
+- **api.yaml, replicas**: three, so served-by names three replicas in turn.
 - **api.yaml, web.yaml, worker.yaml, image**: your images, as in Session 2.
   See [docs/images.md](../../docs/images.md).
 - **api.yaml, readinessProbe and livenessProbe**: "Readiness and liveness",
@@ -107,7 +109,7 @@ With everything but the password filled in, every pod except Web's sits in
 `CreateContainerConfigError`, and `kubectl describe pod` says why:
 
 ```
-Error: couldn't find key password in Secret <your namespace>/db
+Error: couldn't find key password in Secret alex/db
 ```
 
 Add the password and apply the Secret, `kubectl apply -f
@@ -119,16 +121,20 @@ With a Kubernetes Service's selector left out, nothing is behind it, and
 depends on which one:
 
 - **web**: every pod can be `1/1 Running`, and the dashboard does not load at
-  all. The NodePort has no pod to send to.
+  all: nothing answers on the NodePort, which has no pod to send to.
 - **db**: Db's pod is `1/1 Running`, but API's replicas stay `0/1`, because
-  their readiness probe asks Db, and Worker may restart. The dashboard loads, and
-  its calls to API get `502 Bad Gateway` from Web.
+  their readiness probe asks Db, and Worker restarts. The dashboard loads, and
+  its calls to API get `504 Gateway Time-out` from Web.
 - **api**: every pod `1/1 Running`, and the dashboard's calls to API get
-  `502 Bad Gateway` from Web.
+  `504 Gateway Time-out` from Web.
+
+On your cluster, a connection to a Kubernetes Service with no pod behind it is
+neither refused nor answered: it waits. Web's nginx gives up after 3 seconds,
+and says `504`.
 
 ## Apply it
 
-In the session, apply `api.yaml` alone, after your instructor's load:
+In the session, apply `api.yaml` alone, after `task session-3:load`:
 
 ```sh
 kubectl apply -f k8s/session-03/api.yaml
@@ -136,21 +142,21 @@ kubectl get pods -o wide --watch     # Ctrl-C once every pod is 1/1 Running
 ```
 
 Do not apply the whole directory in the session. Your `db.yaml`, `web.yaml`, and
-`worker.yaml` are still skeletons, and applying them over the objects your
-instructor loaded strips those objects back toward the skeletons: Web's
+`worker.yaml` are still skeletons, and applying them over the objects the
+load made strips those objects back toward the skeletons: Web's
 Kubernetes Service, for one, loses its NodePort. Set the db and web Kubernetes
 Service selectors in the cluster instead, with `kubectl edit service db` and
 `kubectl edit service web`. In homework 3, where you fill every file,
 `kubectl apply -f k8s/session-03/` applies them all.
 
-Db pulled Postgres and started when your instructor loaded it. Worker exits if
-Db is not answering when it starts, so it may have restarted once or twice. API's
+Db pulled Postgres and started when you loaded it. Worker exits if Db is not
+answering when it starts, so it restarts until db's selector is set. API's
 three replicas start at once and show `0/1` until each reaches Db, the readiness
 probe holding traffic back, and none can until db's Kubernetes Service selects
 Db's pod. In homework 3, applying the whole directory, you see all of it in one
 watch. Nothing waits, as `depends_on:` made it under compose; each retries, or is
-restarted, until it works. `-o wide` shows each pod's node: API's three
-replicas usually land on different nodes, as the constraint prefers.
+restarted, until it works. `-o wide` shows each pod's node: all on your own
+VM, the only one.
 
 ## Open the dashboard
 
@@ -162,23 +168,17 @@ kubectl get service web
 ```
 
 ```
-NAME   TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
-web    NodePort   10.43.15.131   <none>        8080:32063/TCP   15s
+NAME   TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+web    NodePort   10.43.228.116   <none>        8080:30876/TCP   2m51s
 ```
 
-`8080:32063` means port 32063 on every node leads to the Kubernetes Service's
+`8080:30876` means port 30876 on every node leads to the Kubernetes Service's
 port 8080. Kubernetes picks the port from 30000 to 32767, so yours differs.
-Nothing outside the cluster's network reaches a node, so your laptop's browser
-arrives through a forward to that port:
-
-- **Target**: a node's NodePort, the port above.
-- **URL**: <http://localhost:18082>.
-
-[Browser access](../../docs/browser-access.md#nodeport) has the command. Open
-the URL and refresh a few times. The replica name and node change as API's
-Kubernetes Service picks a replica per request, and the hit count climbs: more
-than one node, where compose showed one. Web itself runs on only one; any
-node's port leads to it.
+Open it in your browser:
+[Open a page in your browser](../../docs/setup.md#open-a-page-in-your-browser)
+says how for a NodePort. Refresh a few times. The replica name changes as
+API's Kubernetes Service picks a replica per request, and the hit count climbs.
+The node stays your own VM.
 
 ## Readiness and liveness
 
@@ -206,15 +206,16 @@ Within half a minute API's replicas go to `0/1`, still `Running`, with no
 restarts. `kubectl describe pod <one of them>` shows `Readiness probe failed: HTTP probe
 failed with statuscode: 503`. (Describe one pod by name: with `-l app=api`,
 matching three, kubectl leaves the Events out.) The api Kubernetes Service has
-no ready replica to send to, so the dashboard gets `502 Bad Gateway`. Worker
+no ready replica to send to, so the dashboard's calls to API get
+`504 Gateway Time-out`. Worker
 keeps running, logging that it cannot write a heartbeat. Bring Db back:
 
 ```sh
 kubectl scale deployment db --replicas=1
 ```
 
-API's replicas become ready by themselves, and the hit count carries on: Db's
-data is on the claim, not in the pod.
+API's replicas become ready by themselves within seconds, and the hit count
+carries on: Db's data is on the claim, not in the pod.
 
 A readiness probe asking the wrong question fails the same way. Point API's
 at `/health`, a path it does not serve, instead of `/healthz`, and apply
@@ -223,14 +224,14 @@ even with Db up. The rollout waits for it, and the old replicas keep serving.
 `kubectl describe pod <the new one>` shows why:
 
 ```
-    Readiness:      http-get http://:http/health delay=0s timeout=1s period=5s #success=1 #failure=3
+    Readiness:      http-get http://:http/health delay=0s timeout=1s period=5s successThreshold=1 failureThreshold=3
 ...
-  Warning  Unhealthy  3s (x2 over 4s)  kubelet            spec.containers{api}: Readiness probe failed: HTTP probe failed with statuscode: 404
+  Warning  Unhealthy  5s (x6 over 25s)  kubelet            spec.containers{api}: Readiness probe failed: HTTP probe failed with statuscode: 404
 ```
 
 `404`, not `503`: API is fine; the question is wrong. Applied that way from the
 start, with no old replicas to fall back on, every API replica sits at `0/1`
-and the dashboard gets `502`, as with Db gone. Put the path back, and apply
+and the dashboard gets `504`, as with Db gone. Put the path back, and apply
 again.
 
 ## A Secret is encoded, not encrypted
@@ -264,35 +265,47 @@ kubectl delete pod -l app=db
 kubectl get pods -l app=db -o wide
 ```
 
-Note its node: the same one, every time. The local-path StorageClass kept Db's
-data in a directory on the node where Db first ran, and the PersistentVolume
-holding it is pinned there for good, by its node affinity. The claim is bound
-to that PersistentVolume, so the scheduler puts Db back there. You cannot see
-the PersistentVolume, which belongs to the whole cluster, but the claim names
-the node:
+Note its node: the same one. On one node it could go nowhere else, but it
+would not go anywhere else on a cluster of many either. The local-path
+StorageClass kept Db's data in a directory on the node where Db first ran, and
+the PersistentVolume holding it is pinned there for good, by its node
+affinity. The claim is bound to that PersistentVolume, so the scheduler puts Db
+back there. The claim names the node:
 
 ```sh
 kubectl get pvc db-data -o jsonpath='{.metadata.annotations.volume\.kubernetes\.io/selected-node}'
 ```
 
-Now suppose Db must move: its node is being drained, or has died. Pretend, by
-telling Db it may only run on another node, one from `kubectl get pods -o wide`
-other than the one above:
+The PersistentVolume belongs to the whole cluster, so `alex` cannot read it.
+As the cluster's administrator you can, and see the pin:
 
 ```sh
-kubectl patch deployment db -p '{"spec":{"template":{"spec":{"nodeSelector":{"kubernetes.io/hostname":"<another node>"}}}}}'
+kubectl --context admin get pv -o jsonpath='{.items[0].spec.nodeAffinity}'
+```
+
+```
+{"required":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"In","values":["alex-vm"]}]}]}}
+```
+
+Now suppose Db's node is taken out of use, as a drain does before maintenance.
+Cordon it, which stops anything new being scheduled there, and delete Db's pod:
+
+```sh
+kubectl --context admin cordon <your node>
+kubectl delete pod -l app=db
 kubectl get pods -l app=db --watch
 ```
 
-The old pod stops, and its replacement stays `Pending` forever.
-`kubectl describe pod -l app=db` says why:
+The old pod stops, and its replacement stays `Pending`. `kubectl describe pod
+-l app=db` says why:
 
 ```
-0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
+0/1 nodes are available: 1 node(s) were unschedulable. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
 ```
 
-The instructor will show the same from the other side: a node really taken
-out of use, your Db pod deleted, and its replacement with nowhere to go:
+On your cluster there is no other node. On the course's first cluster, five
+nodes, the same steps gave this, every other node ruled out by the
+PersistentVolume's pin:
 
 ```
 0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
@@ -301,26 +314,25 @@ out of use, your Db pod deleted, and its replacement with nowhere to go:
 Either way, Db's data is on one node, and Db cannot start anywhere else. Every
 API replica goes to `0/1`, and the dashboard's calls to API fail. This is on
 purpose: [ADR 0001](../../docs/adr/0001-local-path-storage-for-postgres.md)
-says why the workshop uses storage that does this. Undo the pretence, and Db
-comes back where its data is, hit count and all:
+says why the course uses storage that does this. Put the node back in use, and
+Db comes back where its data is, hit count and all:
 
 ```sh
-kubectl rollout undo deployment/db
+kubectl --context admin uncordon <your node>
 ```
-
-It warns that it will not update the annotation `kubectl apply` keeps;
-Session 4 says why that matters.
 
 What you would do about this in production, and why Db is a Deployment and not
 a StatefulSet, are research homework.
 
 ## Clean up
 
-Leave it running if Session 4 is next. Otherwise:
+Clear your namespace before Session 4, which starts from empty:
 
 ```sh
-kubectl delete -f k8s/session-03/
+task clear
 ```
 
-That deletes the claim too, and with it Db's data: the local-path StorageClass
-deletes a PersistentVolume once nothing claims it.
+That deletes every Clusterboard object, and Db's claim, and with it Db's data:
+the local-path StorageClass deletes a PersistentVolume once nothing claims it.
+It keeps `student-token`, the Secret behind your kubeconfig. Never clear the
+namespace with an `--all` that covers Secrets.

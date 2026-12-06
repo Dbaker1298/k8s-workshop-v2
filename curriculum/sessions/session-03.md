@@ -3,43 +3,59 @@
 Session 2 ended with API alone on the cluster, reachable only by a port-forward
 to one pod. This session puts all four components there, each a Deployment,
 configured by a ConfigMap and a Secret, with Db's data on a
-PersistentVolumeClaim and Kubernetes Services joining them. You watch the node
-column, one value all through Session 1, show three. Then you take Db's node
-away, and find out what your storage really decided.
+PersistentVolumeClaim and Kubernetes Services joining them. You watch three
+replicas take turns, and see what one node cannot show you. Then you take Db's
+node out of use, and find out what your storage really decided.
 
-These are goals, not a timetable. Do them in the order below. If you fall
-behind, jump to the heading the instructor names. By the end, each should be
-true of you.
+These are goals, not a timetable. Take them in the order below, at your own
+pace: each builds on the one before. By the end, each should be true of you.
 
 ## Before you start
 
-- Your kubeconfig, as in Session 2, already on your Student VM, and
-  `kubectl version` answers.
+- Your kubeconfig and kubectl from setup: `kubectl version` answers.
 - `task hooks`, so the gitleaks hook is installed. This session writes Db's
   password into `k8s/session-03/secret.yaml`. The hook refuses a commit that
   contains it. Leave that file modified, and do not commit it.
 - Your v1.0.0 images on Docker Hub, or the fallback repository,
   `platform1298/k8s-workshop`.
 - Your homework 2 mapping table, with its predictions marked.
-- Your Session 2 Deployment, running or gone: Session 3's API is also `api`, so
-  applying it updates Session 2's rather than adding a second.
-- Your clone up to date: `git pull --ff-only` in `~/k8s-workshop-v2`. The
-  instructor may have corrected something since you cloned.
+- Your Session 2 Deployment, API alone, running. If you deleted it, fill in
+  `k8s/session-02/api.yaml` again and apply it: the first goal breaks it.
+- Your clone up to date, as in
+  [Each time you come back](../../docs/setup.md#each-time-you-come-back).
 - Run commands from the root of this repo.
+- Stuck? Ask in the course's
+  [Discussions](https://github.com/Dbaker1298/k8s-workshop-v2/discussions).
 
 ## Goals
 
 ### Diagnose a failure you did not cause
 
-- The instructor has broken your Session 2 Deployment, API alone (putting one
-  back first if you deleted it), and nobody will tell you how.
+- Break your Session 2 Deployment, API alone, without looking at how:
+
+  ```sh
+  task break:warm-up
+  ```
+
+  It changes your Deployment one of two ways, at random, as the cluster's
+  administrator, and says only that something is broken. Don't read
+  `scripts/break.sh` first: the answer is in it.
 - Climb the [diagnostic ladder](../../docs/diagnostic-ladder.md) from the first
   rung, and log three lines: symptom, diagnosis, fix.
 - Expect a new pod that is not working. Whether the old one remains depends on
   what broke: once you know, say why.
 - Fix it with `kubectl rollout undo` or `kubectl edit` until
-  `kubectl rollout status deployment/api` finishes. This session's `api.yaml`
-  replaces it anyway: the fix proves the diagnosis.
+  `kubectl rollout status deployment/api` finishes. Then check your diagnosis
+  with `task break:answer`.
+- Remove Session 2's API, so this session's starts fresh:
+
+  ```sh
+  kubectl delete -f k8s/session-02/
+  ```
+
+  Both are called `api`. Left running, Session 2's would be updated in place by
+  this session's `api.yaml`, and its pods, which have no readiness probe, would
+  answer for a while with no Db behind them.
 
 ### Check what API alone was missing against this directory
 
@@ -59,13 +75,14 @@ true of you.
 
 In the session you fill one file: `k8s/session-03/api.yaml`. That is the
 Deployment you scale, probe, and roll, and the api Kubernetes Service that
-finds it. Homework 3 is where you fill every other gap, from the blank
-skeletons, with no one loading them for you.
+finds it. `task session-3:load` loads the rest, already filled, from
+`k8s/session-03-answers/`. Homework 3 is where you fill every other gap, from
+the blank skeletons, with nothing loaded for you: leave the answers directory
+until then.
 
-A Deployment whose selector is empty is refused, so the instructor cannot hand
-you one in that state. A Kubernetes Service whose selector is empty is
-created, and sends its traffic nowhere. That is the one the instructor can
-hand you.
+A Deployment whose selector is empty is refused, so the load cannot hand you
+one in that state. A Kubernetes Service whose selector is empty is created, and
+sends its traffic nowhere. That is the one the load hands you.
 
 - Apply the directory once with its gaps open, and read the refusal. Every
   Deployment is refused:
@@ -88,17 +105,24 @@ hand you.
 - Fill `api.yaml`: replicas, image, the Deployment selector, both probes, and
   the api Kubernetes Service selector. Say why those selectors are yours to
   write: nothing checks that a Kubernetes Service's selector matches any pod.
-- The instructor then loads Db, Web, Worker, the ConfigMap, the claim, and
-  the db and web Kubernetes Services, already filled, including their
-  Deployment selectors. The db and web Kubernetes Service selectors are left
-  empty until you set them. Apply your `api.yaml` after that load. Setting a
-  Kubernetes Service selector that was empty is the selector-mismatch lesson,
-  on an object you did not have to build from nothing.
+- Load Db, Web, Worker, the ConfigMap, the claim, and the db and web
+  Kubernetes Services, already filled, including their Deployment selectors:
+
+  ```sh
+  task session-3:load
+  ```
+
+  It uses the course's fallback images; `IMAGE_REPO=<your-docker-hub-user>/k8s-workshop task session-3:load`
+  uses yours. The db and web Kubernetes Service selectors arrive empty, for you
+  to set. Then apply your `api.yaml`. Setting a Kubernetes Service selector
+  that was empty is the selector-mismatch lesson, on an object you did not have
+  to build from nothing.
 - Read what each empty selector does before you fix it. With web's, the
-  dashboard does not load at all. With db's, API's replicas stay `0/1`, because
-  their readiness asks Db, and the dashboard's calls to API get `502`. Either
-  way, `kubectl describe service <name>` shows an empty `Endpoints` line. Set
-  them in the cluster, `app: db` and `app: web`:
+  dashboard does not load at all: nothing answers on its port. With db's,
+  API's replicas stay `0/1`, because their readiness asks Db, and the
+  dashboard's calls to API get `504 Gateway Time-out`. Either way,
+  `kubectl describe service <name>` shows an empty `Endpoints` line. Set them
+  in the cluster, `app: db` and `app: web`:
 
   ```sh
   kubectl edit service db
@@ -134,34 +158,34 @@ hand you.
   ```
 
   Do not apply the whole directory here. Your other files are still
-  skeletons, and applying them over the instructor's load strips those objects
-  back toward the skeletons: Web's Kubernetes Service, for one, loses its
-  NodePort. Homework 3, with every file filled, applies the directory.
+  skeletons, and applying them over the load strips those objects back toward
+  the skeletons: Web's Kubernetes Service, for one, loses its NodePort.
+  Homework 3, with every file filled, applies the directory.
 
 - Read the order things became ready in: Db pulled Postgres and started
-  when the instructor loaded it, and Worker may have restarted while Db was
-  starting. API's three replicas show `0/1` until each reaches Db, which they
+  when you loaded it, and Worker restarted while it could not reach Db. API's three replicas show `0/1` until each reaches Db, which they
   cannot until db's Kubernetes Service selects Db's pod.
 - Explain why nothing waited: Kubernetes has no `depends_on`. Each component
   retries or is restarted until it works, and readiness holds traffic back
   until then.
 
-### Watch the node column go from one node to several
+### Watch three replicas take turns, on one node
 
-This is the moment the whole workshop has been building towards. Stop and look.
-
-- Open the dashboard ("Open the dashboard" in the README) and refresh. Under
-  compose the node field named your Student VM every time; now it names more
-  than one.
-- Match each replica name and node on the dashboard to a row of
+- Open the dashboard ("Open the dashboard" in the README) and refresh. The
+  replica name changes between three pod names: three replicas of API, each
+  answering in turn. The node does not: it names your own VM every time.
+- Match each replica name on the dashboard to a row of
   `kubectl get pods -l app=api -o wide`.
-- Say why the nodes differ: the spread constraint in `api.yaml` prefers a
-  different node for each replica, by `kubernetes.io/hostname`.
-- Say what this proves that Session 1's three containers could not: losing one
-  machine leaves the others answering. Under compose, all three died with the
-  Student VM.
-- Say where each node name comes from: `NODE_NAME`, filled in by the Downward
-  API from `spec.nodeName`. One image, told a different node by each pod.
+- Read the spread constraint in `api.yaml`: it prefers a different node for
+  each replica, by `kubernetes.io/hostname`. With one node, `ScheduleAnyway`
+  lets all three share it. On a cluster of several nodes, the node column
+  would name three.
+- Say what this cannot prove on one node: that losing a machine leaves the
+  others answering. Under compose, all three containers died with your own VM;
+  here, all three replicas would too. Say what it does prove: a replica that
+  dies is replaced, and the Kubernetes Service keeps sending to the others.
+- Say where the node name comes from: `NODE_NAME`, filled in by the Downward
+  API from `spec.nodeName`. One image, told its node by each pod.
 
 ### Find each component by name: ClusterIP and cluster DNS
 
@@ -170,7 +194,7 @@ This is the moment the whole workshop has been building towards. Stop and look.
 - From inside Web, look `api` up by its full name, and ask it a question:
 
   ```sh
-  kubectl exec deploy/web -- nslookup api.<your namespace>.svc.cluster.local.
+  kubectl exec deploy/web -- nslookup api.alex.svc.cluster.local.
   kubectl exec deploy/web -- wget -qO- http://api:8080/api/served-by
   ```
 
@@ -187,12 +211,13 @@ This is the moment the whole workshop has been building towards. Stop and look.
 
 ### Reach the dashboard through a NodePort
 
-- Read `8080:32063/TCP`, or yours, in `kubectl get service web`: a port
-  Kubernetes picked from a range, open on every node, forwarded to wherever Web
+- Read `8080:30876/TCP`, or yours, in `kubectl get service web`: a port
+  Kubernetes picked from a range, open on every node, sent on to wherever Web
   runs. Compare `ports: "8000:8080"` under compose: one port you chose, on one
-  Student VM.
-- Open it through a forward: target the NodePort, URL <http://localhost:18082>.
-  [Browser access](../../docs/browser-access.md#nodeport) has the command.
+  machine.
+- Open it in your browser at that port, as
+  [Open a page in your browser](../../docs/setup.md#open-a-page-in-your-browser)
+  says for a NodePort.
 - Say why the NodePort comes before an Ingress here: it shows exactly how
   traffic reaches a pod, with nothing in between. Session 4 adds the Ingress.
 
@@ -213,7 +238,7 @@ This is the moment the whole workshop has been building towards. Stop and look.
 
   API's replicas go to `0/1`, still `Running`, with no restarts. Describe one by
   name, and find `Readiness probe failed: HTTP probe failed with statuscode: 503`
-  under Events. The dashboard gets `502 Bad Gateway`, and
+  under Events. The dashboard's calls to API get `504 Gateway Time-out`, and
   `kubectl describe service api` shows empty `Endpoints`: the pods match, and
   none is ready.
 - Bring Db back with `kubectl scale deployment db --replicas=1`: the hit count
@@ -249,14 +274,23 @@ This is the moment the whole workshop has been building towards. Stop and look.
   kubectl get pods -l app=db -o wide
   ```
 
-- Do it again: the same node, every time. Find the node the claim names:
+- It comes back on the same node, but on one node it could go nowhere else.
+  Find the node the claim names:
 
   ```sh
   kubectl get pvc db-data -o jsonpath='{.metadata.annotations.volume\.kubernetes\.io/selected-node}'
   ```
 
-- Explain why: local-path keeps Db's data on the node where Db first ran, and
-  pins the PersistentVolume there, so the scheduler puts Db back beside it.
+- See the pin itself, on the PersistentVolume, as the cluster's administrator:
+
+  ```sh
+  kubectl --context admin get pv -o jsonpath='{.items[0].spec.nodeAffinity}'
+  ```
+
+  It requires `kubernetes.io/hostname` to be your node.
+- Explain why: local-path keeps Db's data in a directory on the node where Db
+  first ran, and pins the PersistentVolume there, so the scheduler may only put
+  Db back beside it.
 
 ### Strand Db, and diagnose it
 
@@ -264,12 +298,12 @@ This is the **stranded-pvc** planted failure, and you cause it yourself. Nothing
 is buggy in Kubernetes or your manifests: it is what your storage decided, and
 every production question about storage starts here.
 
-- Pretend Db's node is being drained, or has died, by telling Db to run only on
-  another node ("Db, and where its data lives" in the README). Pick one from
-  `kubectl get pods -o wide` that the claim does not name:
+- Take Db's node out of use, as a drain does before maintenance, then delete
+  Db's pod ("Db, and where its data lives" in the README):
 
   ```sh
-  kubectl patch deployment db -p '{"spec":{"template":{"spec":{"nodeSelector":{"kubernetes.io/hostname":"<another node>"}}}}}'
+  kubectl --context admin cordon <your node>
+  kubectl delete pod -l app=db
   kubectl get pods -l app=db --watch
   ```
 
@@ -284,37 +318,37 @@ every production question about storage starts here.
     Read its Events from the bottom:
 
     ```
-    0/5 nodes are available: 1 node(s) didn't match PersistentVolume's node affinity, 4 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
+    0/1 nodes are available: 1 node(s) were unschedulable. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
     ```
 
-    The PersistentVolume rules out one node: the data is not there. The pod
-    rules out the other four: you told it not to go there. No node satisfies
-    both.
+    Your one node is out of use, so nothing can run Db.
   - **get**, again, on the claim: `kubectl get pvc db-data` is still `Bound`,
-    naming the old node. The claim is not broken.
+    naming the same node. The claim is not broken.
   - **events**: `kubectl events --types=Warning` lists the scheduler's
     `FailedScheduling` for Db among API's readiness failures, but not which
     came first; the pod with no node does.
 - Resolved on the **describe** rung: the scheduler's message is the whole
   diagnosis.
-- Undo the pretence, and watch Db come back on its node, hit count and all:
+- Put the node back in use, and watch Db come back, hit count and all:
 
   ```sh
-  kubectl rollout undo deployment/db
+  kubectl --context admin uncordon <your node>
   ```
 
-- Watch the instructor show it from the other side: a node really taken out of
-  use, your Db pod deleted, and its replacement with nowhere to go:
+- Say what more nodes would change. On the course's first cluster, five nodes,
+  the same steps left Db `Pending` with every other node ruled out by the
+  PersistentVolume's pin:
 
   ```
   0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't match PersistentVolume's node affinity. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
   ```
 
+  Four healthy nodes, and Db could use none of them: its data was on the fifth.
 - Say what this means in production: with local-path storage, losing one node
   takes the database down until that node returns, and for good if its disk is
   lost.
 - Read [ADR 0001](../../docs/adr/0001-local-path-storage-for-postgres.md), and
-  say why the workshop chose this storage: a StorageClass looks like a line of
+  say why the course chose this storage: a StorageClass looks like a line of
   configuration until you have watched what it decides.
 - Leave with questions, not answers: where should Db's data live, so it can
   follow Db? Should Db be a Deployment, or on the cluster, at all? Homework 3
@@ -333,7 +367,7 @@ every production question about storage starts here.
 
 - List every choice this session you would not make in production, and what
   you would do instead, such as where Db's data lives, how the password got
-  into the cluster, and what happens when one node goes.
+  into the cluster, and what happens when the one node goes.
 - Keep adding to it through Session 4; it becomes your production-readiness
   memo in homework 4.
 
@@ -344,10 +378,10 @@ Each comes from a step above; the README shows each exact output.
 | Planted failure   | How you meet it                            | Symptom                                                            | Rung that resolves it             |
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------------ | --------------------------------- |
 | config-key        | `secret.yaml` applied without its password | Every pod but Web's `CreateContainerConfigError`                   | describe                          |
-| selector-mismatch | A Kubernetes Service's selector left out   | Empty `Endpoints`. web's: no dashboard. db's: API `0/1`, `502`     | describe (the Kubernetes Service) |
-| not-ready         | Db scaled to zero                          | API `Running` but `0/1`, no restarts; the dashboard gets `502`     | describe (its Events)             |
+| selector-mismatch | A Kubernetes Service's selector left out   | Empty `Endpoints`. web's: no dashboard. db's: API `0/1`, `504`     | describe (the Kubernetes Service) |
+| not-ready         | Db scaled to zero                          | API `Running` but `0/1`, no restarts; the dashboard gets `504`     | describe (its Events)             |
 | bad-probe         | API's readiness probe on `/health`         | One new API replica `0/1`, no restarts; the rollout stalls         | describe (its Events)             |
-| stranded-pvc      | Db patched onto a node its data is not on  | Db `Pending`; API `0/1`; the dashboard's calls to API fail         | describe (its Events)             |
+| stranded-pvc      | Db's node cordoned, and its pod deleted    | Db `Pending`; API `0/1`; the dashboard's calls to API fail         | describe (its Events)             |
 
 For each, log three lines: symptom, diagnosis, fix. **not-ready** means the
 probe is right and the dependency is down: API's readiness asks Db, and Db is
@@ -361,7 +395,7 @@ the right path on the wrong port. The plant's name is still `readiness-path`.
 
 ## End on the problem Session 4 starts from
 
-- Clusterboard runs across several nodes, and survives losing a pod. Say what
+- Clusterboard runs on the cluster, and survives losing a pod. Say what
   nobody has decided yet:
   - how much of a node each component may use: every pod is `BestEffort`;
   - how to change the number of API replicas, and what happens to the file;
@@ -369,6 +403,14 @@ the right path on the wrong port. The plant's name is still `readiness-path`.
   - how anyone reaches it without being told a port number.
 - Say what you would do if it broke and nobody told you what was broken. That
   is Session 4's troubleshooting rounds.
+- Clear your namespace, so Session 4 starts from empty, as everyone's does:
+
+  ```sh
+  task clear
+  ```
+
+  It deletes Clusterboard, Db's claim and data included, and keeps
+  `student-token`, your access. Your manifests stay in your clone.
 
 ## Homework
 
@@ -384,16 +426,14 @@ Kubernetes Service, and so are `db` and `web`. New this session: **ConfigMap**,
 **Secret**, **configuration**, **PersistentVolumeClaim**, **PersistentVolume**,
 **StorageClass**, **Kubernetes Service**. In prose say "PersistentVolumeClaim"
 or "claim"; `pvc` is for commands. A Deployment is an object; deploying is what
-you did with it. The machines are nodes; the Student VM is not one of them.
+you did with it. The machines are nodes; your own VM is the only one.
 
 ## Supplement
 
-Optional, on the k3s of Session 2's supplement: [Clusterboard's plumbing from
-the node's side](../supplemental/index.html). All of Clusterboard runs on your
-own VM, and you read from the node what this session could only tell you: Db's
-data as a directory on the node's disk, a Kubernetes Service as rules kube-proxy
-writes into the kernel, a NodePort as one more rule, cluster DNS answering `db`
-with its ClusterIP, and a failed readiness probe emptying the rules. WSL and
-Ubuntu tracks. Set up with the
+Optional: [Clusterboard's plumbing from the node's side](../supplemental/index.html).
+You read from the node what this session could only tell you: Db's data as a
+directory on the node's disk, a Kubernetes Service as rules kube-proxy writes
+into the kernel, a NodePort as one more rule, cluster DNS answering `db` with
+its ClusterIP, and a failed readiness probe emptying the rules. Start with the
 [supplement setup guide](../../docs/supplement-setup.md), and open it with
 `task supplement:open`.

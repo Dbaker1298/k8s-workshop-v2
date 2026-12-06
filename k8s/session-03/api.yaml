@@ -1,4 +1,4 @@
-# API: Session 2's Deployment, now across the nodes, with its Db settings from
+# API: Session 2's Deployment, now three replicas, with its Db settings from
 # the ConfigMap and the Secret, probes, and a Kubernetes Service named api that
 # Web reaches it by.
 apiVersion: apps/v1
@@ -8,8 +8,9 @@ metadata:
   labels:
     app: api
 spec:
-  # TODO: replicas. Three, so the node column shows more than one node. The
-  # spread constraint below prefers a different node for each.
+  # TODO: replicas. Three, so served-by names three replicas in turn. The
+  # spread constraint below prefers a different node for each, where there are
+  # several.
   selector:
     # TODO: matchLabels. The labels of the pods this Deployment manages.
     matchLabels: {}
