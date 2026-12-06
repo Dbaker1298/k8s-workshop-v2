@@ -595,6 +595,7 @@ if not, record an exception: the check, the risk, who accepted it, and the
 control that makes up for it, and review it on a schedule. Auditors expect
 exceptions; they do not accept undocumented ones.
 
-**Source:** `scripts/cluster-up.sh` and `cluster/k3s-config.yaml`, which harden
-nothing beyond k3s's defaults, `docs/cluster.md`, "What the course leaves out"
-in `README.md`.
+**Source:** `cluster/k3s-config.yaml`, which changes no security setting from
+k3s's defaults; `curriculum/sessions/session-2-rbac.yaml`, the namespace's Pod
+Security `baseline` and scoped role, which are controls but not a benchmark;
+`docs/cluster.md`; "What the course leaves out" in `README.md`.

@@ -212,15 +212,19 @@ longer than both. And retries at the ingress for idempotent requests.
 
 ### P16. Your cluster is one machine. What would a production cluster need to keep running through failures?
 
-**Model answer.** Ours survives nothing: one VM is the control plane, the only
-node, and Db's disk, so any failure of that machine stops everything. Production
+**Model answer.** Ours survives a pod failing: API keeps serving when a replica
+dies, and Db's data outlives its pod. It does not survive losing the machine:
+one VM is the control plane, the only node, and Db's disk, so when it fails,
+everything stops. Production
 starts from the failures you must survive: a pod, a node, a zone, perhaps a
 region. Then every layer needs redundancy across them. The control plane: three
 or five nodes across zones, behind a load balancer (P10). The workers: across
 zones, with spare room, so the pods from a lost node or zone have somewhere to
 go. The workloads: at least two replicas of anything stateless, required to
-spread across nodes and zones, with PodDisruptionBudgets so maintenance never
-takes too many at once (P7, P14). The data: replicated, or managed outside the
+spread across nodes and zones, with PodDisruptionBudgets so a drain never
+evicts too many at once (P7, P14). A budget gates only evictions: a rolling
+update has its own limits, `maxUnavailable` and `maxSurge`, and a node that
+reboots or dies without a drain is covered only by having replicas elsewhere. The data: replicated, or managed outside the
 cluster, with backups you have restored (P1 to P3). The way in: a redundant load
 balancer and ingress. And the cluster's own state: etcd snapshots kept off the
 cluster, and a written, rehearsed procedure to rebuild from them. Then test it:
@@ -229,8 +233,10 @@ nobody has tested is a hope.
 
 ### P17. How would you harden the cluster itself? Have you worked to the CIS Benchmark or a STIG?
 
-**Model answer.** Not in this course: our k3s runs with its defaults, and the
-`admin` kubeconfig on the VM can do anything. Production work usually has to
+**Model answer.** Not to a standard in this course. Our k3s runs with its
+defaults, plus two controls on the namespace `alex`: Pod Security `baseline`,
+and a role that keeps `alex` inside it. The `admin` kubeconfig on the VM can do
+anything, and nothing was checked against a benchmark. Production work usually has to
 meet a standard. The CIS Kubernetes Benchmark, from the Center for Internet
 Security, is consensus guidance for the API server, etcd, the kubelet, and
 policies, in two levels, with distribution-specific versions; kube-bench checks
