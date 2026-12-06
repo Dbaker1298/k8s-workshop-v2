@@ -3,34 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Supplements · Docker + Kubernetes Workshop</title>
+<title>Docker + Kubernetes, on your own machine</title>
 <link rel="stylesheet" href="assets/supplement.css">
 </head>
 <body>
 <main>
 
-<h1>Supplements</h1>
-<p class="subtitle">Optional extras: git basics on any machine, and deeper dives on your own VM.</p>
+<h1>Docker + Kubernetes, on your own machine</h1>
+<p class="subtitle">A free, self-paced course: four sessions that take one real application from containers to a Kubernetes cluster you run yourself.</p>
 
-<h2>Git basics, on any machine</h2>
-<p>Commit, undo, branch, merge, fix a conflict, and send a pull request to a team repo. Any terminal with git will do: no own VM, no <code>sudo</code>.</p>
+<p>You containerize <strong>Clusterboard</strong>, a three-tier app (a React dashboard, a Go API and worker, and Postgres), run it
+under Docker Compose, then move it onto a single-node <a href="https://k3s.io/">k3s</a> cluster on the same machine: expose it,
+scale it, roll it forward and back, and diagnose it when it breaks, some of it broken on purpose. By the end you should be able
+to say, and defend in an interview:</p>
+<blockquote><p>I can containerize Clusterboard, run it under compose, and deploy it to Kubernetes: expose it, scale it, roll it
+forward and back, and diagnose it when it breaks. I can say what I would not run this way in production.</p></blockquote>
 
+<h2>What you need</h2>
+<ul>
+  <li>Ubuntu 24.04 that you control, with <code>sudo</code>: on its own, in a VM or cloud instance, or under WSL2 on Windows.
+    4 CPUs, 8 GB of memory, and 30 GB of free disk.</li>
+  <li>Comfort in a terminal, and reading code. No Kubernetes experience needed.</li>
+  <li>A free <a href="https://hub.docker.com/signup">Docker Hub</a> account, from Session 2. There is a fallback if you have none.</li>
+</ul>
+
+<h2>Start here</h2>
+<p>Set up your machine once with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md">setup guide</a>. It installs each tool one command at a time,
+with a check after each step, and ends with your own cluster. On Windows, take its WSL track.</p>
+
+<h2>The four sessions</h2>
+<p>Each is about three hours, at your own pace, and ends where the next one's problem begins. Each has homework after it.</p>
 <table>
-<tr><th>Supplement</th><th>Reference</th></tr>
+<tr><th>Session</th><th>What you do</th><th>After it</th></tr>
 <tr>
-  <td><a href="git-basics/git-basics.html">Git basics</a></td>
-  <td><a href="reference/git-basics.html">Sheet</a></td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-01.md">Session 1</a></td>
+  <td><strong>Clusterboard in containers.</strong> Multi-stage Dockerfiles, compose, service DNS, a named volume, and scaling API to three, all on one machine.</td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/homework/hw1.md">Homework 1</a></td>
+</tr>
+<tr>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-02.md">Session 2</a></td>
+  <td><strong>Images, registries, and meet the cluster.</strong> Layers and tags, a push to Docker Hub, your one-node k3s cluster, and API deployed alone.</td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/homework/hw2.md">Homework 2</a></td>
+</tr>
+<tr>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-03.md">Session 3</a></td>
+  <td><strong>All of Clusterboard in Kubernetes.</strong> Deployments, a ConfigMap and a Secret, a PersistentVolumeClaim, Kubernetes Services, probes, and a stranded database.</td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/homework/hw3.md">Homework 3</a></td>
+</tr>
+<tr>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-04.md">Session 4</a></td>
+  <td><strong>Operate it.</strong> Requests and limits, scaling, a rolling update and a rollback, an Ingress through Traefik, and troubleshooting rounds.</td>
+  <td><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/homework/hw4.md">Homework 4</a></td>
 </tr>
 </table>
 
-<h2>On your own VM, after a Session</h2>
+<h2>For the interview</h2>
+<ul>
+  <li><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/interview/question-bank.md">The question bank</a>: what an interviewer will ask about this project, with weak answers and follow-ups.</li>
+  <li><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/interview/project-story.md">Your project story</a>: the three minutes you fill in to explain it.</li>
+</ul>
 
-<p>Each <strong>supplement</strong> goes below what its Session shows, into what the Student VM cannot let you see because it gives
-you no <code>sudo</code>. You do it alone, on a Linux machine you control, your <strong>own VM</strong>. Nothing reviews it, and
-nothing in the workshop depends on it.</p>
+<h2>Along the way</h2>
+<ul>
+  <li><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/diagnostic-ladder.md">The diagnostic ladder</a>: the same six commands, in the same order, for any failure.</li>
+  <li><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">The glossary</a>: Docker and Kubernetes use the same words for different things. There is no bare "service".</li>
+  <li><a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/images.md">Clusterboard's images</a> and <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/cluster.md">your cluster</a>.</li>
+</ul>
 
-<p>Each comes in two tracks, for the two kinds of own VM. They teach the same thing; the setup and a few paths differ.</p>
-
+<h2>Supplements</h2>
+<p>Optional, and nothing in the course depends on them. Each goes below what its Session shows, using <code>sudo</code> on your
+own machine: the kernel's side of a container, the node's side of a pod. Each comes in two tracks, which teach the same thing;
+the setup and a few paths differ.</p>
 <table>
 <tr><th>After</th><th>Supplement</th><th>Tracks</th><th>Reference</th></tr>
 <tr>
@@ -59,37 +102,33 @@ nothing in the workshop depends on it.</p>
 </tr>
 </table>
 
-<h2>Start here</h2>
-<p>Set up your own VM once, with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md">setup guide</a>. It walks you through each install, one
-command at a time, with a check after each step. On Windows, take its WSL track.</p>
-<p>For the supplements themselves, use the track <code>task supplement:check</code> names. Under WSL with systemd on, as the
-setup guide leaves it, that is the Ubuntu track.</p>
-<p>The supplements still install and run k3s their own way. Before you start one, remove the course's cluster with
-<code>task cluster:down</code>, and make it again afterwards with <code>task cluster:up</code>
-(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>).</p>
-<p>Then, each time, in your clone on your own VM:</p>
+<p>Before you start one, see the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>: they still install and run k3s
+their own way, so you remove the course's cluster with <code>task cluster:down</code> first, and make it again afterwards with
+<code>task cluster:up</code>. Then, each time, in your clone:</p>
 <pre><code>cd ~/k8s-workshop-v2
 git pull --ff-only
 task supplement:check
 task supplement:open</code></pre>
-<p><code>task supplement:check</code> says, in plain words, whether your own VM is ready, and which track to use.
-<code>task supplement:open</code> opens this page in your browser.</p>
+<p><code>task supplement:check</code> says whether your machine is ready, and which track to use: <strong>WSL</strong> for
+Ubuntu under WSL 2 with systemd off, <strong>Ubuntu</strong> for Ubuntu in a VM or cloud instance, or under WSL with systemd
+on, as the setup guide leaves it. Not Docker Desktop, and not macOS: there, every container runs in a VM out of your reach.</p>
 
-<h2>Which track?</h2>
-<ul>
-  <li><strong>WSL</strong>: Ubuntu under WSL 2 on Windows, Docker Engine installed inside it, systemd off (WSL's default).</li>
-  <li><strong>Ubuntu</strong>: Ubuntu 22.04 or later in a VM or cloud instance, or under WSL with systemd turned on.</li>
-</ul>
-<p>Not Docker Desktop, on any system: its containers run in a VM of its own, out of your reach. Not macOS: there, every
-container runs in a Linux VM. <code>task supplement:check</code> names your track for you.</p>
+<h3>Git basics, on any machine</h3>
+<p>Commit, undo, branch, merge, fix a conflict, and send a pull request. Any terminal with git will do.</p>
+<table>
+<tr><th>Supplement</th><th>Reference</th></tr>
+<tr>
+  <td><a href="git-basics/git-basics.html">Git basics</a></td>
+  <td><a href="reference/git-basics.html">Sheet</a></td>
+</tr>
+</table>
 
-<h2 id="no-browser">No browser on your own VM?</h2>
-<p>Read these pages on your laptop instead: on GitHub, <strong>Code → Download ZIP</strong>, unzip it, and open
-<code>curriculum/supplemental/index.html</code>. The ZIP does not update: download it again when the material changes.
-See the guide's <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md#no-browser-on-your-own-vm">No browser on your own VM</a>.</p>
+<h2>Questions</h2>
+<p>Stuck, or seeing a different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command you ran and everything it
+printed. Leave out any password or token.</p>
 
 <div class="footer">
-<p>Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>. Questions: bring them to the instructor after a Session.</p>
+<p>Source: <a href="https://github.com/Dbaker1298/k8s-workshop-v2">Dbaker1298/k8s-workshop-v2</a>. Fork it to start: the setup guide shows how.</p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>
