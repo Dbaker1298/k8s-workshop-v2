@@ -6,7 +6,8 @@ in production. Each has four parts:
 
 - **The question**, as an interviewer would ask it.
 - **A model answer**: for D1 to D13, the points a strong answer makes, in your
-  words. For P1 to P15 it arrives after the memo, so it cannot be recited first.
+  words. For P1 to P15 it is in a file of its own, read after the memo, so it
+  cannot be recited first.
 - **A weak answer**, so you can hear the difference in your own.
 - **The follow-up**, which tests whether you understood the first answer or only
   memorised it. Prepare it as carefully as the question.
@@ -17,13 +18,14 @@ lines name where in this repo the answer comes from.
 
 The production half is larger on purpose: a dev environment invites "how would you
 make this production ready?" Several of those questions start from something that
-went wrong in the workshop, some of it on purpose. Say what went wrong, why, and
+went wrong in the course, some of it on purpose. Say what went wrong, why, and
 what you would do instead: "we chose this, it failed like this, and in production
 I would do that" sounds like someone who has run it.
 
 Your production-readiness memo (homework 4) is that half in your own words.
 P1 to P15 keep the question, the weak answer, and the follow-up here. The model
-answers are sent after the memo is due. Compare then, and do not rewrite the memo.
+answers are in [production-answers.md](production-answers.md): open it once the
+memo is written, compare, and do not rewrite the memo.
 
 ## Dev-environment mechanics
 
@@ -46,8 +48,8 @@ answers are sent after the memo is due. Compare then, and do not rewrite the mem
    package manager. That works only because the binary is static.
 6. **Run as user 65532, not root.**
 
-The build stage cross-compiles, so an arm64 laptop builds amd64 images for the
-nodes without emulation.
+The build stage cross-compiles, so one machine builds images for amd64 and
+arm64 nodes alike, without emulation.
 
 **A weak answer.** "It's FROM golang, COPY . ., RUN go build, and then CMD to run
 it."
@@ -144,7 +146,7 @@ a new one, with a new name, on any node, even if the old node is gone.
 ### D6. How did your data survive a restart?
 
 **Model answer.** Under compose, Postgres writes to the named volume `db-data` on
-the Student VM, which outlives the container: `docker compose down` then `up`
+my own VM, which outlives the container: `docker compose down` then `up`
 keeps the hit count, and only `down --volumes` loses it. On the cluster, Db mounts
 a PersistentVolumeClaim, which the local-path StorageClass satisfied with a
 directory on the node where Db first ran. A deleted Db pod comes back with the
@@ -165,9 +167,9 @@ On the cluster the Deployment fills them in from the Downward API: the pod's
 `metadata.name` and its `spec.nodeName`. The version is not configuration: it is
 stamped into the binary at build time, so one image always reports one version.
 Under compose the replica name falls back to the hostname, the container ID, and
-`NODE_NAME` is the Student VM's hostname from `app/.env`. Both places return the
-same three fields; only the values change, from one Student VM to many nodes.
-That change is the project's whole point.
+`NODE_NAME` is my VM's hostname from `app/.env`. Both places return the same
+three fields; only the values change, from containers on one machine to pods
+that could be on any node. That change is the project's whole point.
 
 **A weak answer.** "It calls the Kubernetes API to look itself up."
 
@@ -277,18 +279,18 @@ the rollout (see P13). Also expect "Was it really zero downtime?" (see P15).
 Web reaches API, and API reaches Db, by name, and none is reachable from outside.
 Then a NodePort Kubernetes Service on Web, which opens one port on every node and
 forwards it to Web's pods, wherever they run. It is the simplest way in, and shows
-exactly how traffic reaches a pod. Then an Ingress: Traefik, which RKE2 bundles,
-listens on port 80 on every node and routes by host and path, `/api` to API and
-`/` to Web, so the whole cohort shares one port. We also created a LoadBalancer
+exactly how traffic reaches a pod. Then an Ingress: Traefik, which k3s bundles,
+listens on port 80 and routes by host and path, `/api` to API and `/` to Web, so
+every app on the cluster can share one port. We also created a LoadBalancer
 Kubernetes Service, which stayed `<pending>`: that is P8.
 
 **A weak answer.** "I used NodePort because that's how you expose things."
 
-**The follow-up.** "Why did everyone's Ingress need its own host name?" A good
-answer: one Traefik reads every Ingress in the cluster, so two rules for the same
-host and `/` collide. The host was the namespace under `localhost`: the browser
-resolves that to the laptop, and the forward carries the name to Traefik, which
-only reads it.
+**The follow-up.** "Why did your Ingress need a host name at all?" A good
+answer: one Traefik reads every Ingress in the cluster, so on a shared cluster two
+rules for the same host and `/` collide, and a rule with no host takes every
+host. The host was the namespace under `localhost`: the browser sends any
+`*.localhost` name to the machine it runs on, and Traefik only reads the name.
 
 **Source:** `k8s/session-03/web.yaml`, `k8s/session-04/ingress.yaml`,
 `k8s/session-04/README.md`.
@@ -299,9 +301,9 @@ only reads it.
 standard format any compliant runtime can pull and run. On each node the kubelet
 has the runtime pull images and run containers through the container runtime
 interface, the contract Kubernetes defines for talking to whichever runtime a node
-has. On RKE2 that runtime is containerd. Docker Engine itself runs containers
-through containerd, so in a sense the same runtime ran Clusterboard on my Student
-VM and on the cluster. Kubernetes once talked to Docker directly through
+has. On k3s that runtime is containerd, its own, beside Docker's on the same VM.
+Docker Engine itself runs containers through containerd, so in a sense the same
+runtime ran Clusterboard under compose and on the cluster. Kubernetes once talked to Docker directly through
 dockershim, an adapter built into the kubelet, because Docker predated the
 container runtime interface and never implemented it. Kubernetes removed
 dockershim in 1.24, in 2022. For building images with Docker, nothing changed; for
@@ -317,8 +319,9 @@ converted."
 runtime interface to whatever runtime the node has: `crictl ps`, `crictl logs`,
 `crictl images`. Or containerd's own `ctr`, knowing that Kubernetes' containers
 are in the containerd namespace `k8s.io`, containerd's own grouping, not a
-Kubernetes namespace. In this workshop only the instructor can open a shell on a
-node, so kubectl is the only way in, as it should be.
+Kubernetes namespace. On my own cluster I could check: `sudo k3s crictl ps`. At
+work you rarely have a shell on a node, so kubectl is the way in, as it should
+be.
 
 **Source:** `docs/cluster.md`, "Cluster anatomy" in
 `curriculum/sessions/session-02.md`, homework 2.
@@ -327,9 +330,9 @@ node, so kubectl is the only way in, as it should be.
 
 ### P1. Your database got stranded on one node. What went wrong, and what would you do instead?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Use a StatefulSet," as if that moved the data. A StatefulSet
 on the same StorageClass is stranded the same way.
@@ -344,9 +347,9 @@ volume. And you still need backups (see P3).
 
 ### P2. Should a database run in Kubernetes at all?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Never run databases in Kubernetes," or "Kubernetes handles
 it."
@@ -360,9 +363,9 @@ still be configured to replicate, which is what an operator does.
 
 ### P3. How would you back up this database?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "The PersistentVolume is the backup," or "I'd snapshot the
 disk."
@@ -375,9 +378,9 @@ No good answer leaves out testing the restore.
 
 ### P4. How would you manage secrets in production?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Secrets are secure because they're base64-encoded."
 
@@ -391,9 +394,9 @@ Secret in its namespace. RBAC on Secrets is only as tight as RBAC on pods.
 
 ### P5. How would you secure the images and the containers that run them?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Use official images, they're secure."
 
@@ -407,9 +410,9 @@ emergency.
 
 ### P6. How would you set resources in production?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Set limits really high so nothing gets killed."
 
@@ -423,9 +426,9 @@ is ready.
 
 ### P7. You scaled API by hand. How would it scale in production?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Set replicas to 10 to be safe."
 
@@ -438,9 +441,9 @@ depth, and look at Db.
 
 ### P8. Your LoadBalancer Kubernetes Service sat in `<pending>`. What went wrong, and what would you do instead?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "It was broken, so I used NodePort instead."
 
@@ -453,9 +456,9 @@ routing by host. That is what an Ingress, or the Gateway API, is for.
 
 ### P9. How would you handle TLS and certificates?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Buy a certificate and put it on the server."
 
@@ -469,9 +472,9 @@ silently: a DNS or firewall change can break an ACME challenge.
 
 ### P10. Your cluster has one control plane node. What happens when it fails, and what would you change?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Kubernetes is self-healing, so it's fine."
 
@@ -483,9 +486,9 @@ are less available than one, with twice the hardware.
 
 ### P11. What stops one pod from talking to another, and what would you add?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Namespaces isolate them."
 
@@ -493,15 +496,14 @@ the follow-up before then.
 Why?" A good answer: an egress default deny also blocks DNS. Allow egress to the
 cluster DNS pods on port 53, UDP and TCP.
 
-**Source:** the shared cluster in
-`docs/adr/0003-shared-private-cluster-through-a-student-vm.md`, and the manifests under
-`k8s/`, none of which is a NetworkPolicy.
+**Source:** the manifests under `k8s/`, none of which is a NetworkPolicy, and
+`docs/cluster.md`.
 
 ### P12. How would you know something was wrong before users told you?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "I'd check the logs if something broke."
 
@@ -514,9 +516,9 @@ diagnostic log.
 
 ### P13. How would code get from a commit to the cluster?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Jenkins runs kubectl apply."
 
@@ -531,9 +533,9 @@ the file.
 
 ### P14. How would you upgrade the cluster, or take a node down for maintenance, without an outage?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Upgrade all the nodes at once during a maintenance window."
 
@@ -546,9 +548,9 @@ knowing what it will take down.
 
 ### P15. During your rolling update, a request failed with a 502. Why, and how would you make it zero-downtime?
 
-**Model answer.** Not in this file. Your instructor sends it after homework 4's
-memo is due, so the memo is yours. Prepare the question, the weak answer, and
-the follow-up before then.
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
 
 **A weak answer.** "Rolling updates are zero-downtime by default."
 

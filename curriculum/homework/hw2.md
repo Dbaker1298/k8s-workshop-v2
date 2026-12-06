@@ -6,23 +6,24 @@ memory, and two of research. Each names the
 them when you finish, and check your answers.
 
 Plan on about three hours. If you have two, push v2.0.0 and write the mapping
-table from memory. The research pieces can follow. These hours are a plan,
-not a measurement from a cohort.
+table from memory. The research pieces can follow. These hours are an estimate:
+take what you need.
 
 ## 1. Push all three images, at both versions
 
 **Feeds:** D11, P5, P13.
 
-Push v1.0.0 and v2.0.0 to your own Docker Hub repository, following "Pushing
-your own images" in [docs/images.md](../../docs/images.md). If you have no
-account yet, create one: a Docker Hub account with a public repository named
-`k8s-workshop`.
+Session 2 pushed v1.0.0. Push v2.0.0 beside it, following "Pushing your own
+images" in [docs/images.md](../../docs/images.md). If you used the fallback in
+Session 2, create a Docker Hub account now, and push both versions to a public
+repository named `k8s-workshop`.
 
 It is done when:
 
 - Your Docker Hub repository has six tags: `api-`, `web-`, and `worker-`, each
   at `v1.0.0` and `v2.0.0`, and no `latest`.
-- Each image is built for `linux/amd64`, the cluster's platform:
+- Each image is built for your node's platform, `linux/amd64` or `linux/arm64`
+  (`uname -m` says `x86_64` or `aarch64`):
   `docker image inspect --format '{{.Os}}/{{.Architecture}}' <image>` says so
   for each one before you push it.
 - Anyone can pull them: `docker logout`, pull one, and log in again.
@@ -42,20 +43,22 @@ Then answer:
 
 **Feeds:** D13, P14.
 
-The cluster runs images you built with Docker, yet no node has Docker. Using the
-Kubernetes documentation and blog, and containerd's and RKE2's documentation,
-write half a page answering:
+The cluster runs images you built with Docker, yet it doesn't use Docker: k3s
+has its own containerd, beside the Docker on the same VM. Using the Kubernetes
+documentation and blog, and containerd's and k3s's documentation, write half a
+page answering:
 
 - What is the **container runtime interface**, and what problem did it solve for
   Kubernetes?
 - What is **containerd**, and how is it related to Docker Engine, which you ran
-  on your Student VM?
+  on your own VM in Session 1?
 - What was **dockershim**, why did Kubernetes remove it, and in which version?
 - What did its removal change for someone who builds images with Docker? For
   someone whose tools ran `docker` on the nodes?
-- Why does RKE2 ship containerd rather than Docker?
-- On a node with no `docker` command, how would you list its containers? (You
-  cannot open a shell on a node, so answer on paper.)
+- Why does k3s ship containerd rather than use Docker?
+- On a node with no `docker` command, how would you list its containers? Answer
+  first, then check on yours: `sudo k3s crictl ps`. At work you rarely have a
+  shell on a node; the [supplements](../supplemental/index.html) go further.
 
 Check your evidence: `kubectl describe pod` on your Session 2 pod showed a
 **Container ID** and an **Image ID**. Explain both.
@@ -80,24 +83,31 @@ Then check it:
 Keep the table. An interviewer who asks "how did the compose file map onto
 Kubernetes?" wants it said aloud, with the reason for each row.
 
-## 4. Research: what the cluster costs, and what destroys it
+## 4. Research: what a cluster costs
 
 **Feeds:** P10.
 
-[docs/cluster.md](../../docs/cluster.md) gives your cluster's instance type,
-region, disk, public address, and Lab Hours, but no prices. Read AWS's published
-prices on your laptop: your Student VM's DNS blocks the pricing pages. Answer:
+Your cluster costs nothing beyond the machine it runs on, and it is one node:
+[docs/cluster.md](../../docs/cluster.md) says what is in it. At work, Clusterboard
+would run on a managed cluster from a cloud provider. Price one that could run
+it, on that provider's published prices: Amazon EKS, Google GKE, or Azure AKS,
+in one region you name. Answer:
 
-- What does one node cost for an hour of running, with its disk and address? What
-  does the whole cluster cost an hour, and for one week of Lab Hours?
-- What is the difference between stopping an instance and destroying it? Which
-  charges does each end, and which keep running? What is lost when the whole
-  cluster is destroyed, and why does that not matter here?
-- The cluster stops most nights. What survives a nightly stop, and what does
-  not? Think about your pods, your Db's data, and each node's addresses.
-- The cluster has one control plane node. Could two of today's nodes join the
-  control plane, making three, and at what cost? What would that buy? Keep your
-  answer for P10.
+- What do you pay for the control plane, an hour, and what for the nodes? Pick
+  the smallest nodes that could hold Clusterboard's requests from Session 4,
+  and say how many and why. Add disk for Db, and a load balancer for the way in.
+- What does that cost for a month, running all the time? And for one evening a
+  week, three hours, as you have used yours?
+- What does your own VM give you for free that the managed cluster charges for,
+  and what does the managed cluster give you that your VM cannot? Think of the
+  control plane, a second node, Db's data when a disk fails, and an
+  `EXTERNAL-IP`.
+- What is the difference between stopping a cloud node and deleting the
+  cluster? Which charges does each end, and which keep running? What would
+  survive a stop: your pods, Db's data, each node's addresses?
+- A managed control plane runs on several machines you never see. What does
+  that buy you over your one-node k3s, whose control plane stops when your VM
+  does? Keep your answer for P10.
 
 Give the source and the date you read each price: a price without both is a
 guess.
