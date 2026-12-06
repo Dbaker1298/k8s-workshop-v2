@@ -259,7 +259,8 @@ _Avoid_: Ingress (the rules, not the router)
 **Cloud controller**:
 The part of a cluster that asks a cloud for infrastructure, such as a load balancer
 for a LoadBalancer Kubernetes Service. A learner's cluster has no cloud behind
-it, and so no cloud controller, so `EXTERNAL-IP` stays `<pending>`.
+it: k3s's own cloud controller knows only the node itself, and its load-balancer
+part, **ServiceLB**, is switched off, so `EXTERNAL-IP` stays `<pending>`.
 _Avoid_: cloud provider, load balancer
 
 **ServiceLB**:
@@ -332,7 +333,8 @@ homework: nothing reviews it.
 _Avoid_: lesson, extra credit, bonus lab
 
 **Lab**:
-Hands-on work done during a session, on the learner's own cluster.
+Hands-on work done during a session, on the learner's own VM: under compose in
+Session 1, on its cluster from Session 2.
 _Avoid_: exercise, activity, demo (a demo is watched, a lab is done)
 
 **Planted failure**:

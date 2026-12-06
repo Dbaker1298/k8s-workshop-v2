@@ -8,8 +8,8 @@
 #     a throwaway k3s API server, which catches YAML that does not parse and kinds
 #     or API versions the cluster does not serve.
 #
-# Both use the Kubernetes version of the pinned k3s image, which matches the k3s
-# `task cluster:up` installs. They can catch schema errors and typos; they cannot
+# Both use the Kubernetes version of the pinned k3s image, kept at the k3s
+# `task cluster:up` installs (K3S_VERSION in scripts/cluster-up.sh). They can catch schema errors and typos; they cannot
 # catch a selector mismatch, a pod that never starts, or a stranded
 # PersistentVolumeClaim. Those are caught by running each session on a real cluster.
 #
