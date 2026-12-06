@@ -34,9 +34,12 @@ production.
 
 **Model answer.** Right now nothing backs it up. Its only copy is a directory on
 one node, so losing that disk loses everything. I would add a logical backup:
-`pg_dump` from a scheduled CronJob to object storage, simple and portable. For
-anything that matters, add continuous WAL archiving for point-in-time recovery; a
-managed database or an operator does this for you. First set the recovery point
+`pg_dump` from a scheduled CronJob to object storage, simple and portable, but
+only as fresh as the last run. For anything that matters, add physical backups:
+a base backup, with `pg_basebackup` or a tool such as pgBackRest, plus continuous
+WAL archiving, which together restore to any point in time. WAL cannot be
+replayed onto a logical dump. A managed database or an operator does this for
+you. First set the recovery point
 and recovery time objectives: how much data you can afford to lose, and how long
 you can be down. Keep backups outside the cluster and the account they protect.
 And test restores regularly: a backup never restored is a hope, not a backup.
@@ -65,9 +68,11 @@ by digest, not tag: a tag can be moved to a different image, and only a digest
 guarantees what runs. Sign images and verify signatures at admission if you need
 provenance. For the containers: our images already run as non-root, but nothing on
 the cluster enforces it. I would give every pod a `securityContext` with
-`runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, and
-all capabilities dropped, and label the namespaces to enforce the Pod Security
-`restricted` profile. Our namespace enforces `baseline`, which blocks privileged
+`runAsNonRoot: true` and the `RuntimeDefault` seccomp profile, and every
+container its own `securityContext` with `readOnlyRootFilesystem: true`,
+`allowPrivilegeEscalation: false`, and all capabilities dropped. Then label the
+namespaces to enforce the Pod Security `restricted` profile, which refuses any
+pod missing those. Our namespace enforces `baseline`, which blocks privileged
 pods but allows root.
 
 ### P6. How would you set resources in production?
@@ -89,8 +94,9 @@ namespace, so one tenant cannot take the whole cluster. Ours has neither.
 as a percentage of the request, and changes the Deployment's replica count to hold
 the target, between a minimum and a maximum. It needs metrics-server, and requests
 set, since utilisation is measured against them. The minimum should survive losing
-a node: at least two, spread across nodes, as API's topology spread constraint
-does. More pods help only while nodes have room, so pair it with a cluster
+a node: at least two, on different nodes. API's topology spread constraint only
+prefers that (`ScheduleAnyway`), so replicas can still share a node; to
+guarantee it, use `DoNotSchedule` or a required pod anti-affinity. More pods help only while nodes have room, so pair it with a cluster
 autoscaler, which adds nodes when pods are `Pending` for lack of room. And take
 the replica count out of the file, or every apply resets what the autoscaler set.
 
@@ -181,7 +187,8 @@ its pods, which their controllers recreate elsewhere. A PodDisruptionBudget caps
 how many of a component's pods a voluntary disruption, like a drain, may take down
 at once. For API I would set `minAvailable: 2`, so a drain waits rather than
 taking two replicas at once. That only helps if the replicas are on different
-nodes, which the topology spread constraint arranges. Db is the problem: one
+nodes, which API's constraint only prefers, so require it as in P7, and if the
+other nodes have room for the replacements, or the drain stalls. Db is the problem: one
 replica, pinned by local-path, so draining its node strands it (P1), and a PDB for
 it would block the drain forever. Upgrade the control plane first, then the worker
 nodes, one minor version at a time, after reading the release notes for removed
