@@ -311,7 +311,9 @@ clusterboard   traefik   alex.localhost             80      2m9s
 
 Open `http://alex.localhost/` in Chrome, Edge, or Firefox, as
 [Open a page in your browser](../../docs/setup.md#open-a-page-in-your-browser)
-says: the dashboard. The two paths go to different places:
+says: the dashboard. On a cloud instance or a VM with no desktop, your laptop
+reaches it through the SSH tunnel's `-L 8081:localhost:80`, at
+`http://alex.localhost:8081/`. The two paths go to different places:
 
 ```sh
 kubectl describe ingress clusterboard

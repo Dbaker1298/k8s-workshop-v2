@@ -143,7 +143,8 @@ version: Docker has no scheduler to refuse a container.
   `/` would collide. Say why a host under `localhost` looks wrong in a
   manifest, and why it works: your browser sends any `*.localhost` name to
   your own machine, and Traefik only reads the name.
-- Open `http://alex.localhost/`, as
+- Open `http://alex.localhost/`, or `http://alex.localhost:8081/` through an
+  SSH tunnel, as
   [Open a page in your browser](../../docs/setup.md#open-a-page-in-your-browser)
   says. Read `kubectl describe ingress clusterboard`: `/api` to API's pods, `/`
   to Web's.
