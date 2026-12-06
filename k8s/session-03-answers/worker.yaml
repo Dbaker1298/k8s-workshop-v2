@@ -1,0 +1,64 @@
+# Answers: k8s/session-03/worker.yaml with every TODO filled in, each filled field
+# under the TODO it answers. Homework 3 asks you to fill the skeletons without
+# these: read them after, not before. task session-3:load and task break:* use them.
+#
+# Worker: a Deployment of one replica, and nothing else. Worker listens on
+# nothing, so it has no ports and no Kubernetes Service, just as its compose
+# service had no ports. Its logs and its heartbeats are the only way to see it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: worker
+spec:
+  replicas: 1
+  selector:
+    # TODO: matchLabels.
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          # TODO: image. A student's own reference differs only in the repository.
+          image: platform1298/k8s-workshop:worker-v1.0.0
+          env:
+            - name: REPLICA_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: WORKER_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: WORKER_INTERVAL
+            # Worker reaches Db exactly as API does. Point PGHOST anywhere else
+            # and Worker points at the wrong Db, and says so in its logs.
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGHOST
+            - name: PGDATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password

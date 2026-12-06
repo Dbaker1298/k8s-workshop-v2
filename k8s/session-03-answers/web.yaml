@@ -1,0 +1,68 @@
+# Answers: k8s/session-03/web.yaml with every TODO filled in, each filled field
+# under the TODO it answers. Homework 3 asks you to fill the skeletons without
+# these: read them after, not before. task session-3:load and task break:* use them.
+#
+# Web: a Deployment of one replica, and a NodePort Kubernetes Service that opens
+# one port on every node of the cluster and sends what arrives there to Web. That
+# port is how your browser reaches the dashboard.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 1
+  selector:
+    # TODO: matchLabels.
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          # TODO: image. A student's own reference differs only in the repository.
+          image: platform1298/k8s-workshop:web-v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: API_URL
+          # Web's /healthz answers as long as nginx is up, and asks nothing of API,
+          # so one endpoint serves both probes. Ready: send it traffic. Alive: leave
+          # it running. Failing readiness takes a pod out of its Kubernetes Service;
+          # failing liveness restarts it.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  # TODO: type.
+  type: NodePort
+  # TODO: selector.
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

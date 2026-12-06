@@ -87,6 +87,35 @@ tasks:
     cmds:
       - scripts/cluster-down.sh
 
+  session-3:load:
+    desc: "Session 3: load Db, Web, Worker and the ConfigMap, with the db and web selectors left for you"
+    silent: true
+    env:
+      IMAGE_REPO: '{{.IMAGE_REPO}}'
+    cmds:
+      - scripts/session-3-load.sh
+
+  break:warm-up:
+    desc: "Break a running Deployment without saying how (DEPLOYMENT=api by default)"
+    silent: true
+    env:
+      DEPLOYMENT: '{{.DEPLOYMENT}}'
+    cmds:
+      - scripts/break.sh warm-up
+
+  break:answer:
+    desc: Say what the last break was, once you have diagnosed it
+    silent: true
+    cmds:
+      - scripts/break.sh answer
+
+  clear:
+    desc: Clear Clusterboard from your namespace, Db's data included, keeping your access
+    silent: true
+    prompt: This deletes Clusterboard from your namespace, Db's data included. Continue?
+    cmds:
+      - scripts/clear.sh
+
   supplement:check:
     desc: Check your own VM is ready for the supplements, and which track to use
     silent: true
