@@ -1,8 +1,8 @@
-# An Ingress: rules for Traefik, the ingress controller RKE2 runs on every node,
+# An Ingress: rules for Traefik, the ingress controller k3s runs on your node,
 # answering on port 80. Traefik reads every Ingress in the cluster and sends each
 # request to the Kubernetes Service whose rule matches its host and path. One port
-# for the whole cohort, told apart by name, where a NodePort gives each of you a
-# port of your own.
+# for every app on the cluster, told apart by name, where a NodePort gives each
+# Kubernetes Service a port of its own.
 #
 # Plain HTTP only. Traefik also answers on 443, but nothing here sets up TLS.
 apiVersion: networking.k8s.io/v1
@@ -17,10 +17,10 @@ spec:
   # more than one ingress controller, and naming it says which.
   ingressClassName: traefik
   rules:
-    # TODO: host. A name that is yours alone: <your namespace>.localhost. It
-    # looks wrong in a manifest, and is deliberate: your browser sends it through
-    # your forward. Your kubeconfig names your namespace. Fill it before the
-    # paths: a rule with no host matches every host, other students' too.
+    # TODO: host. alex.localhost, after your namespace. It looks wrong in a
+    # manifest, and is deliberate: your browser sends any *.localhost name to
+    # your own machine, where Traefik reads it. Fill it before the paths: a rule
+    # with no host matches every host, anyone else's too.
     - http:
         # TODO: paths. Every request whose path starts with /api (every API
         # route the dashboard calls does) to API, and everything else to Web.

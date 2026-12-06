@@ -37,41 +37,53 @@ Every change from Session 3's files is one of these:
   gaps again, because they are yours.
 
 Session 3's directory is unchanged and still applies on its own. The objects here
-share its names, so applying this directory over a running Session 3 updates
-them in place: Db keeps its claim, and the hit count carries on.
+share its names, so applying this directory over a running Session 3, as
+`task break:warm-up` left you, updates them in place: Db keeps its claim, and
+the hit count carries on.
 
 ## Fill in the TODOs
 
-- **secret.yaml, password**: the password of the Db running in your namespace,
-  if one is. Postgres set it when it first created its data, which is on the
-  claim this directory keeps, and a new password locks API and Worker out of Db.
-  If the instructor's warm-up filled an empty namespace, that Db's password is
-  not yours, so read it from the cluster rather than from memory:
-  `kubectl get secret db -o jsonpath='{.data.password}' | base64 -d`. With no Db
-  running, make one up.
+- **secret.yaml, password**: the password of the Db running in your namespace.
+  Postgres set it when it first created its data, which is on the claim this
+  directory keeps, and a new password locks API and Worker out of Db. The
+  warm-up made that password up, so read it from the cluster:
+  `kubectl get secret db -o jsonpath='{.data.password}' | base64 -d`. Append it
+  to `secret.yaml`, as in Session 3:
+
+  ```yaml
+  stringData:
+    password: "<the password>"
+  ```
+
 - **api.yaml, web.yaml, worker.yaml, image**: your images, at v1.0.0.
 - **api.yaml and web.yaml, limits**: each pod Burstable, and Web's memory at 64Mi.
   Db's and Worker's `resources:` show how they are written.
-- **ingress.yaml, host**: a name yours alone, `<your namespace>.localhost`. Your
-  namespace is `kubectl config view --minify -o jsonpath='{..namespace}'`. A host
-  under `localhost` looks like a mistake in a manifest; it is not. See below for
-  why.
+- **ingress.yaml, host**: `alex.localhost`, after your namespace. A host under
+  `localhost` looks like a mistake in a manifest; it is not. See below for why.
 - **ingress.yaml, paths**: requests for `/api` to API, everything else to Web. Run
   `kubectl explain ingress.spec.rules.http.paths` for the fields.
 
-Applied with its gaps open, the skeleton creates everything except the three
-Deployments with no image and the Ingress with no paths, one error each:
+Applied with its gaps open over the running Session 3, the skeleton updates
+what it can, and refuses the three Deployments with no image and the Ingress
+with no paths. Each Deployment's error is a long patch, which ends:
 
 ```
-Error from server (Invalid): error when creating "k8s/session-04/api.yaml": Deployment.apps "api" is invalid: spec.template.spec.containers[0].image: Required value
-Error from server (Invalid): error when creating "k8s/session-04/ingress.yaml": Ingress.networking.k8s.io "clusterboard" is invalid: spec.rules[0].http.paths: Required value
-Error from server (Invalid): error when creating "k8s/session-04/web.yaml": Deployment.apps "web" is invalid: spec.template.spec.containers[0].image: Required value
-Error from server (Invalid): error when creating "k8s/session-04/worker.yaml": Deployment.apps "worker" is invalid: spec.template.spec.containers[0].image: Required value
+for: "k8s/session-04/api.yaml": error when patching "k8s/session-04/api.yaml": Deployment.apps "api" is invalid: spec.template.spec.containers[0].image: Required value
 ```
+
+The Ingress is new, so its error is short:
+
+```
+Error from server (Invalid): error when creating "k8s/session-04/ingress.yaml": Ingress.networking.k8s.io "clusterboard" is invalid: spec.rules[0].http.paths: Required value
+```
+
+A warning that `secrets/db` is missing the `last-applied-configuration`
+annotation is harmless: the warm-up made the Secret with `kubectl create`, not
+`apply`, and kubectl adds the annotation itself.
 
 ## Apply it
 
-If Session 3 is still running, first ask its pods' quality of service class:
+First ask the quality of service class of the pods the warm-up deployed:
 
 ```sh
 kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
@@ -88,12 +100,12 @@ kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
 
 ```
 NAME                     QOS
-api-6cf5bc4984-9wsm5     Burstable
-api-6cf5bc4984-r4slg     Burstable
-api-6cf5bc4984-rhk6n     Burstable
-db-599676cd48-4pnxj      Guaranteed
-web-6c89549cd4-ln7w8     Burstable
-worker-7b5f9f79c-bw7w6   Burstable
+api-6cf5bc4984-b4fmb     Burstable
+api-6cf5bc4984-v4tfs     Burstable
+api-6cf5bc4984-v9556     Burstable
+db-599676cd48-4pqzm      Guaranteed
+web-6c89549cd4-tmg6c     Burstable
+worker-7b5f9f79c-z2rpr   Burstable
 ```
 
 Every pod was replaced, because a change to `resources:` changes the pod
@@ -122,8 +134,8 @@ using more than they requested. A BestEffort pod requested nothing, so it is
 always among them; a Guaranteed pod can never use more than it requested, so it
 never is. Priority, and how far over its request a pod is, order the rest.
 
-Db is Guaranteed because losing it takes API and Worker down too, and it cannot
-move nodes anyway. The others ask for about what they use, and may use a little
+Db is Guaranteed because losing it takes API and Worker down too, and its data
+ties it to one node anyway. The others ask for about what they use, and may use a little
 more. See what they use:
 
 ```sh
@@ -132,12 +144,12 @@ kubectl top pods
 
 ```
 NAME                     CPU(cores)   MEMORY(bytes)
-api-6cf5bc4984-bbxml     1m           6Mi
-api-6cf5bc4984-nxcp6     1m           4Mi
-api-6cf5bc4984-r2xfw     1m           4Mi
-db-599676cd48-mg7jg      2m           27Mi
-web-6c89549cd4-klbfz     1m           4Mi
-worker-7b5f9f79c-f7k29   1m           4Mi
+api-6cf5bc4984-b4fmb     1m           2Mi
+api-6cf5bc4984-v4tfs     1m           2Mi
+api-6cf5bc4984-v9556     1m           2Mi
+db-599676cd48-4pqzm      1m           27Mi
+web-6c89549cd4-tmg6c     1m           4Mi
+worker-7b5f9f79c-z2rpr   1m           1Mi
 ```
 
 `1m` is a thousandth of a CPU. `kubectl describe pod -l app=api` shows the
@@ -167,8 +179,10 @@ kubectl exec deploy/web -- sh -c 'head -c 100m /dev/zero | tail'
 command terminated with exit code 137
 ```
 
-Nothing in `tail` failed. The kernel killed it for passing Web's limit: 137 is
-128 plus 9, the kill signal. Every process in the container goes together,
+Or sometimes `143`. Nothing in `tail` failed. The kernel killed it for passing
+Web's limit: 137 is 128 plus 9, the kill signal. (143 is 128 plus 15, the
+polite stop signal: the kill reached the container's main process first, and
+your command was stopped with the rest.) Every process in the container goes together,
 nginx included, so Web itself was killed, and the kubelet restarted it.
 
 ```sh
@@ -178,7 +192,7 @@ kubectl describe pod -l app=web | grep -A 3 'Last State'
 
 ```
 NAME                   READY   STATUS    RESTARTS     AGE
-web-6c89549cd4-klbfz   1/1     Running   1 (6s ago)   72s
+web-6c89549cd4-tmg6c   1/1     Running   1 (8s ago)   90s
     Last State:     Terminated
       Reason:       OOMKilled
       Exit Code:    137
@@ -190,11 +204,12 @@ CPU limit is not killed, only held back, so it runs slower.
 
 ## A request no node can meet
 
-The nodes have 8GB of memory each. Ask for 16Gi for Worker, with a matching
-limit, since a request may not exceed its limit:
+Your node has a few gigabytes of memory, 8 if you followed setup. Ask for
+256Gi for Worker, far more than any VM of yours, with a matching limit, since a
+request may not exceed its limit:
 
 ```sh
-kubectl set resources deployment worker --requests=memory=16Gi --limits=memory=16Gi
+kubectl set resources deployment worker --requests=memory=256Gi --limits=memory=256Gi
 kubectl rollout status deployment/worker
 ```
 
@@ -210,20 +225,20 @@ kubectl get pods -l app=worker
 ```
 
 ```
-NAME                     READY   STATUS    RESTARTS   AGE
-worker-5b5678797-m4j4j   0/1     Pending   0          20s
-worker-7b5f9f79c-bw7w6   1/1     Running   0          66s
+NAME                      READY   STATUS    RESTARTS   AGE
+worker-6d58455d75-7tct5   0/1     Pending   0          15s
+worker-7b5f9f79c-z2rpr    1/1     Running   0          105s
 ```
 
 `kubectl describe pod` on the `Pending` one says why, under Events:
 
 ```
-0/5 nodes are available: 5 Insufficient memory. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.
+0/1 nodes are available: 1 Insufficient memory. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
 ```
 
-No node has 16Gi unreserved, so the scheduler has nowhere to put it. Heartbeats
-never stopped: a rolling update stops the old pod only once its replacement is
-ready, and this one never will be. Undo it:
+Your node does not have 256Gi unreserved, so the scheduler has nowhere to put
+it. Heartbeats never stopped: a rolling update stops the old pod only once its
+replacement is ready, and this one never will be. Undo it:
 
 ```sh
 kubectl rollout undo deployment/worker
@@ -232,7 +247,7 @@ kubectl rollout undo deployment/worker
 ## Scale API
 
 The dashboard asks API who is serving on each page load and each **Ask again**.
-Press it a few times: the replica name varies among three, each with its node.
+Press it a few times: the replica name varies among three, each on your node.
 Now ask for five replicas:
 
 ```sh
@@ -241,23 +256,25 @@ kubectl get pods -l app=api -o wide
 ```
 
 ```
-NAME                   READY   STATUS    RESTARTS   AGE    IP           NODE                          NOMINATED NODE   READINESS GATES
-api-6cf5bc4984-b4b2p   1/1     Running   0          11s    10.42.0.60   node-0                        <none>           <none>
-api-6cf5bc4984-bbxml   1/1     Running   0          112s   10.42.5.90   node-3                        <none>           <none>
-api-6cf5bc4984-bs226   1/1     Running   0          11s    10.42.1.96   node-1                        <none>           <none>
-api-6cf5bc4984-nxcp6   1/1     Running   0          2m9s   10.42.3.85   node-4                        <none>           <none>
-api-6cf5bc4984-r2xfw   1/1     Running   0          102s   10.42.4.91   node-2                        <none>           <none>
+NAME                   READY   STATUS    RESTARTS   AGE    IP            NODE      NOMINATED NODE   READINESS GATES
+api-6cf5bc4984-b2vt9   1/1     Running   0          11s    10.42.0.153   alex-vm   <none>           <none>
+api-6cf5bc4984-b4fmb   1/1     Running   0          106s   10.42.0.150   alex-vm   <none>           <none>
+api-6cf5bc4984-gks59   1/1     Running   0          11s    10.42.0.152   alex-vm   <none>           <none>
+api-6cf5bc4984-v4tfs   1/1     Running   0          116s   10.42.0.147   alex-vm   <none>           <none>
+api-6cf5bc4984-v9556   1/1     Running   0          95s    10.42.0.151   alex-vm   <none>           <none>
 ```
 
-The spread constraint prefers different nodes, but promises no number on any.
+All five on your one node. The spread constraint prefers different nodes, and
+you have one; it is a preference, so the scheduler places them anyway. On a
+cluster of several nodes, they would spread out, with no set number on any.
 Ask again a dozen times, and five replica names come back. Now one:
 
 ```sh
 kubectl scale deployment api --replicas=1
 ```
 
-Every answer comes from the same replica, on one node, as under compose. Put it
-back to three with `kubectl scale deployment api --replicas=3`.
+Every answer comes from the same replica, as under compose. Put it back to
+three with `kubectl scale deployment api --replicas=3`.
 
 `kubectl scale` changed the Deployment in the cluster, not `api.yaml`, which
 still says three; applying the directory again puts it back to three. The file is
@@ -265,39 +282,36 @@ what you keep in git, so at work you change the file and apply it.
 
 ## Route by path with an Ingress
 
-The NodePort gives each of you your own port, on every node. An Ingress shares
-one port, 80, across the cohort. Traefik, the ingress controller RKE2 runs on
-every node, reads every Ingress in the cluster and sends each request to the
-Kubernetes Service whose rule matches its host and path.
+The NodePort gives Web a port of its own, picked from a range. An Ingress
+shares one port, 80, among every app on the cluster, told apart by name and
+path. Traefik, the ingress controller k3s runs on your node, reads every
+Ingress in the cluster and sends each request to the Kubernetes Service whose
+rule matches its host and path.
 
-Everyone's rules share Traefik, so each needs a host its owner's alone, or two
-students' `/` would collide. The host in `ingress.yaml`,
-`<your namespace>.localhost`, looks wrong for a cluster, and is deliberate. Your
-browser resolves any name under `localhost` to your laptop, where the forward
-takes the request, host name and all, to port 80 on a node. Traefik never looks
-the name up: it only reads it.
+Everyone's rules share Traefik, so on a cluster shared by many people each
+needs a host its owner's alone, or two people's `/` would collide. Yours is
+`alex.localhost`, which looks wrong for a cluster, and is deliberate. Your
+browser, and curl, send any name under `localhost` to your own machine, host
+name and all, to port 80, where Traefik answers. Traefik never looks the name
+up: it only reads it.
 
 Apply the Ingress only once its host is set. A rule with no host matches every
-host, so a half-filled `ingress.yaml`, paths and no host, can take requests
-meant for other students' names. If you applied one, delete it at once with
+host, so a half-filled `ingress.yaml`, paths and no host, takes requests meant
+for any name. If you applied one, delete it at once with
 `kubectl delete ingress clusterboard`, then fill the host and apply again.
 
 ```sh
 kubectl get ingress
 ```
 
-Shown here for the namespace `alex`; yours names your own.
-
 ```
-NAME           CLASS     HOSTS              ADDRESS   PORTS   AGE
-clusterboard   traefik   alex.localhost               80      2m9s
+NAME           CLASS     HOSTS            ADDRESS   PORTS   AGE
+clusterboard   traefik   alex.localhost             80      2m9s
 ```
 
-Start the [Ingress forward](../../docs/browser-access.md#ingress), and open
-`http://<your namespace>.localhost:18081` in Chrome, Edge, or Firefox: the
-dashboard. `18081` is your laptop's end of the forward, which the cluster never
-sees; on the cluster, the whole cohort shares port 80. The two paths go to
-different places:
+Open `http://alex.localhost/` in Chrome, Edge, or Firefox, as
+[Open a page in your browser](../../docs/setup.md#open-a-page-in-your-browser)
+says: the dashboard. The two paths go to different places:
 
 ```sh
 kubectl describe ingress clusterboard
@@ -305,11 +319,11 @@ kubectl describe ingress clusterboard
 
 ```
 Rules:
-  Host              Path  Backends
-  ----              ----  --------
+  Host            Path  Backends
+  ----            ----  --------
   alex.localhost
-                    /api   api:http (10.42.3.85:8080,10.42.5.90:8080,10.42.4.91:8080 + 2 more...)
-                    /      web:http (10.42.3.86:8080)
+                  /api   api:http (10.42.0.150:8080,10.42.0.154:8080,10.42.0.155:8080)
+                  /      web:http (10.42.0.148:8080)
 ```
 
 Web serves the page, but its calls to `/api/served-by` now go from Traefik
@@ -317,33 +331,32 @@ straight to API, not through Web's nginx as on the NodePort. The longest matchin
 path wins, so `/api` is not swallowed by `/`. Both ways in work, with one hit
 count.
 
-On your Student VM, `<your namespace>.localhost` means the VM itself, so `curl`
-there names a node and sets the host instead:
+From your own VM, curl reaches it the same way:
 
 ```sh
-curl -H "Host: <your namespace>.localhost" http://10.200.0.10/
+curl http://alex.localhost/
 ```
 
 It prints Web's page, the HTML your browser starts from. A request matching no
 rule, such as a mistyped host or none at all, gets Traefik's
-`404 page not found`: try `curl http://10.200.0.10/`.
+`404 page not found`: try `curl http://127.0.0.1/`.
 
 `ingressClassName: traefik` says which ingress controller the rules are for.
 Traefik is this cluster's only one, and its class is the default, so an Ingress
 naming no class is given `traefik` and works anyway. Write it out regardless: on
 a cluster with two ingress controllers, an Ingress that names neither is a guess.
 
-There is no TLS in this workshop: the dashboard is plain `http://`. Traefik also
-answers on port 443, which no forward reaches. See it once, from your Student VM:
+There is no TLS in this course: the dashboard is plain `http://`. Traefik also
+answers on port 443. See it once, from your own VM:
 
 ```sh
-curl -vk https://10.200.0.10/
+curl -vk https://127.0.0.1/
 ```
 
 `-v` prints the TLS handshake, in lines starting `*`; `-k` lets curl carry on
 past a certificate it cannot verify. Look for the server certificate's subject
 and issuer: Traefik's own default certificate, issued for no name of yours and by
-no authority your Student VM trusts:
+no authority your VM trusts:
 
 ```
 *  subject: CN=TRAEFIK DEFAULT CERT
@@ -378,11 +391,13 @@ deployment "api" successfully rolled out
 ```
 
 Each line repeats while it waits. Keep pressing **Ask again**: for about half a
-minute the panel flips between purple and olive, then settles on olive. Nearly
-every request is answered: an old replica stops only once a new one has been
-ready ten seconds, so three replicas serve throughout. One request may still
-fail, with `502 Bad Gateway`: a stopping old replica can be sent a request before
-Traefik learns it is going. Preventing that is a production question.
+minute the panel flips between purple and olive, then settles on olive. Every
+request is answered: an old replica stops only once a new one has been ready
+ten seconds, so three replicas serve throughout. Asked through the Ingress
+three times a second, all 120 requests during this rollout got `200`. Under
+heavier traffic one may still fail, with `502 Bad Gateway`: a stopping old
+replica can be sent a request before Traefik learns it is going. Preventing that
+is a production question.
 
 ```sh
 kubectl get replicasets -l app=api -o wide
@@ -390,16 +405,15 @@ kubectl get replicasets -l app=api -o wide
 
 ```
 NAME             DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                                 SELECTOR
-api-55858b6c77   3         3         3       33s     api          platform1298/k8s-workshop:api-v2.0.0   app=api,pod-template-hash=55858b6c77
-api-5d5c98657c   0         0         0       4m55s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=5d5c98657c
-api-68bf5bddfc   0         0         0       5m18s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=68bf5bddfc
-api-6cf5bc4984   0         0         0       2m39s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=6cf5bc4984
+api-55858b6c77   3         3         3       49s     api          platform1298/k8s-workshop:api-v2.0.0   app=api,pod-template-hash=55858b6c77
+api-68bf5bddfc   0         0         0       4m52s   api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=68bf5bddfc
+api-6cf5bc4984   0         0         0       4m3s    api          platform1298/k8s-workshop:api-v1.0.0   app=api,pod-template-hash=6cf5bc4984
 ```
 
 A Deployment updates by making a new ReplicaSet for the new pod template,
 scaling it up and the old one down. The old ones stay, at zero, and make a
-rollback quick: Session 3's, Session 3's with its readiness probe on `/health`,
-and this directory's, which differs from Session 3's by its resources.
+rollback quick: Session 3's, which the warm-up deployed, and this directory's,
+which differs from it by its resources.
 `pod-template-hash` is the label each ReplicaSet adds to its pods, and the one
 `matchLabelKeys` spreads by.
 
@@ -410,17 +424,14 @@ kubectl rollout history deployment/api
 ```
 deployment.apps/api
 REVISION  CHANGE-CAUSE
+1         <none>
 2         <none>
-3         <none>
-4         <none>
-5         API v2.0.0
+3         API v2.0.0
 ```
 
-Each pod template is one revision, numbered in the order it was last used. 2 is
-Session 3's `/health` probe, 3 is Session 3's API, which was 1 until you put
-`/healthz` back, 4 is this directory's, and 5 is v2.0.0. Your numbers may differ
-with what you did in Session 3. Only v2.0.0 has a cause, because only it was
-annotated.
+Each pod template is one revision, numbered in the order it was last used. 1 is
+Session 3's API, from the warm-up, 2 is this directory's, and 3 is v2.0.0. Only
+v2.0.0 has a cause, because only it was annotated.
 
 Web and Worker update the same way, with `web=` and `worker=` and their own
 v2.0.0 tags. Web's badge is at the bottom of the page, and needs a reload, since
@@ -435,8 +446,8 @@ kubectl rollout undo deployment/api
 kubectl rollout status deployment/api
 ```
 
-The panel goes back to purple, one replica at a time, in about half a minute,
-with at most a request or so failing. `rollout undo` warns that it will not
+The panel goes back to purple, one replica at a time, in about half a minute;
+all 120 requests during it got `200` here. `rollout undo` warns that it will not
 update the annotation `kubectl apply` keeps: the file and the cluster now
 disagree, as the end of this section explains.
 
@@ -447,13 +458,12 @@ kubectl rollout history deployment/api
 ```
 deployment.apps/api
 REVISION  CHANGE-CAUSE
-2         <none>
-3         <none>
-5         API v2.0.0
-6         <none>
+1         <none>
+3         API v2.0.0
+4         <none>
 ```
 
-Revision 4 has become revision 6. A rollback is not a new version: it scales the
+Revision 2 has become revision 4. A rollback is not a new version: it scales the
 old ReplicaSet back up, and that pod template is renumbered as the newest. That
 works only because its image, `api-v1.0.0`, still exists and still means what it
 did. A pod template naming `latest` could not be rolled back, since `latest` now
@@ -472,38 +482,40 @@ kubectl get service
 
 ```
 NAME     TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
-api      ClusterIP      10.43.110.202   <none>        8080/TCP         5m55s
-db       ClusterIP      10.43.24.19     <none>        5432/TCP         5m54s
-web      NodePort       10.43.15.131    <none>        8080:32063/TCP   5m54s
-web-lb   LoadBalancer   10.43.72.141    <pending>     8080:30952/TCP   3m31s
+api      ClusterIP      10.43.63.148    <none>        8080/TCP         5m41s
+db       ClusterIP      10.43.74.95     <none>        5432/TCP         5m41s
+web      NodePort       10.43.71.88     <none>        8080:30839/TCP   5m41s
+web-lb   LoadBalancer   10.43.196.240   <pending>     8080:31871/TCP   4m53s
 ```
 
 `web-lb` asks for a load balancer. On a cloud, the cloud controller sees the
 request, has the cloud build one, and writes its address into `EXTERNAL-IP`.
-This cluster runs on AWS, but nothing connects it to AWS: its cloud controller is
-not AWS's, and ServiceLB, RKE2's stand-in for one, is switched off. So
-`EXTERNAL-IP` stays `<pending>` for as long as the Kubernetes Service exists.
+Your cluster has no cloud behind it, and ServiceLB, k3s's stand-in for one,
+is switched off (`disable: [servicelb]` in its config). So `EXTERNAL-IP` stays
+`<pending>` for as long as the Kubernetes Service exists.
 `kubectl describe service web-lb` shows no events: nothing failed, because
 nothing tried.
 
-For a real one, the cluster would need AWS's cloud controller running, the nodes
-started knowing a cloud controller will set them up, permission in AWS to build
-load balancers, and its subnets tagged so the controller knows which to use. And
-a load balancer the internet can reach would expose a cluster full of
-deliberately broken workloads, which is why this one has none.
+For a real one, the cluster would run on a cloud, with that cloud's controller
+running, the nodes started knowing a cloud controller will set them up,
+permission in the cloud to build load balancers, and its networks tagged so the
+controller knows which to use. ServiceLB fakes one differently: it answers on
+the node's own address, which is all one node can offer. The
+[supplement](../../curriculum/supplemental/index.html) turns it on.
 
-It still works. `8080:30952` shows a LoadBalancer Kubernetes Service is also a
-NodePort one. From your Student VM, `curl http://10.200.0.10:30952/`, with your
-own port, prints Web's page, as `web`'s port does. A load balancer is built on
-top of the node ports. Leave `web-lb` applied, and look again before you clean
-up: still pending.
+It still works. `8080:31871` shows a LoadBalancer Kubernetes Service is also a
+NodePort one. From your own VM, `curl http://localhost:31871/`, with your own
+port, prints Web's page, as `web`'s port does. A load balancer is built on top
+of the node ports. Leave `web-lb` applied, and look again before you clean up:
+still pending.
 
 ## Clean up
 
 At the end of the session:
 
 ```sh
-kubectl delete -f k8s/session-04/
+task clear
 ```
 
-That deletes the claim too, and with it Db's data.
+That deletes every Clusterboard object, and Db's claim, and with it Db's data.
+It keeps `student-token`, the Secret behind your kubeconfig.
