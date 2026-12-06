@@ -3,7 +3,7 @@
 After [Session 4](../sessions/session-04.md), and the last homework: one
 hands-on piece, one of writing, and one of rehearsal. Each names the
 [question bank](../interview/question-bank.md) entries it prepares you for. Most
-are now the production half, P1 to P15, and the memo in part 2 is where you
+are now the production half, P1 to P17, and the memo in part 2 is where you
 write your own answers to them.
 
 Plan on about four hours. If you have two, do the rollout in part 1 and a
@@ -122,7 +122,7 @@ are what you saw.
 
 ## 2. Write your production-readiness memo
 
-**Feeds:** P1 to P15, and the fourth part of your project story.
+**Feeds:** P1 to P17, and the fourth part of your project story.
 
 This course built a dev environment, and every interviewer who hears about it
 asks next: would you run it like that in production? Here you write the
