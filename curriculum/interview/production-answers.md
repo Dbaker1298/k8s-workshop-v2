@@ -210,3 +210,40 @@ it is going. Graceful shutdown in the program, which API already has: on SIGTERM
 it finishes in-flight requests before exiting. A `terminationGracePeriodSeconds`
 longer than both. And retries at the ingress for idempotent requests.
 
+### P16. Your cluster is one machine. What would a production cluster need to keep running through failures?
+
+**Model answer.** Ours survives nothing: one VM is the control plane, the only
+node, and Db's disk, so any failure of that machine stops everything. Production
+starts from the failures you must survive: a pod, a node, a zone, perhaps a
+region. Then every layer needs redundancy across them. The control plane: three
+or five nodes across zones, behind a load balancer (P10). The workers: across
+zones, with spare room, so the pods from a lost node or zone have somewhere to
+go. The workloads: at least two replicas of anything stateless, required to
+spread across nodes and zones, with PodDisruptionBudgets so maintenance never
+takes too many at once (P7, P14). The data: replicated, or managed outside the
+cluster, with backups you have restored (P1 to P3). The way in: a redundant load
+balancer and ingress. And the cluster's own state: etcd snapshots kept off the
+cluster, and a written, rehearsed procedure to rebuild from them. Then test it:
+drain nodes, kill a zone's nodes in a game day, and measure the recovery. HA
+nobody has tested is a hope.
+
+### P17. How would you harden the cluster itself? Have you worked to the CIS Benchmark or a STIG?
+
+**Model answer.** Not in this course: our k3s runs with its defaults, and the
+`admin` kubeconfig on the VM can do anything. Production work usually has to
+meet a standard. The CIS Kubernetes Benchmark, from the Center for Internet
+Security, is consensus guidance for the API server, etcd, the kubelet, and
+policies, in two levels, with distribution-specific versions; kube-bench checks
+a cluster against it. DISA's Security Technical Implementation Guides (STIGs)
+are the US Department of Defense's required configurations, with findings
+graded CAT I to III. Both cover the same ground: audit logging on the API server;
+no anonymous access; the kubelet's own authentication and authorization, and its
+read-only port off; Secrets encrypted at rest (ours are not, P4); etcd on TLS,
+with tight file permissions; RBAC to least privilege; Pod Security `restricted`
+(P5) and default-deny NetworkPolicies (P11); and the node's own operating system
+hardened to its benchmark or STIG too. Choosing a distribution built for it
+helps: k3s publishes a CIS hardening guide, and RKE2, its sibling, is built to
+pass the CIS Benchmark and has a DISA STIG of its own. Compliance is a process,
+not a setting: scan continuously, record each exception and why it was accepted,
+and keep the evidence for audits.
+

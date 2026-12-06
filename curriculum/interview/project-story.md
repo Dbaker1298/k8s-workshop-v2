@@ -158,6 +158,9 @@ production-readiness memo (homework 4) you can argue best.
   instead? (P1, P8, P15)
 - What is missing entirely: security, backups, observability, delivery? (P3, P4,
   P5, P11, P12, P13)
+- What a production-grade cluster adds that yours lacks: high availability and
+  fault tolerance, and hardening to a standard such as the CIS Benchmark or a
+  STIG. (P10, P16, P17)
 - One thing you would keep exactly as it is, and why.
 
 > _Your answer:_

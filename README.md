@@ -11,6 +11,14 @@ WSL2. By the end you should be able to say, and defend in an interview:
 > when it breaks. I can say what I would not run this way in production. TLS,
 > network policy, and a delivery pipeline are arguments here, not labs.
 
+**What the course leaves out.** Your cluster is one node: a dev environment, not
+a production-grade cluster. The course does not build or teach high availability
+or fault tolerance (several control plane nodes, workers across failure zones,
+replicated storage, a tested recovery), nor hardening to a compliance standard
+such as the CIS Kubernetes Benchmark or a DISA STIG. You learn to say what those
+would take, in an interview (P10, P16, and P17 in the
+[question bank](curriculum/interview/question-bank.md)), not to configure them.
+
 You should be comfortable in a terminal and able to read code. You do not need
 to have operated Kubernetes. You need Ubuntu 24.04 that you control, with
 `sudo`, on its own or under WSL2, with 4 CPUs, 8 GB of memory, and 30 GB of free

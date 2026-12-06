@@ -1,18 +1,18 @@
 # The question bank
 
-Twenty-eight questions an interviewer is likely to ask about this project:
-**D1 to D13** on how the dev environment works, and **P1 to P15** on running it
+Thirty questions an interviewer is likely to ask about this project:
+**D1 to D13** on how the dev environment works, and **P1 to P17** on running it
 in production. Each has four parts:
 
 - **The question**, as an interviewer would ask it.
 - **A model answer**: for D1 to D13, the points a strong answer makes, in your
-  words. For P1 to P15 it is in a file of its own, read after the memo, so it
+  words. For P1 to P17 it is in a file of its own, read after the memo, so it
   cannot be recited first.
 - **A weak answer**, so you can hear the difference in your own.
 - **The follow-up**, which tests whether you understood the first answer or only
   memorised it. Prepare it as carefully as the question.
 
-The homework cites these tags, `D1` to `P15`, to say which questions it prepares
+The homework cites these tags, `D1` to `P17`, to say which questions it prepares
 you for. Tags never change: a new question gets the next free number. **Source**
 lines name where in this repo the answer comes from.
 
@@ -23,7 +23,7 @@ what you would do instead: "we chose this, it failed like this, and in productio
 I would do that" sounds like someone who has run it.
 
 Your production-readiness memo (homework 4) is that half in your own words.
-P1 to P15 keep the question, the weak answer, and the follow-up here. The model
+P1 to P17 keep the question, the weak answer, and the follow-up here. The model
 answers are in [production-answers.md](production-answers.md): open it once the
 memo is written, compare, and do not rewrite the memo.
 
@@ -561,3 +561,40 @@ That depends on when the rest of the cluster stops sending them, which the
 
 **Source:** "Roll out v2.0.0" in `k8s/session-04/README.md`, `app/api/main.go`,
 the failed requests homework 4 counts.
+
+### P16. Your cluster is one machine. What would a production cluster need to keep running through failures?
+
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
+
+**A weak answer.** "Kubernetes is self-healing, so it handles failures," or "add
+more nodes."
+
+**The follow-up.** "Your three control plane nodes and all your workers are in
+one zone. What takes the cluster down?" A good answer: losing that zone, or
+anything the zone shares, such as its power or network. Spread the control plane
+across three zones, so losing one keeps a majority, and the workers too, with
+room in the others for the pods that move.
+
+**Source:** `docs/cluster.md`, the stranded Db in `k8s/session-03/README.md`,
+"What the course leaves out" in `README.md`.
+
+### P17. How would you harden the cluster itself? Have you worked to the CIS Benchmark or a STIG?
+
+**Model answer.** In [production-answers.md](production-answers.md), kept apart
+so homework 4's memo is yours: open it after the memo. Prepare the question, the
+weak answer, and the follow-up before then.
+
+**A weak answer.** "Kubernetes is secure by default," or "we ran a scanner once
+and it passed."
+
+**The follow-up.** "A benchmark check fails, and fixing it breaks a workload.
+What do you do?" A good answer: not skip it quietly. Fix the workload if you can;
+if not, record an exception: the check, the risk, who accepted it, and the
+control that makes up for it, and review it on a schedule. Auditors expect
+exceptions; they do not accept undocumented ones.
+
+**Source:** `scripts/cluster-up.sh` and `cluster/k3s-config.yaml`, which harden
+nothing beyond k3s's defaults, `docs/cluster.md`, "What the course leaves out"
+in `README.md`.
