@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds Clusterboard's three images and pushes them to a Docker Hub repository, each
-# for amd64 (the cluster nodes) and arm64 (a Student VM may be either), then checks
+# for amd64 and arm64 (a learner's own VM may be either), then checks
 # that every tag can be pulled without logging in.
 #
 # Usage: scripts/publish.sh
