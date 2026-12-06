@@ -96,12 +96,22 @@ tasks:
       - scripts/session-3-load.sh
 
   break:warm-up:
-    desc: "Break a running Deployment without saying how (DEPLOYMENT=api by default)"
+    desc: "Break a running Deployment without saying how (DEPLOYMENT=api by default; Session 3's Clusterboard first if your namespace is empty)"
     silent: true
     env:
       DEPLOYMENT: '{{.DEPLOYMENT}}'
+      IMAGE_REPO: '{{.IMAGE_REPO}}'
     cmds:
       - scripts/break.sh warm-up
+
+  break:round:
+    desc: "A troubleshooting round: Clusterboard with one unnamed failure, into your empty namespace (FAILURE=<name> to pick)"
+    silent: true
+    env:
+      FAILURE: '{{.FAILURE}}'
+      IMAGE_REPO: '{{.IMAGE_REPO}}'
+    cmds:
+      - scripts/break.sh round
 
   break:answer:
     desc: Say what the last break was, once you have diagnosed it
