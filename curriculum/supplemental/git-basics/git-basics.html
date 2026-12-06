@@ -353,11 +353,12 @@ https://github.com/Dbaker1298/git-practice/pull/7</pre>
 Open its address in your browser.</p>
 
 <p><strong>Read the check.</strong> A check named <strong>team-file</strong> makes sure the pull request adds only
-<code>team/<em>your-username</em>.md</code>, one line, no links. The first time, it waits until the maintainer lets it run. If it fails,
+<code>team/<em>your-username</em>.md</code>, one line, with no links, email addresses or HTML. Each time you push, it waits until the
+maintainer has read your change and lets it run. If it fails,
 open <strong>Details</strong>: it says what to fix. Fix the file, then:</p>
 <pre><code>git commit -am "Fix team/$me.md"
 git push</code></pre>
-<p>Pushing to the branch updates the pull request, and the check runs again.</p>
+<p>Pushing to the branch updates the pull request, and the check runs again, once the maintainer lets it.</p>
 
 <p><strong>Review someone else's.</strong></p>
 <pre><code>gh pr list
