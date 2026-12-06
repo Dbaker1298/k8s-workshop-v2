@@ -18,6 +18,18 @@ pace: each builds on the one before. By the end, each should be true of you.
   contains it. Leave that file modified, and do not commit it.
 - Your v1.0.0 images on Docker Hub, or the fallback repository,
   `platform1298/k8s-workshop`.
+- If your images are from before 6 December 2026, refresh API's. Its `/healthz`
+  changed then, and this session's readiness lessons rely on it: without it, a
+  probe times out where this session shows `503`. Your own images: pull the
+  course into your clone, then build and push API again, as in Session 2. The
+  fallback was republished; either way, have your node forget its old copy, so
+  it pulls the new one:
+
+  ```sh
+  sudo k3s crictl rmi <repository>:api-v1.0.0 <repository>:api-v2.0.0
+  ```
+
+  `crictl` says `no such image` for a tag your node never pulled. That is fine.
 - Your homework 2 mapping table, with its predictions marked.
 - Your Session 2 Deployment, API alone, running. If you deleted it, fill in
   `k8s/session-02/api.yaml` again and apply it: the first goal breaks it.

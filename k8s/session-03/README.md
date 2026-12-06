@@ -203,7 +203,8 @@ kubectl get pods --watch
 ```
 
 Within half a minute API's replicas go to `0/1`, still `Running`, with no
-restarts. `kubectl describe pod <one of them>` shows `Readiness probe failed: HTTP probe
+restarts. (A probe that times out instead of saying `503` means an API image
+from before 6 December 2026: see Session 3's "Before you start".) `kubectl describe pod <one of them>` shows `Readiness probe failed: HTTP probe
 failed with statuscode: 503`. (Describe one pod by name: with `-l app=api`,
 matching three, kubectl leaves the Events out.) The api Kubernetes Service has
 no ready replica to send to, so the dashboard's calls to API get

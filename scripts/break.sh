@@ -97,6 +97,10 @@ warm_up() {
   else
     deployment="${DEPLOYMENT:-api}"
   fi
+  case "$deployment" in
+    api | worker | web) ;;
+    *) die "warm-up breaks api, worker, or web, not $deployment" ;;
+  esac
   k get deployment "$deployment" >/dev/null 2>&1 ||
     die "there is no Deployment $deployment in your namespace to break"
   image="$(k get deployment "$deployment" -o jsonpath='{.spec.template.spec.containers[0].image}')"
@@ -137,7 +141,7 @@ pick_failure() {
 }
 
 round() {
-  local failure="${FAILURE:-}" node
+  local failure="${FAILURE:-}" node cpus
   if clusterboard_present; then
     die "your namespace still has Clusterboard in it. Clear it first: task clear"
   fi
@@ -183,15 +187,18 @@ round() {
       remember "selector-mismatch: the api Kubernetes Service selects app: api-server, a label no pod carries. Found on the describe rung, on the Kubernetes Service: its Endpoints are empty. Fixed by setting its selector to app: api."
       ;;
     pending-request)
+      # CPU, where Session 4's own exercise asks for memory: the same failure in a
+      # form you have not seen. Four times what the node has, so it fits nowhere.
+      cpus="$(kubectl --context admin get nodes -o jsonpath='{.items[0].status.capacity.cpu}')"
       plant "$staged/web.yaml" "          ports:
             - name: http
               containerPort: 8080" "          resources:
             requests:
-              cpu: \"16\"
+              cpu: \"$((cpus * 4))\"
           ports:
             - name: http
               containerPort: 8080"
-      remember "pending-request: Web requests 16 CPUs, more than your node has. Found on the describe rung, in Web's pod's Events: Insufficient cpu. Fixed by removing the request."
+      remember "pending-request: Web requests $((cpus * 4)) CPUs, four times what your node has. Found on the describe rung, in Web's pod's Events: Insufficient cpu. Fixed by removing the request."
       ;;
     oom-kill | stranded-pvc) ;;
   esac
