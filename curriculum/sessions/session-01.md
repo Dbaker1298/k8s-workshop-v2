@@ -203,11 +203,13 @@ Db, dying and restarting over and over. You cause it yourself.
     ```
     Worker v1.0.0 starting as replica ... on ...: Db is postgres:5432, database clusterboard, user clusterboard; a heartbeat every 5s
     create heartbeats table: failed to connect to `user=clusterboard database=clusterboard`:
-    	hostname resolving error: lookup postgres on 127.0.0.11:53: no such host
+    	hostname resolving error: lookup postgres on 127.0.0.11:53: server misbehaving
     ```
 
-    Docker's DNS has no `postgres`. If the lookup hangs instead, the second
-    line is `no answer from Db at postgres:5432 within 10s`.
+    Docker's DNS has no `postgres`, and asks your own VM's DNS server, which
+    has none either. Some DNS servers say so as `no such host` instead of
+    `server misbehaving`. If the lookup hangs, the second line is
+    `no answer from Db at postgres:5432 within 10s`.
 
 - Resolved on the **logs** rung. The first line is the fastest route: Worker
   names the Db it wants before failing to find it.
@@ -227,8 +229,9 @@ Db, dying and restarting over and over. You cause it yourself.
   docker run --name oom-demo --memory 32m clusterboard:web-v1.0.0 sh -c 'head -c 100m /dev/zero | tail'
   ```
 
-  It prints `Killed` and stops. `/dev/zero` has no line breaks, so `tail` holds
-  everything it reads in memory until the kernel kills it at the limit.
+  It prints `Killed`, once or twice, and stops. `/dev/zero` has no line breaks,
+  so `tail` holds everything it reads in memory until the kernel kills the
+  container's processes at the limit.
 - Find out what killed it, as if you had not been watching:
 
   ```sh
