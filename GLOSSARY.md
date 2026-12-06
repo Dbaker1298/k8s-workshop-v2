@@ -330,7 +330,13 @@ _Avoid_: assignment, exercise, lab
 Optional hands-on work after a session, done alone on an **own VM**, that goes below
 what the session shows, such as reading a container from the kernel's side. Not
 homework: nothing reviews it.
-_Avoid_: lesson, extra credit, bonus lab
+_Avoid_: lesson, extra credit, bonus lab; using it for **pre-work**
+
+**Pre-work**:
+Optional hands-on work before Session 1, for a learner who lacks a skill the course
+assumes. Git basics is pre-work, not a supplement: it goes beside the course, not
+below a session.
+_Avoid_: supplement, Session 0, prerequisite course
 
 **Lab**:
 Hands-on work done during a session, on the learner's own VM: under compose in
@@ -377,4 +383,27 @@ _Avoid_: report, writeup, postmortem
 **Course repo**:
 The public repository a learner forks, `Dbaker1298/k8s-workshop-v2`. Every piece of
 learner-facing content is authored here.
-_Avoid_: student repo, main repo
+_Avoid_: student repo, main repo, practice repo
+
+## Git
+
+**Practice repo**:
+The public repository `Dbaker1298/git-practice`, where a learner opens a first pull
+request during Git basics. Mistakes there cost nothing; the maintainer reviews every
+pull request.
+_Avoid_: course repo, test repo, sandbox
+
+**Fork**:
+A learner's own copy, on GitHub, of a repository they cannot push to: the course repo
+or the practice repo. Their work is pushed there.
+_Avoid_: clone (that is the copy on the own VM), copy
+
+**Remote**:
+A named address of a repository that a clone fetches from or pushes to. A learner's
+clone of the course repo has two: `origin`, their fork, where they push, and
+`upstream`, the course repo, where new material comes from.
+_Avoid_: server, GitHub (when the remote is meant)
+
+**Pull request**:
+A request to merge one branch into another, reviewed before it reaches `main`.
+_Avoid_: PR in prose (fine in commands and headings), merge request
