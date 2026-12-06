@@ -88,11 +88,13 @@ wait_for 60 "k3s has written its admin kubeconfig" sudo test -s /etc/rancher/k3s
 sudo cat /etc/rancher/k3s/k3s.yaml >"$admin"
 
 as_admin() { KUBECONFIG="$admin" kubectl "$@"; }
-traefik_hostport() {
-  as_admin -n kube-system get deployment traefik \
-    -o jsonpath="{.spec.template.spec.containers[0].ports[?(@.name==\"$1\")].hostPort}"
+# Traefik on the node's network, listening on 80 and 443 (cluster/traefik-config.yaml).
+traefik_field() { as_admin -n kube-system get deployment traefik -o jsonpath="$1"; }
+traefik_port() { traefik_field "{.spec.template.spec.containers[0].ports[?(@.name==\"$1\")].containerPort}"; }
+traefik_on_80_and_443() {
+  [ "$(traefik_field '{.spec.template.spec.hostNetwork}')" = true ] &&
+    [ "$(traefik_port web)" = 80 ] && [ "$(traefik_port websecure)" = 443 ]
 }
-traefik_on_80_and_443() { [ "$(traefik_hostport web)" = 80 ] && [ "$(traefik_hostport websecure)" = 443 ]; }
 
 wait_for 120 "the node is Ready" as_admin wait node --all --for=condition=Ready --timeout=1s
 wait_for 180 "Traefik is configured for ports 80 and 443" traefik_on_80_and_443

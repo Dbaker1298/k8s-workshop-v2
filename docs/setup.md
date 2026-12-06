@@ -7,10 +7,10 @@ Do the steps in order. Each ends with a **Check**: what you should see. If you s
 ## What you need
 
 - **Ubuntu 24.04**, either installed on a machine or VM of its own, or as Ubuntu under WSL on Windows 10 or 11. A cloud instance works too. Other Linux distributions and versions may work, but the course is tested on Ubuntu 24.04.
-- **4 CPUs, 8 GB of memory, and 30 GB of free disk** for Ubuntu, before you start. Setup uses about 5 GB of it; `task check` wants 25 GB left after. On WSL, that means a PC with at least 16 GB: WSL gets half of it.
+- **4 CPUs, 8 GB of memory, and 30 GB of free disk** for Ubuntu, before you start. Setup uses about 5 GB of it; `task check` wants 25 GB left after. On WSL, that means a PC with at least 16 GB: WSL gets half of it, and [WSL step 2](#wsl-2-update-wsl-and-give-ubuntu-its-share) sets that share.
 - **`sudo`**: you are the administrator of this machine.
 - **A GitHub account**, to keep your work in your own fork of this repo.
-- **A Docker Hub account**, free, for Session 2's push.
+- **A Docker Hub account**, free, for Session 2's push. You sign in to it then, with an access token, as [Images](images.md) shows.
 
 Both amd64 (Intel and AMD) and arm64 machines work.
 
@@ -50,7 +50,7 @@ grep VERSION= /etc/os-release
 
 It must print `VERSION="24.04` and a point release, such as `24.04.3 LTS`.
 
-## WSL: 2. Update WSL, and turn on systemd
+## WSL: 2. Update WSL, and give Ubuntu its share
 
 Docker and k3s run as **systemd** services. Ubuntu 24.04 under WSL turns systemd on by itself, and an up-to-date WSL is what lets it.
 
@@ -59,6 +59,14 @@ In **PowerShell** (not as administrator):
 ```powershell
 wsl --update
 ```
+
+Then tell WSL what to give Ubuntu: 4 CPUs and 8 GB of memory, what the course needs. They go in WSL's settings file, `.wslconfig`, in your Windows home folder ([Microsoft: WSL settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#wslconfig)). This writes the file if you have none, and opens yours in Notepad if you do:
+
+```powershell
+if (Test-Path "$env:USERPROFILE\.wslconfig") { notepad "$env:USERPROFILE\.wslconfig" } else { Set-Content -Path "$env:USERPROFILE\.wslconfig" -Value "[wsl2]`r`nmemory=8GB`r`nprocessors=4" }
+```
+
+If Notepad opens, your `.wslconfig` already has settings: keep them. Add `memory=8GB` and `processors=4` on lines of their own under its `[wsl2]` line, changing any `memory` or `processors` line already there, then save and close Notepad. Leave any `networkingMode` line as it is: the course works with either.
 
 ```powershell
 wsl --shutdown
@@ -72,7 +80,15 @@ Then open Ubuntu again. From now on, every command in this guide runs in Ubuntu 
 ps -p 1 -o comm=
 ```
 
-It must print `systemd`. If it prints `init`, turn systemd on:
+It must print `systemd`. Then:
+
+```sh
+nproc && free -g | awk '/Mem/ {print $2}'
+```
+
+It must print `4`, then `7` or `8`: Linux counts a little of the 8 GB for itself.
+
+If the first check printed `init`, turn systemd on:
 
 ```sh
 printf '[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf
@@ -284,7 +300,7 @@ Lines marked `NOTE` are fine. Every line marked `FIX` says what to do: do it, th
 Sessions name a page to open, such as Clusterboard at `http://localhost:8000` or your Ingress at `http://alex.localhost/`. Where your browser is depends on your own VM:
 
 - **An Ubuntu desktop:** its own browser. Every address works as written.
-- **WSL:** your Windows browser. WSL passes `localhost` addresses through to Ubuntu, so `http://localhost:8000` works as written. To reach your Ingress if `http://alex.localhost/` doesn't open, test it from Ubuntu with `curl http://alex.localhost/`.
+- **WSL:** your Windows browser. WSL passes `localhost` addresses through to Ubuntu, so every address works as written, `http://alex.localhost/` included.
 - **A cloud instance, or a VM with no desktop:** your laptop's browser, through an SSH tunnel. Connect with:
 
   ```sh
@@ -297,7 +313,7 @@ For `*.localhost` addresses, use Chrome, Edge, or Firefox: each sends them to yo
 
 ## Each time you come back
 
-1. Open Ubuntu, or your own VM's terminal. Docker and k3s start by themselves.
+1. Open Ubuntu, or your own VM's terminal. Docker and k3s start by themselves: give k3s a minute before your first `kubectl`. On WSL, Ubuntu shuts down a little after you close its last window, so this happens each time you open it.
 2. Get the course's latest material, then bring it into your branch:
 
    ```sh
@@ -331,7 +347,7 @@ Run `task check` first: most problems show up there, with what to do.
 | `Docker is installed but not running` | Docker stopped | `sudo systemctl start docker` |
 | `permission denied` from `docker` | The `docker` group isn't applied yet | Open a new terminal, or on an Ubuntu desktop, log out and back in. If that fails, redo the `usermod` line of [step 3](#3-install-docker-engine) |
 | `talking to Docker Desktop` | Docker Desktop's WSL integration is on | Turn it off, as at the start of [step 3](#3-install-docker-engine) |
-| `systemd is not running` | WSL started Ubuntu without systemd | [WSL step 2](#wsl-2-update-wsl-and-turn-on-systemd) |
+| `systemd is not running` | WSL started Ubuntu without systemd | [WSL step 2](#wsl-2-update-wsl-and-give-ubuntu-its-share) |
 | `kubectl is k3s's own` | k3s linked its `kubectl` before you installed one | [Step 4](#4-install-kubectl), then `task cluster:up` |
 | `KUBECONFIG is set` | A setting from elsewhere overrides `~/.kube/config` | `unset KUBECONFIG`, and remove the line that sets it from `~/.bashrc` |
 | `task: command not found` | Task's folder isn't on your path yet | Run `. ~/.profile`, as in [step 5](#5-install-task) |

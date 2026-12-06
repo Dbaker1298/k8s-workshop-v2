@@ -22,10 +22,14 @@ keep their work.
   metrics-server, so the manifests work unchanged. It runs as a systemd service,
   which Ubuntu 24.04 under WSL now has too, so both tracks set up the same way.
   The supplements already used it.
-- **ServiceLB off, Traefik on hostPorts 80 and 443.** Session 4's lesson is a
-  LoadBalancer that never gets an address, which ServiceLB would give it. With
-  ServiceLB off, Traefik would have no port 80 either, so
-  `cluster/traefik-config.yaml` gives it hostPorts, as RKE2 ran it on every node.
+- **ServiceLB off, Traefik on the node's network, on 80 and 443.** Session 4's
+  lesson is a LoadBalancer that never gets an address, which ServiceLB would give
+  it. With ServiceLB off, Traefik would have no port 80 either, so
+  `cluster/traefik-config.yaml` runs it with `hostNetwork`, listening on 80 and
+  443 as RKE2 ran it on every node. hostPorts were tried first and work on
+  Ubuntu, but a hostPort is an iptables rule with no listening socket, and WSL's
+  default NAT networking passes a port to Windows only when something listens on
+  it: a Windows browser couldn't reach the Ingress. With `hostNetwork` it can.
 - **Learners work as `alex`, not as the administrator.** `task cluster:up`
   applies the namespace `alex` and its `edit` RoleBinding from
   `session-2-rbac.yaml`, and makes a context for its ServiceAccount the current
@@ -46,7 +50,10 @@ keep their work.
 - No instructor. Failures the instructor planted in Sessions 3 and 4 become
   scripts the learner runs (#80).
 - A learner's browser reaches pages directly on an Ubuntu desktop, through WSL's
-  localhost forwarding, or through an SSH tunnel to a VM with no desktop. Nothing
-  forwards through AWS.
+  localhost forwarding (tested under NAT networking, from Edge on Windows), or
+  through an SSH tunnel to a VM with no desktop. Nothing forwards through AWS.
+- Traefik runs as root with only `NET_BIND_SERVICE`, on the node's network. On a
+  learner's own one-user VM that is no wider than the `admin` context they hold
+  anyway.
 - ADRs 0003, 0004 and 0005 are superseded. ADR 0005's lesson changes that
   depended on the private five-node cluster are revisited in #80.
