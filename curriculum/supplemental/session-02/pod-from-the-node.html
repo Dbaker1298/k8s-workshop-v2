@@ -75,8 +75,9 @@ uses the fallback; put your own in its place if you like. Ask Docker for the ima
 docker pull -q "$IMG"
 docker image ls --digests "$IMG"</code></pre>
 <pre class="output">docker.io/platform1298/k8s-workshop:api-v1.0.0
-REPOSITORY                  TAG          DIGEST                                                                    IMAGE ID       CREATED       SIZE
-platform1298/k8s-workshop   api-v1.0.0   sha256:c63d6bc2b8095d1152c75f7abc22d545768e67711f3ce82cc97a41cd638dc236   c63d6bc2b809   2 hours ago   15.2MB</pre>
+REPOSITORY                  TAG          DIGEST                     IMAGE ID       CREATED       SIZE
+platform1298/k8s-workshop   api-v1.0.0   sha256:c63d6bc2b8095d11…   c63d6bc2b809   2 hours ago   15.2MB</pre>
+<p>The digest is shortened here; yours is printed in full.</p>
 
 <p>Deploy API in <code>default</code> with Session 2's manifest, filling its TODO with this image on the way, and ask the node's containerd:</p>
 <pre><code>sed "s|image: \"\"|image: \"$IMG\"|" k8s/session-02/api.yaml | kubectl --context admin apply -f -
