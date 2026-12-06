@@ -300,7 +300,7 @@ Lines marked `NOTE` are fine. Every line marked `FIX` says what to do: do it, th
 Sessions name a page to open, such as Clusterboard at `http://localhost:8000` or your Ingress at `http://alex.localhost/`. Where your browser is depends on your own VM:
 
 - **An Ubuntu desktop:** its own browser. Every address works as written.
-- **WSL:** your Windows browser. WSL passes `localhost` addresses through to Ubuntu, so every address works as written, `http://alex.localhost/` included.
+- **WSL:** your Windows browser. WSL passes `localhost` addresses through to Ubuntu, so every address works as written, `http://alex.localhost/` included, except a NodePort: see below.
 - **A cloud instance, or a VM with no desktop:** your laptop's browser, through an SSH tunnel. Connect with:
 
   ```sh
@@ -310,6 +310,20 @@ Sessions name a page to open, such as Clusterboard at `http://localhost:8000` or
   While that connection is open, `http://localhost:8000` on your laptop is port 8000 on your own VM, and `http://alex.localhost:8081/` is your Ingress. Add another `-L` for any other port a Session names.
 
 For `*.localhost` addresses, use Chrome, Edge, or Firefox: each sends them to your own machine, with no setup.
+
+### A NodePort
+
+From Session 3, Clusterboard's dashboard is on a **NodePort**, a port such as `30876` that Kubernetes picks, shown in `kubectl get service web` as `8080:30876/TCP`. Use your own port in place of `30876`:
+
+- **An Ubuntu desktop:** `http://localhost:30876`.
+- **WSL:** not `localhost`. WSL passes on only ports a program listens on, and nothing listens on a NodePort: it is rules in the kernel that hand connections to a pod. Use Ubuntu's own address instead, the first one this prints:
+
+  ```sh
+  hostname -I
+  ```
+
+  Then open `http://172.25.141.104:30876`, with that address and your port. The address changes each time WSL starts, so look it up each time.
+- **A cloud instance, or a VM with no desktop:** add `-L 8082:localhost:30876` to your SSH connection, and open `http://localhost:8082`. The tunnel connects on your own VM, where `localhost` reaches the NodePort. If the NodePort changes, because the Kubernetes Service was made again, reconnect with the new one.
 
 ## Each time you come back
 

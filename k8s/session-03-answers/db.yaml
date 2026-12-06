@@ -1,0 +1,101 @@
+# Answers: k8s/session-03/db.yaml with every TODO filled in, each filled field
+# under the TODO it answers. Homework 3 asks you to fill the skeletons without
+# these: read them after, not before. task session-3:load and task break:* use them.
+#
+# Db: Postgres, as a Deployment of one replica, with its data on a
+# PersistentVolumeClaim, and a Kubernetes Service named db that API and Worker
+# reach it by. Three objects, so three documents, separated by ---.
+#
+# The claim asks for storage; the local-path StorageClass satisfies it with a
+# directory on whichever node Db's pod first runs on, and that directory never
+# moves. See docs/adr/0001-local-path-storage-for-postgres.md for why.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  labels:
+    app: db
+spec:
+  # local-path is also the cluster's default StorageClass, so this line changes
+  # nothing. It is here so that the choice, and what it costs, is visible.
+  storageClassName: local-path
+  # One node at a time may mount it, and local-path offers nothing else.
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  labels:
+    app: db
+spec:
+  replicas: 1
+  # Stop the old pod before starting its replacement. The default, RollingUpdate,
+  # starts the new pod first, and two Postgres servers must never share one data
+  # directory.
+  strategy:
+    type: Recreate
+  selector:
+    # TODO: matchLabels.
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: db
+          # The same image as the db compose service, pinned by digest.
+          image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # The postgres image creates its database and user on first start, from
+          # its own variable names, so the ConfigMap's values are read under those.
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGDATABASE
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: clusterboard
+                  key: PGUSER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          # TODO: claimName.
+          persistentVolumeClaim:
+            claimName: db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels:
+    app: db
+spec:
+  # A ClusterIP Kubernetes Service is reachable only from inside the cluster,
+  # under its name. ClusterIP is the default type, written out for contrast with
+  # web.yaml.
+  type: ClusterIP
+  # TODO: selector.
+  selector:
+    app: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
