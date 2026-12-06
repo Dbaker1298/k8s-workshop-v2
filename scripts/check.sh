@@ -137,7 +137,11 @@ if [ -n "${KUBECONFIG:-}" ]; then
   fix "KUBECONFIG is set in this shell, to $KUBECONFIG, so kubectl ignores ~/.kube/config" \
     "Run: unset KUBECONFIG, and remove any line setting it from ~/.bashrc"
 fi
-if ! systemctl is-active --quiet k3s 2>/dev/null; then
+k3s_state="$(systemctl is-active k3s 2>/dev/null || true)"
+if [ "$k3s_state" = activating ]; then
+  fix "k3s is still starting, as it does for a minute after Ubuntu starts" \
+    "Wait a minute, then run task check again"
+elif [ "$k3s_state" != active ]; then
   if command -v k3s >/dev/null 2>&1; then
     fix "k3s is installed but not running" "Run: sudo systemctl start k3s"
   else

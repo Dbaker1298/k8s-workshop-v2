@@ -60,13 +60,13 @@ In **PowerShell** (not as administrator):
 wsl --update
 ```
 
-Then tell WSL what to give Ubuntu: 4 CPUs and 8 GB of memory, what the course needs. This writes WSL's settings file, `.wslconfig`, in your Windows home folder ([Microsoft: WSL settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#wslconfig)):
+Then tell WSL what to give Ubuntu: 4 CPUs and 8 GB of memory, what the course needs. They go in WSL's settings file, `.wslconfig`, in your Windows home folder ([Microsoft: WSL settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#wslconfig)). This writes the file if you have none, and opens yours in Notepad if you do:
 
 ```powershell
-Set-Content -Path "$env:USERPROFILE\.wslconfig" -Value "[wsl2]`r`nmemory=8GB`r`nprocessors=4"
+if (Test-Path "$env:USERPROFILE\.wslconfig") { notepad "$env:USERPROFILE\.wslconfig" } else { Set-Content -Path "$env:USERPROFILE\.wslconfig" -Value "[wsl2]`r`nmemory=8GB`r`nprocessors=4" }
 ```
 
-If you already have a `.wslconfig`, don't replace it: open it in Notepad (`notepad "$env:USERPROFILE\.wslconfig"`) and add `memory=8GB` and `processors=4` under its `[wsl2]` line instead. Leave any `networkingMode` line as it is: the course works with either.
+If Notepad opens, your `.wslconfig` already has settings: keep them. Add `memory=8GB` and `processors=4` on lines of their own under its `[wsl2]` line, changing any `memory` or `processors` line already there, then save and close Notepad. Leave any `networkingMode` line as it is: the course works with either.
 
 ```powershell
 wsl --shutdown
@@ -313,7 +313,7 @@ For `*.localhost` addresses, use Chrome, Edge, or Firefox: each sends them to yo
 
 ## Each time you come back
 
-1. Open Ubuntu, or your own VM's terminal. Docker and k3s start by themselves.
+1. Open Ubuntu, or your own VM's terminal. Docker and k3s start by themselves: give k3s a minute before your first `kubectl`. On WSL, Ubuntu shuts down a little after you close its last window, so this happens each time you open it.
 2. Get the course's latest material, then bring it into your branch:
 
    ```sh
