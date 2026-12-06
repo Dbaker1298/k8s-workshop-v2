@@ -23,7 +23,8 @@ git config --global init.defaultBranch main</code></pre>
 <tr><td><code>git status</code></td><td>What changed, what is staged</td><td>Always safe. Run it often.</td></tr>
 <tr><td><code>git diff</code></td><td>Changes not yet staged</td><td>Read before you commit</td></tr>
 <tr><td><code>git add FILE</code></td><td>Stage a change for the next commit</td><td>You choose what is saved</td></tr>
-<tr><td><code>git add -A</code></td><td>Stage every change, new files too</td><td>Never an ignored file</td></tr>
+<tr><td><code>git add -A</code></td><td>Stage every change, new files too</td><td>Never an ignored file, but a tracked one, yes</td></tr>
+<tr><td><code>git diff --cached</code></td><td>What is staged: the next commit</td><td>Read before you commit</td></tr>
 <tr><td><code>git commit -m "why"</code></td><td>Save the staged changes</td><td>One version, with a reason</td></tr>
 <tr><td><code>git commit -am "why"</code></td><td>Stage every changed file, and commit</td><td>Shortcut; skips new files</td></tr>
 <tr><td><code>git log --oneline --graph</code></td><td>History, newest first</td><td>Who changed what, and when</td></tr>
@@ -39,7 +40,9 @@ git config --global init.defaultBranch main</code></pre>
 </table>
 
 <h2>Keep secrets out</h2>
-<p>List files git must never see, such as <code>.env</code>, in <code>.gitignore</code>. A secret once committed stays in the history:
+<p>List files git must never see, such as <code>.env</code>, in <code>.gitignore</code>. It protects only files git isn't tracking yet: a
+tracked one, such as the course's <code>k8s/session-03/secret.yaml</code>, is still staged by <code>git add -A</code>. Read <code>git status</code>
+before every commit, and <code>git restore --staged FILE</code> what must not go. A secret once committed stays in the history:
 change it or revoke it first, then clean up.</p>
 
 <h2>Branches</h2>
@@ -88,8 +91,11 @@ change it or revoke it first, then clean up.</p>
 <pre><code>cd ~/k8s-workshop-v2</code></pre>
 <pre><code>git switch main &amp;&amp; git pull --ff-only upstream main &amp;&amp; git push origin main</code></pre>
 <pre><code>git switch my-work &amp;&amp; git merge main</code></pre>
-<p>Keep your work in your fork:</p>
-<pre><code>git add -A &amp;&amp; git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
+<p>Keep your work in your fork. Stage it all, except the Secret manifests, which hold Db's password from Session 3 on:</p>
+<pre><code>git add -A &amp;&amp; git restore --staged 'k8s/*/secret.yaml'</code></pre>
+<pre><code>git status</code></pre>
+<p>No <code>secret.yaml</code> may be under <code>Changes to be committed</code>. Then:</p>
+<pre><code>git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
 
 <p>Practice repo: <a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a>.
 Source: <a href="https://git-scm.com/book/en/v2">Pro Git</a>.</p>

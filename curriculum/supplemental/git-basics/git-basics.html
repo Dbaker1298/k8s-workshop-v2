@@ -174,8 +174,15 @@ Changes to be committed:
 </pre>
 <pre><code>git commit -m "Ignore .env"</code></pre>
 <p><strong>Why:</strong> <code>.gitignore</code> lists files git acts as if it can't see. <code>git add -A</code> stages every change in the repo,
-new files too, but never an ignored one: that is what makes it safe, and the course uses it. The course repo ignores its
-<code>.env</code> the same way.</p>
+new files too, but never an ignored one. The course repo ignores its <code>.env</code> the same way.</p>
+<p><strong>But only files git isn't keeping yet.</strong> A file already tracked, or already staged, is not protected by
+<code>.gitignore</code>. From Session 3, the course has you write Db's password into <code>k8s/session-03/secret.yaml</code>, a tracked
+file: <code>git add -A</code> stages it. So before every commit, read what is staged, and unstage what must not go:</p>
+<pre><code>git status
+git diff --cached
+git restore --staged FILE</code></pre>
+<p><code>git diff --cached</code> is <code>git diff</code> for what is staged: exactly what the next commit holds. Staged a new <code>.env</code>
+by mistake? <code>git restore --staged .env</code>, then add it to <code>.gitignore</code>.</p>
 <div class="callout stop">
 <p><strong>A secret once committed is in the history for good,</strong> even if a later commit deletes the file, and pushing it
 publishes it. If it happens, treat the secret as leaked: change the password or revoke the token first, then clean up.</p>
@@ -368,7 +375,11 @@ and <strong>Create pull request</strong>. GitHub makes the fork and the branch f
 
 <h2 id="merged">10. When yours is merged</h2>
 
-<p>The maintainer squash-merges it: your commit arrives on upstream's <code>main</code> as one new commit. Bring it in, the same way as in section 8:</p>
+<p>The maintainer squash-merges it: your commit arrives on upstream's <code>main</code> as one new commit. Coming back days later, in a new
+terminal? Go back to the practice clone, and set <code>$me</code> again:</p>
+<pre><code>cd ~/git-practice
+me=$(gh api user --jq .login)</code></pre>
+<p>Then bring it in, the same way as in section 8:</p>
 <pre><code>git switch main
 git pull --ff-only upstream main
 git push origin main
@@ -396,13 +407,17 @@ the warning is safe to ignore. If it refuses instead, with <code>not fully merge
 <pre><code>cd ~/k8s-workshop-v2
 git switch main &amp;&amp; git pull --ff-only upstream main &amp;&amp; git push origin main
 git switch my-work &amp;&amp; git merge main
-git add -A &amp;&amp; git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
+git add -A &amp;&amp; git restore --staged 'k8s/*/secret.yaml'
+git status
+git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
 <table>
 <tr><th>Part</th><th>Does</th><th>Section</th></tr>
 <tr><td><code>&amp;&amp;</code></td><td>Runs the next command only if the one before it worked</td><td></td></tr>
 <tr><td><code>git switch main</code> … <code>git push origin main</code></td><td>Bring the course's new material into your <code>main</code>, and your fork's</td><td><a href="#remotes">8</a></td></tr>
 <tr><td><code>git switch my-work &amp;&amp; git merge main</code></td><td>Bring it into your own branch. If you changed the same lines the course did, a conflict: fix it as before</td><td><a href="#branch">6</a>, <a href="#conflict">7</a></td></tr>
-<tr><td><code>git add -A</code></td><td>Stage all your changes, but never your <code>.env</code></td><td><a href="#ignore">5</a></td></tr>
+<tr><td><code>git add -A</code></td><td>Stage all your changes, but no ignored file, such as <code>.env</code></td><td><a href="#ignore">5</a></td></tr>
+<tr><td><code>git restore --staged 'k8s/*/secret.yaml'</code></td><td>Unstage the Secret manifests: tracked files that hold Db's password from Session 3. The quotes let git, not the shell, match the <code>*</code></td><td><a href="#commit">3</a>, <a href="#ignore">5</a></td></tr>
+<tr><td><code>git status</code></td><td>Check: no <code>secret.yaml</code> under <code>Changes to be committed</code></td><td><a href="#init">2</a></td></tr>
 <tr><td><code>git commit -m "…"</code></td><td>Save them, with a reason</td><td><a href="#commit">3</a></td></tr>
 <tr><td><code>git push -u origin my-work</code></td><td>Keep them safe in your fork</td><td><a href="#pr">9</a></td></tr>
 </table>
@@ -433,7 +448,7 @@ in a lab? <code>git restore</code> it (<a href="#undo">section 4</a>).</p>
   <button>Never run git add -A</button>
   <button>Commit it, then delete it</button>
   <button>Keep the repo private</button>
-  <p class="why" data-why="git ignores it, even under git add -A. Committed once, it stays in the history even after you delete it."></p>
+  <p class="why" data-why="git ignores it, even under git add -A, as long as git isn't already tracking it. Committed once, it stays in the history even after you delete it."></p>
 </div>
 <div class="quiz" data-answer="4">
   <p class="q">git switch refuses: your local changes would be overwritten. You want to keep them for later. What now?</p>
@@ -469,9 +484,11 @@ in a lab? <code>git restore</code> it (<a href="#undo">section 4</a>).</p>
 </div>
 
 <h2 id="clean">Clean up</h2>
+<p><strong>Only once section 10 is done:</strong> until your pull request is merged, you need <code>~/git-practice</code> and your fork, to
+fix it and to bring it in. <code>~/git-basics</code> can go now.</p>
 <pre><code>rm -rf ~/git-basics ~/git-practice</code></pre>
-<p>Both are practice. Your clone of the course, <code>~/k8s-workshop-v2</code>, is untouched. Once your pull request is merged, you can
-delete your fork too: on GitHub, your <code>git-practice</code>, <strong>Settings</strong>, <strong>Delete this repository</strong>.</p>
+<p>Both are practice. Your clone of the course, <code>~/k8s-workshop-v2</code>, is untouched. You can delete your fork too: on GitHub, your
+<code>git-practice</code>, <strong>Settings</strong>, <strong>Delete this repository</strong>.</p>
 
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/git-basics.html">reference sheet</a>, every command from this page on one page.</p>

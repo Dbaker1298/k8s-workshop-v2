@@ -345,10 +345,20 @@ From Session 3, Clusterboard's dashboard is on a **NodePort**, a port such as `3
    git switch my-work && git merge main
    ```
 
-3. Keep your work in your fork:
+3. Keep your work in your fork. Stage it all, except the Secret manifests, which hold Db's password from Session 3 on:
 
    ```sh
-   git add -A && git commit -m "Session 1 notes" && git push -u origin my-work
+   git add -A && git restore --staged 'k8s/*/secret.yaml'
+   ```
+
+   ```sh
+   git status
+   ```
+
+   No `secret.yaml` may be under `Changes to be committed`. Then:
+
+   ```sh
+   git commit -m "Session 1 notes" && git push -u origin my-work
    ```
 
 ## Start again, or remove it all
