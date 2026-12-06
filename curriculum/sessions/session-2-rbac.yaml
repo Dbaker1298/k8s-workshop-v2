@@ -81,7 +81,7 @@ roleRef:
 ---
 # The `edit` ClusterRole, as this cluster has it (Kubernetes 1.37, read on
 # 2026-11-11 with `kubectl get clusterrole edit -o yaml`, metadata trimmed).
-# Kubernetes builds it in; nobody wrote it for the workshop, and you can't read
+# Kubernetes builds it in; nobody wrote it for the course, and you can't read
 # it yourself: ClusterRoles are cluster-scoped.
 #
 # Each rule pairs API groups ("" is the core group), resources, and verbs.

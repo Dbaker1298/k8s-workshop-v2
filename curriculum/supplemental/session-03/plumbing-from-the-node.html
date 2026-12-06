@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clusterboard's plumbing from the node's side · Session 3 supplement · WSL</title>
+<title>Clusterboard's plumbing from the node's side · Session 3 supplement</title>
 <link rel="stylesheet" href="../assets/supplement.css">
 </head>
 <body>
 <main>
 
-<span class="track wsl">WSL track</span>
 <h1>Clusterboard's plumbing from the node's side</h1>
-<p class="subtitle">Session 3 supplement: all of Clusterboard on your own VM's k3s, and the storage, Kubernetes Services, and names that join it, read from the node.</p>
+<p class="subtitle">Session 3 supplement: all of Clusterboard on your cluster, and the storage, Kubernetes Services, and names that join it, read from the node.</p>
 
 <p>In <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-03.md">Session 3</a> you were told, and could not check, that:</p>
 <ul>
@@ -20,17 +19,17 @@
   <li><strong>cluster DNS</strong> turns a bare name like <code>db</code> into that address;</li>
   <li>a pod that fails its <strong>readiness probe</strong> gets no traffic from its Kubernetes Service.</li>
 </ul>
-<p>Each is something on a node: a directory, rules in the kernel, a pod answering names. On the shared cluster you had one namespace and no
-node. Here your own VM is the node, as in the <a href="../session-02/pod-from-the-node-wsl.html">Session 2 supplement</a>, and you look at each.</p>
+<p>Each is something on a node: a directory, rules in the kernel, a pod answering names. As <code>alex</code> you had one namespace and no
+node. Here, as in the <a href="../session-02/pod-from-the-node.html">Session 2 supplement</a>, you are the cluster's administrator, your own VM
+is the node, and you look at each.</p>
 
 <div class="callout win">
 <p><strong>Your win:</strong> you find Db's data on the node's disk, read the kernel rules that make a Kubernetes Service work, follow
 <code>db</code> from a name to an address to a pod, and watch a failed readiness probe empty those rules.</p>
 </div>
 
-<p>About 60 minutes. Do the <a href="../session-02/pod-from-the-node-wsl.html">Session 2 supplement</a> first: this one starts from its k3s.</p>
-
-<p class="note">Ubuntu in a VM or a cloud instance, or WSL with systemd on? Use the <a href="plumbing-from-the-node-ubuntu.html">Ubuntu track</a>.</p>
+<p>About 60 minutes. Do the <a href="../session-02/pod-from-the-node.html">Session 2 supplement</a> first: this one uses its <code>admin</code> context and
+<code>crictl</code>, and Session 3 itself.</p>
 
 <p><strong>Primary source:</strong> the Kubernetes documentation's <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/"><em>Virtual IPs and Service Proxies</em></a>,
 in particular: "Every node in a Kubernetes cluster runs a kube-proxy". Read its <em>iptables proxy mode</em> section before step 3.</p>
@@ -38,43 +37,38 @@ in particular: "Every node in a Kubernetes cluster runs a kube-proxy". Read its 
 <h2 id="setup">0. Before you start</h2>
 
 <p>Your own VM, set up with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup guide</a>.
-Pull the newest material, and check it still names this track:</p>
+Pull the newest material, and check your own VM is ready:</p>
 <pre><code>cd ~/k8s-workshop-v2
 git pull --ff-only
 task supplement:check</code></pre>
-<pre class="output">All set. Use the WSL track of each supplement. Open them with: task supplement:open</pre>
-<p>If you uninstalled k3s at the end of the Session 2 supplement, install it again, as in its step 1:</p>
-<pre><code>curl -sfL https://get.k3s.io | INSTALL_K3S_SKIP_ENABLE=true INSTALL_K3S_SKIP_START=true sh -</code></pre>
-<p>Start the server in a <strong>second shell</strong>, and leave it running there:</p>
-<pre><code>sudo k3s server --write-kubeconfig-mode 644 --disable traefik --disable servicelb</code></pre>
-<p>Back in the first shell:</p>
-<pre><code>export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-kubectl get nodes</code></pre>
-<p>One node, <code>Ready</code>. Run <code>export KUBECONFIG=…</code> again in any new shell.</p>
+<pre class="output">All set. Open the supplements with: task supplement:open</pre>
+<p>As in the Session 2 supplement, every <code>kubectl</code> command here says <code>--context admin</code>, and works in the namespace
+<code>default</code>. Your own Clusterboard in <code>alex</code>, if it is running, is untouched, and the rules below that mention it can be told
+apart: they say <code>alex/</code> where these say <code>default/</code>.</p>
 
 <h2 id="up">1. Bring all of Clusterboard up</h2>
 
 <p>Session 3's files are skeletons, with gaps for you to fill. This supplement uses one file instead,
 <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/supplemental/manifests/clusterboard.yaml"><code>curriculum/supplemental/manifests/clusterboard.yaml</code></a>:
-Session 4's files with their gaps filled, and the workshop's own images from Docker Hub. Read it, then make Db's password and apply it:</p>
-<pre><code>kubectl create secret generic db --from-literal=password="$(openssl rand -hex 16)"
-kubectl apply -f curriculum/supplemental/manifests/clusterboard.yaml
-kubectl rollout status deployment/api
-kubectl get pods -o wide</code></pre>
+Session 4's files with their gaps filled, and the course's own images from Docker Hub. Read it, then make Db's password and apply it:</p>
+<pre><code>kubectl --context admin create secret generic db --from-literal=password="$(openssl rand -hex 16)"
+kubectl --context admin apply -f curriculum/supplemental/manifests/clusterboard.yaml
+kubectl --context admin rollout status deployment/api
+kubectl --context admin get pods -o wide</code></pre>
 <pre class="output">NAME                     READY   STATUS    RESTARTS      AGE   IP           NODE     NOMINATED NODE   READINESS GATES
-api-75454d48bb-fkvrx     1/1     Running   0             23s   10.42.0.7    wsl-vm   &lt;none&gt;           &lt;none&gt;
-api-75454d48bb-j68bt     1/1     Running   0             23s   10.42.0.11   wsl-vm   &lt;none&gt;           &lt;none&gt;
-api-75454d48bb-k9rbn     1/1     Running   0             23s   10.42.0.9    wsl-vm   &lt;none&gt;           &lt;none&gt;
-db-599676cd48-9bh8q      1/1     Running   0             24s   10.42.0.12   wsl-vm   &lt;none&gt;           &lt;none&gt;
-web-6c89549cd4-5z4bq     1/1     Running   0             23s   10.42.0.10   wsl-vm   &lt;none&gt;           &lt;none&gt;
-worker-7b5f9f79c-4ht2q   1/1     Running   2 (25s ago)   37s   10.42.0.8    wsl-vm   &lt;none&gt;           &lt;none&gt;</pre>
-<p>The first start pulls four images, so <code>rollout status</code> may wait a minute. Worker may show <code>Error</code>, and a restart or two: it exits
+api-75454d48bb-fkvrx     1/1     Running   0             23s   10.42.0.7    alex-vm     &lt;none&gt;           &lt;none&gt;
+api-75454d48bb-j68bt     1/1     Running   0             23s   10.42.0.11   alex-vm     &lt;none&gt;           &lt;none&gt;
+api-75454d48bb-k9rbn     1/1     Running   0             23s   10.42.0.9    alex-vm     &lt;none&gt;           &lt;none&gt;
+db-599676cd48-9bh8q      1/1     Running   0             24s   10.42.0.12   alex-vm     &lt;none&gt;           &lt;none&gt;
+web-6c89549cd4-5z4bq     1/1     Running   0             23s   10.42.0.10   alex-vm     &lt;none&gt;           &lt;none&gt;
+worker-7b5f9f79c-4ht2q   1/1     Running   2 (25s ago)   37s   10.42.0.8    alex-vm     &lt;none&gt;           &lt;none&gt;</pre>
+<p>Your node is named after your own VM. If the sessions have not pulled them yet, the first start pulls four images, so <code>rollout status</code> may wait a minute. Worker may show <code>Error</code>, and a restart or two: it exits
 if Db is not answering yet, and the kubelet starts it again, as in Session 3. Give it half a minute. Every pod is on your one node: the node column has nowhere else to go.</p>
 
 <h2 id="storage">2. Find Db's data on the node's disk</h2>
 
-<p>In Session 3 you could not see the PersistentVolume: it belongs to the whole cluster. Here you are the admin:</p>
-<pre><code>kubectl get pvc,pv</code></pre>
+<p>In Session 3, as <code>alex</code>, you could not list the PersistentVolume: it belongs to the whole cluster. As admin you can:</p>
+<pre><code>kubectl --context admin get pvc,pv</code></pre>
 <pre class="output">NAME                            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   ...
 persistentvolumeclaim/db-data   Bound    pvc-dfeae432-5995-4d4e-aff0-1415ee2d13b9   1Gi        RWO            local-path     ...
 
@@ -82,7 +76,8 @@ NAME                                                        CAPACITY   ACCESS MO
 persistentvolume/pvc-dfeae432-5995-4d4e-aff0-1415ee2d13b9   1Gi        RWO            Delete           Bound    default/db-data   local-path     ...</pre>
 <p>The claim asked; the local-path provisioner answered with a PersistentVolume, named <code>pvc-</code> and an ID, and bound the two.
 Ask the PersistentVolume where it is:</p>
-<pre><code>DATA=$(kubectl get pv -o jsonpath='{.items[0].spec.local.path}')
+<pre><code>PV=$(kubectl --context admin get pvc db-data -o jsonpath='{.spec.volumeName}')
+DATA=$(kubectl --context admin get pv "$PV" -o jsonpath='{.spec.local.path}')
 echo "$DATA"
 sudo ls -l "$DATA" | head -4
 sudo cat "$DATA/PG_VERSION"</code></pre>
@@ -95,29 +90,30 @@ drwx------ 2 70 70  4096 Nov 19 21:33 global
 <p>A plain directory on your own VM, named after the volume, the namespace, and the claim. It is Postgres 17's data directory, owned by user 70,
 the <code>postgres</code> user inside Db's image, a user your own VM has no name for. Nothing in it is special to Kubernetes.</p>
 <p>Now ask Db's container where that directory appears:</p>
-<pre><code>kubectl exec deploy/db -- grep postgresql /proc/1/mountinfo | awk '{print $4, $5}'</code></pre>
+<pre><code>kubectl --context admin exec deploy/db -- grep postgresql /proc/1/mountinfo | awk '{print $4, $5}'</code></pre>
 <pre class="output">/var/lib/rancher/k3s/storage/pvc-dfeae432-5995-4d4e-aff0-1415ee2d13b9_default_db-data /var/lib/postgresql/data</pre>
 <p>The node's directory, mounted at Postgres's data path: a bind mount, as with a compose volume. Delete Db's pod and run the same
-<code>grep</code> once its replacement is up (<code>kubectl rollout status deployment/db</code>): the same directory, and the hit count carries on.</p>
+<code>grep</code> once its replacement is up (<code>kubectl --context admin rollout status deployment/db</code>): the same directory, and the hit count carries on.</p>
 
 <details class="predict">
 <summary>Why could Db not move to another node in Session 3?</summary>
-<pre><code>kubectl describe pv | grep -A 2 'Node Affinity'</code></pre>
+<pre><code>kubectl --context admin describe pv "$PV" | grep -A 2 'Node Affinity'</code></pre>
 <pre class="output">Node Affinity:
   Required Terms:
-    Term 0:        kubernetes.io/hostname in [wsl-vm]</pre>
-<p>The directory is on one node's disk, so the PersistentVolume names that node, and the scheduler may put Db only there. Here there is one node, so
-it never bites. On the workshop's five it did.</p>
+    Term 0:        kubernetes.io/hostname in [alex-vm]</pre>
+<p>The directory is on one node's disk, so the PersistentVolume names that node, and the scheduler may put Db only there. Here there is one node,
+so it bites only when that node is out of use: Session 3's cordon left Db <code>Pending</code>. On a cluster of several nodes, Db could not move
+to any of the others.</p>
 </details>
 
 <h2 id="clusterip">3. A ClusterIP is a rule, not a server</h2>
 
-<pre><code>kubectl get service api
-CIP=$(kubectl get service api -o jsonpath='{.spec.clusterIP}')
+<pre><code>kubectl --context admin get service api
+CIP=$(kubectl --context admin get service api -o jsonpath='{.spec.clusterIP}')
 curl -s "http://$CIP:8080/api/served-by"; echo</code></pre>
 <pre class="output">NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
 api    ClusterIP   10.43.242.22   &lt;none&gt;        8080/TCP   116s
-{"hits":1,"served_by":{"replica":"api-75454d48bb-k9rbn","node":"wsl-vm","version":"v1.0.0"}}</pre>
+{"hits":1,"served_by":{"replica":"api-75454d48bb-k9rbn","node":"alex-vm","version":"v1.0.0"}}</pre>
 <p>The ClusterIP answers from the node. Now look for whatever is listening on it:</p>
 <pre><code>ip addr | grep "$CIP"
 sudo ss -ltn | grep "$CIP"</code></pre>
@@ -149,8 +145,8 @@ controller, not Kubernetes Services. The <code>grep -E</code> leaves them out.</
 
 <h2 id="nodeport">4. A NodePort: the same rule, at every node's address</h2>
 
-<pre><code>kubectl get service web
-PORT=$(kubectl get service web -o jsonpath='{.spec.ports[0].nodePort}')
+<pre><code>kubectl --context admin get service web
+PORT=$(kubectl --context admin get service web -o jsonpath='{.spec.ports[0].nodePort}')
 sudo iptables-save | grep KUBE-NODEPORTS | grep 'default/web'</code></pre>
 <pre class="output">NAME   TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
 web    NodePort   10.43.224.52   &lt;none&gt;        8080:31993/TCP   116s
@@ -164,15 +160,13 @@ sudo ss -ltn | grep -c ":$PORT "</code></pre>
 <pre class="output">200
 0</pre>
 <p>The dashboard's page answers, and still nothing listens on the port.</p>
-<p class="note">On WSL, <code>http://localhost:$PORT/</code> may hang instead, depending on WSL's networking mode: WSL's own handling of
-<code>localhost</code> can take the packet before these rules do. Use the address <code>hostname -I</code> prints.</p>
 
 <h2 id="dns">5. Cluster DNS: a name to a ClusterIP</h2>
 
 <p>API and Worker reach Db as <code>db</code>, from the ConfigMap's <code>PGHOST</code>. Ask from a pod, with Web, the one whose image has the tools:</p>
-<pre><code>kubectl exec deploy/web -- cat /etc/resolv.conf
-kubectl exec deploy/web -- getent hosts db
-kubectl get service db</code></pre>
+<pre><code>kubectl --context admin exec deploy/web -- cat /etc/resolv.conf
+kubectl --context admin exec deploy/web -- getent hosts db
+kubectl --context admin get service db</code></pre>
 <pre class="output">search default.svc.cluster.local svc.cluster.local cluster.local
 nameserver 10.43.0.10
 options ndots:5
@@ -189,13 +183,13 @@ db     ClusterIP   10.43.14.231   &lt;none&gt;        5432/TCP   117s</pre>
 </ol>
 <p>The node can ask CoreDNS too, by its ClusterIP. Your own VM's own lookups don't go there, so give the full name:</p>
 <pre><code>nslookup db.default.svc.cluster.local 10.43.0.10 | grep -A 1 '^Name:'
-kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide</code></pre>
+kubectl --context admin -n kube-system get pods -l k8s-app=kube-dns -o wide</code></pre>
 <pre class="output">Name:	db.default.svc.cluster.local
 Address: 10.43.14.231
 NAME                       READY   STATUS    RESTARTS   AGE    IP          NODE     NOMINATED NODE   READINESS GATES
-coredns-577d995dff-w9v2g   1/1     Running   0          5m9s   10.42.0.5   wsl-vm   &lt;none&gt;           &lt;none&gt;</pre>
+coredns-577d995dff-w9v2g   1/1     Running   0          5m9s   10.42.0.5   alex-vm     &lt;none&gt;           &lt;none&gt;</pre>
 <p>Cluster DNS is a pod, CoreDNS, which watches the Kubernetes Services and answers for them under <code>cluster.local</code>. Its configuration says so:
-<code>kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'</code>, the line starting <code>kubernetes cluster.local</code>.</p>
+<code>kubectl --context admin -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'</code>, the line starting <code>kubernetes cluster.local</code>.</p>
 
 <details class="predict">
 <summary>Docker's DNS answered <code>db</code> under compose. What is the difference?</summary>
@@ -206,10 +200,10 @@ while the pods behind it are replaced and change IPs.</p>
 <h2 id="ready">6. Readiness, in the rules</h2>
 
 <p>API's readiness probe asks Db. Take Db away, as in Session 3, wait half a minute, and look at API's endpoints and rules:</p>
-<pre><code>kubectl scale deployment db --replicas=0
+<pre><code>kubectl --context admin scale deployment db --replicas=0
 sleep 30
-kubectl get pods -l app=api
-kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}  ready={.conditions.ready}{"\n"}{end}'
+kubectl --context admin get pods -l app=api
+kubectl --context admin get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}  ready={.conditions.ready}{"\n"}{end}'
 sudo iptables-save | grep -E 'KUBE-(SERVICES|SVC|SEP)' | grep 'default/api'</code></pre>
 <pre class="output">NAME                   READY   STATUS    RESTARTS   AGE
 api-75454d48bb-fkvrx   0/1     Running   0          5m35s
@@ -228,10 +222,15 @@ api-75454d48bb-k9rbn   0/1     Running   0          5m35s
 </ol>
 <pre><code>curl -s -m 5 "http://$CIP:8080/api/served-by"; echo "exit $?"</code></pre>
 <pre class="output">exit 7</pre>
-<p>Exit 7 is curl's "couldn't connect": refused at once, by the kernel, with no API process asked. On the dashboard, Web's nginx got the same refusal,
-and showed <code>502 Bad Gateway</code>. Bring Db back, and watch the rules return:</p>
-<pre><code>kubectl scale deployment db --replicas=1
-kubectl rollout status deployment/db
+<p>Exit 7 is curl's "couldn't connect": refused at once, by the kernel, with no API process asked. That is from the node. From a pod, on your
+cluster, the same connection is not refused: it waits, until Web's nginx gives up after 3 seconds, and the dashboard's calls to API get
+<code>504 Gateway Time-out</code>, as in Session 3. Ask through Web's NodePort, which goes to nginx in Web's pod:</p>
+<pre><code>PORT=$(kubectl --context admin get service web -o jsonpath='{.spec.ports[0].nodePort}')
+curl -s -o /dev/null -w '%{http_code} after %{time_total}s\n' "http://localhost:$PORT/api/served-by"</code></pre>
+<pre class="output">504 after 3.001505s</pre>
+<p>Bring Db back, and watch the rules return:</p>
+<pre><code>kubectl --context admin scale deployment db --replicas=1
+kubectl --context admin rollout status deployment/db
 sleep 20
 sudo iptables-save | grep -c 'KUBE-SEP.*default/api'</code></pre>
 <pre class="output">6</pre>
@@ -280,21 +279,18 @@ sudo iptables-save | grep -c 'KUBE-SEP.*default/api'</code></pre>
 <h2 id="clean">8. Clean up</h2>
 
 <p>Going on to the Session 4 supplement? Leave everything running: it starts here. Otherwise:</p>
-<pre><code>kubectl delete -f curriculum/supplemental/manifests/clusterboard.yaml
-kubectl delete secret db</code></pre>
-<p>That deletes the claim, and with it the directory from step 2: <code>sudo ls /var/lib/rancher/k3s/storage</code> is empty a few seconds later.
-The reclaim policy, <code>Delete</code>, said so.</p>
-<p>Stop the server with Ctrl-C in the second shell, then stop what it started, and remove k3s if you are done with it:</p>
-<pre><code>sudo k3s-killall.sh
-sudo k3s-uninstall.sh</code></pre>
+<pre><code>kubectl --context admin delete -f curriculum/supplemental/manifests/clusterboard.yaml
+kubectl --context admin delete secret db</code></pre>
+<p>That deletes the claim, and with it the directory from step 2: <code>sudo ls /var/lib/rancher/k3s/storage</code> no longer lists it a few
+seconds later. The reclaim policy, <code>Delete</code>, said so.</p>
 
 <div class="footer">
-<p><strong>Keep:</strong> the <a href="../reference/plumbing-from-the-node.html">reference sheet</a>, every command and path from this page on one page, both tracks.
+<p><strong>Keep:</strong> the <a href="../reference/plumbing-from-the-node.html">reference sheet</a>, every command and path from this page on one page.
 Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>: <strong>Kubernetes Service</strong>, <strong>ClusterIP</strong>,
 <strong>PersistentVolume</strong>, <strong>endpoint</strong>, and <strong>kube-proxy</strong>.</p>
 <p><strong>Ask.</strong> Anything here unclear, or a different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command and what it printed, leaving out any password or token, or bring them to any assistant you use.</p>
-<p><a href="../index.html">All supplements</a> · <a href="plumbing-from-the-node-ubuntu.html">This supplement, Ubuntu track</a> ·
-<a href="../session-02/pod-from-the-node-wsl.html">Session 2 supplement</a></p>
+<p><a href="../index.html">All supplements</a> ·
+<a href="../session-02/pod-from-the-node.html">Session 2 supplement</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

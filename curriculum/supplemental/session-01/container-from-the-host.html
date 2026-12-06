@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A container is a process · Session 1 supplement · Ubuntu</title>
+<title>A container is a process · Session 1 supplement</title>
 <link rel="stylesheet" href="../assets/supplement.css">
 </head>
 <body>
 <main>
 
-<span class="track ubuntu">Ubuntu track</span>
 <h1>A container is a process</h1>
 <p class="subtitle">Session 1 supplement: Clusterboard's API, read from the kernel's side, on your own VM running Ubuntu.</p>
 
@@ -19,7 +18,7 @@
   <li>Something at <code>127.0.0.11</code> answers <code>nslookup api.</code>, and Docker calls it its DNS server.</li>
   <li><code>oom-demo</code> printed <code>Killed</code> and exited 137, and <code>docker inspect</code> said <code>OOMKilled</code>.</li>
 </ul>
-<p>The Student VM gives you no <code>sudo</code>, so you could see each of them only through Docker. On your
+<p>In Session 1 you saw each of them only through Docker. On your
 <strong>own VM</strong> you have root, so you can go underneath Docker and see what the kernel sees: a process, a set of
 <strong>Linux namespaces</strong>, and a <strong>cgroup</strong>. That is all a container is.</p>
 
@@ -30,9 +29,6 @@ what a container is without saying "a lightweight VM".</p>
 </div>
 
 <p>About 75 minutes. Run every block in a shell on your own VM, in your clone of the repo, from the repo root. Nothing here is recorded or reviewed.</p>
-
-<p class="note">Using Ubuntu under WSL on Windows? Use the <a href="container-from-the-host-wsl.html">WSL track</a>, unless you have
-turned systemd on there: then this page fits.</p>
 
 <p><strong>Primary source:</strong> Liz Rice, <a href="https://www.youtube.com/watch?v=8fi7uSYlOdc"><em>Containers From Scratch</em></a> (GOTO 2018, 43 minutes).
 She builds a container in a few dozen lines of Go from the same Linux namespaces and cgroups you look at here.
@@ -45,16 +41,15 @@ and your clone. Then, in your clone, pull the newest material, and check your ow
 <pre><code>cd ~/k8s-workshop-v2
 git pull --ff-only
 task supplement:check</code></pre>
-<pre class="output">All set. Use the Ubuntu track of each supplement. Open them with: task supplement:open</pre>
-<p>The check names your track from what <code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}}'</code> prints.
-Here that is <code>2 systemd</code>: cgroup v2, and the cgroup driver this page's paths assume.</p>
+<pre class="output">All set. Open the supplements with: task supplement:open</pre>
+<p>The check reads what <code>docker info --format '{{.CgroupVersion}} {{.CgroupDriver}}'</code> prints. It must be
+<code>2 systemd</code>: cgroup v2, and the cgroup driver this page's paths assume. Under WSL it is too, with systemd on, as the setup guide leaves it.</p>
 
 <div class="callout stop">
-<p><strong>Stop if it says otherwise.</strong> Each <code>FIX</code> line says what to do. If it names the WSL track, use the
-<a href="container-from-the-host-wsl.html">WSL track</a> of this page instead.</p>
+<p><strong>Stop if it says otherwise.</strong> Each <code>FIX</code> line says what to do.</p>
 </div>
 
-<p>Bring Clusterboard up, exactly as on the Student VM, and ask who served you:</p>
+<p>Bring Clusterboard up, exactly as in Session 1, and ask who served you:</p>
 <pre><code>task up
 curl -s localhost:8000/api/served-by</code></pre>
 <pre class="output">{"hits":1,"served_by":{"replica":"4c4a1b09b685","node":"my-own-vm","version":"v1.0.0"}}</pre>
@@ -158,7 +153,7 @@ Active Internet connections (only servers)
 Proto Recv-Q Send-Q Local Address           Foreign Address         State
 tcp        0      0 127.0.0.11:34807        0.0.0.0:*               LISTEN
 tcp        0      0 :::8080                 :::*                    LISTEN</pre>
-<p>API as PID 1, your shell beside it, and the same two listeners. This works on the Student VM too. On the cluster,
+<p>API as PID 1, your shell beside it, and the same two listeners. It needs no <code>sudo</code>, only <code>docker</code>. On a cluster,
 <code>kubectl debug</code> does it with an <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container">ephemeral container</a>.
 When an image has no shell, you bring one, in the same Linux namespaces.</p>
 
@@ -192,15 +187,15 @@ swapon --show</code></pre>
 <p><code>--memory 32m</code> became <code>memory.max</code>: 33554432 bytes, exactly 32 MiB. With no <code>--memory-swap</code>,
 Docker lets a container use as much swap as its memory limit, if your own VM has swap
 (<a href="https://docs.docker.com/engine/containers/resource_constraints/#--memory-swap-details">Docker's resource constraints</a>):
-that is the second 33554432. Here <code>swapon --show</code> printed nothing, so there is no swap to use. Cloud images often have none.</p>
+that is the second 33554432. Here <code>swapon --show</code> printed nothing, so there is no swap to use. Cloud images often have none;
+under WSL, Ubuntu usually has some, and <code>swapon --show</code> lists it.</p>
 
 <details class="predict">
 <summary>Ask for 100 MiB inside this container, as in Session 1. Is anything killed?</summary>
 <p>Yes, whether or not your own VM has swap: 100 MiB is more than 32 MiB of memory plus 32 MiB of swap. Step 7 shows it.</p>
 <p>On a machine where Docker cannot set the swap limit, it warns
 <code>Your kernel does not support swap limit capabilities</code>, leaves <code>memory.swap.max</code> at <code>max</code>,
-and the same command finishes without a kill, swapping instead. WSL does this: see
-<a href="container-from-the-host-wsl.html#limit">step 6 of the WSL track</a>. The same command can kill a container on one
+and the same command finishes without a kill, swapping instead. The same command can kill a container on one
 machine and not on another.</p>
 </details>
 
@@ -288,14 +283,14 @@ which log line said why), and what you would tell them.</p>
 
 <h2 id="clean">9. Clean up</h2>
 <pre><code>task down</code></pre>
-<p><code>task down</code> deletes Db's named volume, as on the Student VM.</p>
+<p><code>task down</code> deletes Db's named volume, as in Session 1.</p>
 
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/container-from-the-host.html">reference sheet</a>, which holds every command and path
-from this page on one printable page, for both tracks.
+from this page on one printable page.
 Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>, especially <strong>Linux namespace</strong>, which is never a Kubernetes namespace, and <strong>cgroup</strong>.</p>
 <p><strong>Ask.</strong> Anything here unclear, or a different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command and what it printed, leaving out any password or token, or bring them to any assistant you use.</p>
-<p><a href="../index.html">All supplements</a> · <a href="container-from-the-host-wsl.html">This supplement, WSL track</a></p>
+<p><a href="../index.html">All supplements</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

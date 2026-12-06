@@ -1,11 +1,12 @@
-# All of Clusterboard, for the Session 3 and Session 4 supplements, on your own
-# VM's k3s: k8s/session-04's files with their gaps filled, but the Secret, the
-# Ingress, and the LoadBalancer. The images are the workshop's own, at v1.0.0.
+# All of Clusterboard, for the Session 3 and Session 4 supplements, in the
+# namespace default of your own cluster: k8s/session-04's files with their gaps
+# filled, but the Secret, the Ingress, and the LoadBalancer. The images are the
+# course's own, at v1.0.0.
 # Each part keeps the comments of the file it came from.
 #
 # The Secret is made by a command, so no password is ever in a file:
-#   kubectl create secret generic db --from-literal=password="$(openssl rand -hex 16)"
-#   kubectl apply -f curriculum/supplemental/manifests/clusterboard.yaml
+#   kubectl --context admin create secret generic db --from-literal=password="$(openssl rand -hex 16)"
+#   kubectl --context admin apply -f curriculum/supplemental/manifests/clusterboard.yaml
 # Clusterboard's configuration: unchanged from Session 3. Nothing sensitive goes
 # here; that is secret.yaml.
 apiVersion: v1

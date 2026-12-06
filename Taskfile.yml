@@ -127,7 +127,7 @@ tasks:
       - scripts/clear.sh
 
   supplement:check:
-    desc: Check your own VM is ready for the supplements, and which track to use
+    desc: Check your own VM and cluster are ready for the supplements
     silent: true
     cmds:
       - scripts/supplement-check.sh

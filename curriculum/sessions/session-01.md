@@ -66,7 +66,7 @@ Worker.
 - Say why it has no port: it listens on nothing, so you cannot `curl` it. Only
   its logs and heartbeats show it. When it breaks, you find out why with the
   [diagnostic ladder](../../docs/diagnostic-ladder.md), a fixed order of checks
-  you use later today. That is why the workshop breaks Worker on purpose.
+  you use later on. That is why the course breaks Worker on purpose.
 
 ### Read a multi-stage Dockerfile, line by line
 

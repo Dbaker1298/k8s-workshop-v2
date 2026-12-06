@@ -15,29 +15,28 @@
 <p><strong>Each thing Session 4 did has a part on the node that does it.</strong> A load-balancer controller builds a LoadBalancer's load balancer.
 The kernel enforces a memory limit. The scheduler compares requests with allocatable. containerd runs the containers a rollout replaces.</p>
 
-<h2>Traefik and ServiceLB on</h2>
-<table>
-<tr><th>WSL (no systemd)</th><th>Ubuntu (systemd)</th></tr>
-<tr><td>Ctrl-C the server, then <code>sudo k3s server --write-kubeconfig-mode 644</code></td>
-    <td><code>curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644</code></td></tr>
-</table>
-<pre><code>kubectl -n kube-system rollout status deployment/traefik
-kubectl apply -f k8s/session-04/loadbalancer.yaml
-kubectl apply -f curriculum/supplemental/manifests/ingress.yaml</code></pre>
+<h2>ServiceLB on, and off again</h2>
+<pre><code>kubectl --context admin get services -A | grep LoadBalancer          # nothing, or alex's web-lb would take 8080 first
+sudo mv /etc/rancher/k3s/config.yaml /etc/rancher/k3s/config.yaml.off   # its one setting: disable servicelb
+sudo systemctl restart k3s
+kubectl --context admin apply -f k8s/session-04/loadbalancer.yaml
+kubectl --context admin apply -f curriculum/supplemental/manifests/ingress.yaml
+sudo ss -ltnp | grep -E ':(80|443) '                                    # Traefik itself, on the node's network</code></pre>
+<p>Traefik's Kubernetes Service is a ClusterIP (<code>cluster/traefik-config.yaml</code>), so ServiceLB leaves it alone.</p>
 
 <h2>A LoadBalancer, built</h2>
 <table>
 <tr><th>Who</th><th>Does</th></tr>
 <tr><td><code>service-controller</code> (Kubernetes)</td><td>Sees <code>type: LoadBalancer</code>, asks for a load balancer</td></tr>
 <tr><td><code>service-lb-controller</code> (ServiceLB)</td><td>Builds a DaemonSet <code>svclb-&lt;name&gt;</code> in <code>kube-system</code>: a <code>klipper-lb</code> pod per node, on a <code>hostPort</code></td></tr>
-<tr><td>The same</td><td>Writes the nodes' addresses into <code>EXTERNAL-IP</code>; Traefik copies its own into each Ingress's <code>ADDRESS</code></td></tr>
+<tr><td>The same</td><td>Writes the nodes' addresses into <code>EXTERNAL-IP</code>. Traefik copies its own Kubernetes Service's into each Ingress's <code>ADDRESS</code>: none, from a ClusterIP</td></tr>
 </table>
-<pre><code>kubectl describe service web-lb | sed -n '/Events/,$p'
-kubectl -n kube-system get daemonsets</code></pre>
+<pre><code>kubectl --context admin describe service web-lb | sed -n '/Events/,$p'
+kubectl --context admin -n kube-system get daemonsets</code></pre>
 <p>A cloud controller does the same with a real load balancer. Source: <a href="https://docs.k3s.io/networking/networking-services#service-load-balancer">k3s Service Load Balancer</a>.</p>
 
 <h2>An OOM kill</h2>
-<pre><code>CTR=$(sudo crictl ps --name '^web$' -q)
+<pre><code>CTR=$(sudo crictl ps --namespace default --name '^web$' -q)
 PID=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")
 CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$PID/cgroup)
 cat "$CG/memory.max" "$CG/memory.oom.group"                 # limit; 1 = kill the whole container
@@ -46,26 +45,27 @@ sudo dmesg | grep 'Memory cgroup out of memory: Killed process'</code></pre>
 <p>Kernel kills → containerd: <code>Exited</code> → kubelet: new attempt, same sandbox → API server: <code>Last State: Terminated, Reason: OOMKilled, Exit Code: 137</code>.</p>
 
 <h2>What the scheduler compares</h2>
-<pre><code>kubectl describe node | grep -A 7 '^Allocatable'
-kubectl describe node | grep -A 5 'Allocated resources'</code></pre>
+<pre><code>kubectl --context admin describe node | grep -A 7 '^Allocatable'
+kubectl --context admin describe node | grep -A 5 'Allocated resources'</code></pre>
 <p>Fits if requests ≤ allocatable − allocated requests. Usage and limits don't count. Otherwise <code>FailedScheduling … Insufficient memory</code>, and the pod stays <code>Pending</code>.</p>
 
 <h2>A rollout and a rollback</h2>
-<pre><code>sudo crictl images | grep k8s-workshop      # what the node has
-sudo crictl ps --name '^api$'                # each container's image ID
-kubectl get events --field-selector reason=Pulled</code></pre>
+<pre><code>sudo crictl images | grep k8s-workshop                          # what the node has
+sudo crictl ps --namespace default --name '^api$'                # each container's image ID
+kubectl --context admin get events --field-selector reason=Pulled</code></pre>
 <p>A rollout starts new pods, new sandboxes, and deletes old ones; nothing changes in place. A rollback uses the image already on the node,
 "already present on machine", when the tag is not <code>latest</code>.</p>
 
 <h2>Clean up</h2>
-<pre><code>kubectl delete -f curriculum/supplemental/manifests/ingress.yaml
-kubectl delete -f k8s/session-04/loadbalancer.yaml               # and its DaemonSet
-kubectl delete -f curriculum/supplemental/manifests/clusterboard.yaml
-kubectl delete secret db
-sudo k3s-uninstall.sh                                             # WSL: Ctrl-C and sudo k3s-killall.sh first</code></pre>
+<pre><code>kubectl --context admin delete -f curriculum/supplemental/manifests/ingress.yaml
+kubectl --context admin delete -f k8s/session-04/loadbalancer.yaml               # and its DaemonSet
+kubectl --context admin delete -f curriculum/supplemental/manifests/clusterboard.yaml
+kubectl --context admin delete secret db
+sudo rm /etc/rancher/k3s/config.yaml.off
+task cluster:up                                                   # ServiceLB off again</code></pre>
 
 <div class="footer">
-<p><a href="../session-04/operate-from-the-node-wsl.html">WSL track</a> · <a href="../session-04/operate-from-the-node-ubuntu.html">Ubuntu track</a> · <a href="../index.html">All supplements</a></p>
+<p><a href="../session-04/operate-from-the-node.html">The Session 4 supplement</a> · <a href="../index.html">All supplements</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

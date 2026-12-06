@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Opens the supplements' index in a browser, from the clone: under WSL in Windows'
-# own browser, on a Linux desktop in its browser. With neither, it says how to read
-# the pages on a laptop instead, from a ZIP of the repo.
+# own browser, on a Linux desktop in its browser. With neither, it points to the
+# same pages on the course's site, to read on a laptop instead.
 #
 # Run it from the clone: task supplement:open
 set -euo pipefail
 
 page="curriculum/supplemental/index.html"
 if [ ! -f "$page" ]; then
-  echo "supplement:open: no $page here. Run it from your clone of the workshop repo." >&2
+  echo "supplement:open: no $page here. Run it from your clone of the course repo." >&2
   exit 1
 fi
 
@@ -31,15 +31,10 @@ fi
 
 cat <<EOF
 This machine has no desktop, so there is no browser here to open the pages in.
-Read them on your laptop instead:
+Read them on your laptop instead, on the course's site:
 
-  1. In your laptop's browser, open https://github.com/Dbaker1298/k8s-workshop-v2
-     and sign in to GitHub if it asks.
-  2. Click the green Code button, then Download ZIP.
-  3. Unzip it, open the folder curriculum, then supplemental,
-     and double-click index.html.
+  https://dbaker1298.github.io/k8s-workshop-v2/
 
-Run the commands here, on this machine. When the material changes, download the
-ZIP again: it does not update itself. See docs/supplement-setup.md, "No browser
-on your own VM".
+Run their commands here, on this machine. See docs/supplement-setup.md,
+"No browser on your own VM".
 EOF

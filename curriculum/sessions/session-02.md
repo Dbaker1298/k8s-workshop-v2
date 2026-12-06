@@ -75,7 +75,7 @@ docker image ls clusterboard
 
 - Explain a tag as a pointer to an image, not the image. `docker tag` an image
   under a second name, and `docker image ls` shows both with one image ID.
-- Read the workshop's tags, `api-v1.0.0` and the rest, in
+- Read the course's tags, `api-v1.0.0` and the rest, in
   [docs/images.md](../../docs/images.md), and say why each names its component:
   one repository holds all three.
 - Give the two reasons nothing is tagged `latest`: nothing to roll back to, and

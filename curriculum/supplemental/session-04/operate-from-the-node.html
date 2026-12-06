@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating Clusterboard from the node's side · Session 4 supplement</title>
+<link rel="stylesheet" href="../assets/supplement.css">
+</head>
+<body>
+<main>
+
+<h1>Operating Clusterboard from the node's side</h1>
+<p class="subtitle">Session 4 supplement: a LoadBalancer that does arrive, Traefik on the node, and a limit, a request, and a rollout, read from the node.</p>
+
+<p>In <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/sessions/session-04.md">Session 4</a>:</p>
+<ul>
+  <li><code>web-lb</code>'s <code>EXTERNAL-IP</code> stayed <code>&lt;pending&gt;</code>, because nothing in the cluster builds load balancers;</li>
+  <li>Traefik read your Ingress, from a pod you never looked at;</li>
+  <li>a memory limit killed Web, and <code>kubectl</code> said <code>OOMKilled</code>;</li>
+  <li>a request no node could meet left a pod <code>Pending</code>;</li>
+  <li>a rolling update, and a rollback, swapped API's pods one at a time.</li>
+</ul>
+<p>Here you turn on k3s's own stand-in for a cloud's load balancer, ServiceLB, and watch <code>web-lb</code> get an address. Then you look at the
+rest from the node: the kernel's side of an OOM kill, the numbers the scheduler compares, and the containers a rollout replaces.</p>
+
+<div class="callout win">
+<p><strong>Your win:</strong> you see what a cloud controller does by running a small one, trace an OOM kill from the kernel's log to
+<code>OOMKilled</code>, read the node's allocatable memory the scheduler checks, and watch containerd swap API's images during a rollout.</p>
+</div>
+
+<p>About 60 minutes. Do the <a href="../session-03/plumbing-from-the-node.html">Session 3 supplement</a> first: this one starts with its
+Clusterboard running.</p>
+
+<p><strong>Primary source:</strong> the k3s documentation's <a href="https://docs.k3s.io/networking/networking-services#service-load-balancer"><em>Service Load Balancer</em></a>,
+in particular: "Any LoadBalancer controller can be deployed to your K3s cluster." Read it before step 2.</p>
+
+<h2 id="setup">0. Before you start</h2>
+
+<p>Your own VM, with the Clusterboard of the Session 3 supplement still running in <code>default</code>:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git pull --ff-only
+kubectl --context admin get pods</code></pre>
+<p>Six pods, every one <code>1/1 Running</code>. If not, do the Session 3 supplement's steps 0 and 1 first. As before, every <code>kubectl</code>
+command here says <code>--context admin</code>.</p>
+
+<h2 id="servicelb">1. Turn on ServiceLB</h2>
+
+<p><code>task cluster:up</code> copied <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/cluster/k3s-config.yaml"><code>cluster/k3s-config.yaml</code></a>
+to <code>/etc/rancher/k3s/config.yaml</code>, and its one setting turns ServiceLB off. First make sure no other LoadBalancer Kubernetes
+Service is waiting, such as Session 4's <code>web-lb</code> in <code>alex</code>: with ServiceLB on, it would take port 8080 first.</p>
+<pre><code>kubectl --context admin get services -A | grep LoadBalancer</code></pre>
+<p>That should print nothing. If it lists <code>alex</code>'s <code>web-lb</code>, run <code>task clear</code>, or
+<code>kubectl delete service web-lb</code> as <code>alex</code>. Then move the file aside, and restart k3s:</p>
+<pre><code>cat /etc/rancher/k3s/config.yaml | grep -v '^#'
+sudo mv /etc/rancher/k3s/config.yaml /etc/rancher/k3s/config.yaml.off
+sudo systemctl restart k3s
+systemctl is-active k3s</code></pre>
+<pre class="output">disable:
+  - servicelb
+active</pre>
+<p>Your pods keep running through the restart: restarting k3s stops k3s, not the containers. Step 8 puts the file back.</p>
+<p>Traefik is not affected. It listens on the node's ports 80 and 443 itself, and its own Kubernetes Service is a ClusterIP
+(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/cluster/traefik-config.yaml"><code>cluster/traefik-config.yaml</code></a>),
+so ServiceLB has nothing of Traefik's to build:</p>
+<pre><code>kubectl --context admin -n kube-system get service traefik</code></pre>
+<pre class="output">NAME      TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)          AGE
+traefik   ClusterIP   10.43.237.58   &lt;none&gt;        80/TCP,443/TCP   4h</pre>
+
+<h2 id="lb">2. A LoadBalancer that does arrive</h2>
+
+<p>Apply Session 4's <code>web-lb</code>, unchanged:</p>
+<pre><code>kubectl --context admin apply -f k8s/session-04/loadbalancer.yaml
+sleep 10
+kubectl --context admin get service web-lb
+kubectl --context admin describe service web-lb | sed -n '/Events/,$p'</code></pre>
+<pre class="output">NAME     TYPE           CLUSTER-IP     EXTERNAL-IP    PORT(S)          AGE
+web-lb   LoadBalancer   10.43.121.39   172.31.9.155   8080:30302/TCP   10s
+Events:
+  Type    Reason                Age   From                   Message
+  ----    ------                ----  ----                   -------
+  Normal  EnsuringLoadBalancer  10s   service-controller     Ensuring load balancer
+  Normal  AppliedDaemonSet      10s   service-lb-controller  Applied LoadBalancer DaemonSet kube-system/svclb-web-lb-d99d4667
+  Normal  UpdatedLoadBalancer   9s    service-lb-controller  Updated LoadBalancer with new IPs: [] -&gt; [172.31.9.155]</pre>
+<p>In Session 4 this was <code>&lt;pending&gt;</code>, with no events: nothing tried. Here, three events, from two controllers:</p>
+<ol class="steps">
+  <li><code>service-controller</code>, part of Kubernetes, saw a LoadBalancer Kubernetes Service and asked for a load balancer.</li>
+  <li><code>service-lb-controller</code>, ServiceLB, answered by building one: a DaemonSet, so one pod on every node.</li>
+  <li>It wrote the address of the nodes running those pods into <code>EXTERNAL-IP</code>: here, your own VM's.</li>
+</ol>
+<p>A cloud controller does the same three things, with a real load balancer, in the cloud, in place of the DaemonSet. Look at ServiceLB's:</p>
+<pre><code>kubectl --context admin -n kube-system get daemonsets
+POD=$(kubectl --context admin -n kube-system get pods -l svccontroller.k3s.cattle.io/svcname=web-lb -o jsonpath='{.items[0].metadata.name}')
+kubectl --context admin -n kube-system get pod "$POD" -o jsonpath='{range .spec.containers[*]}{.image} hostPort={.ports[0].hostPort} {.env}{"\n"}{end}'</code></pre>
+<pre class="output">NAME                    DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
+svclb-web-lb-d99d4667   1         1         1       1            1           &lt;none&gt;          11s
+rancher/klipper-lb:v0.4.18 hostPort=8080 [{"name":"SRC_PORT","value":"8080"},{"name":"SRC_RANGES","value":"0.0.0.0/0"},{"name":"DEST_PROTO","value":"TCP"},{"name":"DEST_PORT","value":"8080"},{"name":"DEST_IPS","value":"10.43.121.39"}]</pre>
+<p>The load balancer is a small pod on each node that takes port 8080 on the node itself, a <code>hostPort</code>, and forwards whatever arrives to
+<code>DEST_IPS</code>: <code>web-lb</code>'s ClusterIP, and from there, by step 3 of the Session 3 supplement, to Web. Try the address it published:</p>
+<pre><code>curl -s -o /dev/null -w '%{http_code}\n' "http://$(hostname -I | awk '{print $1}'):8080/"</code></pre>
+<pre class="output">200</pre>
+<details class="predict">
+<summary>Why does the course leave ServiceLB off?</summary>
+<p>Session 4 is about a LoadBalancer with nothing behind it to build one, the way it is on a cluster no cloud stands behind. And ServiceLB's
+address is the nodes' own: every LoadBalancer Kubernetes Service takes its port on every node, so a second one on port 8080 could not have it,
+and its ServiceLB pod would wait, <code>Pending</code>. Had Traefik's Kubernetes Service been a LoadBalancer, as k3s makes it, ServiceLB would
+have wanted 80 and 443 too, which Traefik already holds. A cloud's load balancer has an address of its own, one per Kubernetes Service.</p>
+</details>
+
+<h2 id="ingress">3. Traefik, from the node</h2>
+
+<p>A NodePort and a ClusterIP are rules, with no process listening (the Session 3 supplement). Traefik is different: it runs on the node's own
+network, so a real process holds 80 and 443:</p>
+<pre><code>sudo ss -ltnp | grep -E ':(80|443) '</code></pre>
+<pre class="output">LISTEN 0      4096               *:80               *:*    users:(("traefik",pid=429097,fd=7))
+LISTEN 0      4096               *:443              *:*    users:(("traefik",pid=429097,fd=8))</pre>
+<p>Give it a second set of rules: Session 4's Ingress, filled in, in <code>default</code>, with the host <code>clusterboard.localhost</code>
+(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/curriculum/supplemental/manifests/ingress.yaml"><code>manifests/ingress.yaml</code></a>):</p>
+<pre><code>kubectl --context admin apply -f curriculum/supplemental/manifests/ingress.yaml
+sleep 5
+kubectl --context admin get ingress
+curl -s http://clusterboard.localhost/api/served-by; echo
+curl -s http://127.0.0.1/; echo</code></pre>
+<pre class="output">NAME           CLASS     HOSTS                    ADDRESS   PORTS   AGE
+clusterboard   traefik   clusterboard.localhost             80      5s
+{"hits":3,"served_by":{"replica":"api-75454d48bb-8rpg9","node":"alex-vm","version":"v1.0.0"}}
+404 page not found</pre>
+<p>The same as in Session 4: the host and <code>/api</code> reach API, and a request with no matching host gets Traefik's 404. One Traefik now
+holds the rules of two Ingresses, in two namespaces, kept apart by their hosts: <code>alex.localhost</code>, if Session 4's is still applied, and
+<code>clusterboard.localhost</code>. That is why, on a cluster shared by many people, each needs a host of their own. <code>ADDRESS</code> stays
+empty: Traefik copies its own Kubernetes Service's <code>EXTERNAL-IP</code> there, and a ClusterIP has none.</p>
+
+<h2 id="oom">4. An OOM kill, from the kernel's side</h2>
+
+<p>Find Web's container on the node, and its cgroup, as in the Session 2 supplement:</p>
+<pre><code>CTR=$(sudo crictl ps --namespace default --name '^web$' -q)
+PID=$(sudo crictl inspect -o go-template --template '{{.info.pid}}' "$CTR")
+CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$PID/cgroup)
+cat "$CG/memory.max" "$CG/memory.oom.group"
+grep oom_group_kill "$(dirname "$CG")/memory.events"</code></pre>
+<pre class="output">67108864
+1
+oom_group_kill 0</pre>
+<p>The path is systemd's, with <code>.slice</code> and <code>.scope</code>, as in the Session 2 supplement. <code>memory.max</code> is Web's 64Mi limit. <code>memory.oom.group</code> is 1: the kubelet asked the kernel to kill <em>every</em> process in the
+container together when one passes the limit. <code>memory.events</code>, in the pod's cgroup, counts those kills. Now cross the limit, as in Session 4:</p>
+<pre><code>kubectl --context admin exec deploy/web -- sh -c 'head -c 100m /dev/zero | tail'
+sleep 2
+grep oom_group_kill "$(dirname "$CG")/memory.events"
+sudo dmesg | grep -E 'Memory cgroup out of memory: Killed process [0-9]+ \((tail|head)\)' | tail -2</code></pre>
+<pre class="output">command terminated with exit code 137
+oom_group_kill 1
+[14565.331575] Memory cgroup out of memory: Killed process 437962 (tail) total-vm:61428kB, anon-rss:59840kB, file-rss:824kB, shmem-rss:0kB, UID:101 pgtables:172kB oom_score_adj:996
+[14565.335869] Memory cgroup out of memory: Killed process 437961 (head) total-vm:1640kB, anon-rss:56kB, file-rss:900kB, shmem-rss:0kB, UID:101 pgtables:40kB oom_score_adj:996</pre>
+<p>The kernel's log names the processes it killed: <code>tail</code>, holding 59MB, and <code>head</code> beside it. Leave out the <code>grep -E</code>'s
+names, and nginx's processes are there too, from the same group kill, which is why Web itself stopped. <code>UID:101</code> is nginx's user, a user the node has no name for. Then, upward, each part told the next:</p>
+<pre><code>sudo crictl ps -a --namespace default --name '^web$'
+kubectl --context admin describe pod -l app=web | grep -A 3 'Last State'</code></pre>
+<pre class="output">CONTAINER           IMAGE               CREATED             STATE               NAME                ATTEMPT             POD ID              POD                    NAMESPACE
+3ec5dc2ce78cd       076a6aa0ffb9b       1 second ago        Running             web                 1                   5af5fb94ba3f9       web-6c89549cd4-tm2mp   default
+96573b0b66f40       076a6aa0ffb9b       8 minutes ago       Exited              web                 0                   5af5fb94ba3f9       web-6c89549cd4-tm2mp   default
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137</pre>
+<p>containerd saw the container exit, and kept it, <code>Exited</code>, attempt 0. The kubelet started attempt 1 in the same pod sandbox, and reported
+<code>OOMKilled</code> to the API server, where <code>kubectl</code> read it. The <code>$CG</code> directory went with the old container: run the
+first block of this step again to find the new one.</p>
+
+<h2 id="pending">5. The numbers the scheduler compares</h2>
+
+<p>In Session 4 a 256Gi request fitted on no node, and the scheduler said <code>Insufficient memory</code>. As the admin, read what it compared:</p>
+<pre><code>kubectl --context admin describe node | grep -A 7 '^Allocatable'
+kubectl --context admin describe node | grep -A 5 'Allocated resources'</code></pre>
+<pre class="output">Allocatable:
+  cpu:                4
+  ephemeral-storage:  38459745250
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             7917060Ki
+  pods:               110
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                660m (16%)  1150m (28%)
+  memory             540Mi (6%)  714Mi (9%)</pre>
+<p>Yours differ: they are your own VM's. <strong>Allocatable</strong> is what the node offers pods, its memory less what the kubelet keeps back. <strong>Allocated</strong>
+is the sum of the requests of the pods on it. A pod fits if its requests fit in the difference; usage is never asked. Limits may add up to more than
+the node has: limits are not reserved.</p>
+<p>Ask for a terabyte, more than any own VM has:</p>
+<pre><code>kubectl --context admin set resources deployment worker --requests=memory=1Ti --limits=memory=1Ti
+sleep 8
+kubectl --context admin get pods -l app=worker
+kubectl --context admin describe pods -l app=worker | grep FailedScheduling</code></pre>
+<pre class="output">NAME                      READY   STATUS    RESTARTS        AGE
+worker-6649f65987-jf6v7   0/1     Pending   0               8s
+worker-7b5f9f79c-mdpwr    1/1     Running   1 (8m32s ago)   8m43s
+  Warning  FailedScheduling  8s    default-scheduler  0/1 nodes are available: 1 Insufficient memory. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.</pre>
+<p>The line Session 4 gave, from the same check: the request, against what is left of the allocatable memory. Undo it:</p>
+<pre><code>kubectl --context admin rollout undo deployment/worker</code></pre>
+
+<h2 id="rollout">6. A rollout, in containerd</h2>
+
+<p>The node keeps the images it has pulled. Since Session 4, it has both of API's versions:</p>
+<pre><code>sudo crictl images | grep -E 'IMAGE|platform1298/k8s-workshop '</code></pre>
+<pre class="output">IMAGE                                        TAG                     IMAGE ID            SIZE
+docker.io/platform1298/k8s-workshop          api-v1.0.0              5ba6b80ee81f0       4.1MB
+docker.io/platform1298/k8s-workshop          api-v2.0.0              0dff2bbf56f9d       4.1MB
+docker.io/platform1298/k8s-workshop          web-v1.0.0              076a6aa0ffb9b       25.9MB
+docker.io/platform1298/k8s-workshop          worker-v1.0.0           a316f9533ea59       3.68MB</pre>
+<p>Roll out API v2.0.0, as in Session 4, then ask containerd which images API's containers run:</p>
+<pre><code>kubectl --context admin set image deployment/api api=platform1298/k8s-workshop:api-v2.0.0
+kubectl --context admin annotate deployment/api kubernetes.io/change-cause="API v2.0.0"
+kubectl --context admin rollout status deployment/api
+sudo crictl ps --namespace default --name '^api$'</code></pre>
+<pre class="output">CONTAINER           IMAGE               CREATED             STATE               NAME                ATTEMPT             POD ID              POD                    NAMESPACE
+46fc4dd9e7ba9       0dff2bbf56f9d       9 seconds ago       Running             api                 0                   cf120cb1aab17       api-77d44bf499-45rgd   default
+2b4c6dd5aae75       0dff2bbf56f9d       19 seconds ago      Running             api                 0                   f07ecf76dab63       api-77d44bf499-wzt2x   default
+4ce9c39d84df7       0dff2bbf56f9d       29 seconds ago      Running             api                 0                   9a04283607d0d       api-77d44bf499-gls6j   default</pre>
+<p>Three new containers, ten seconds apart, each in a new pod sandbox, each running image <code>0dff2b…</code>. Not one container was changed in
+place: a rollout replaces pods. The old ones are gone, with their sandboxes, as the Deployment scaled their ReplicaSet to zero.</p>
+
+<details class="predict">
+<summary>Roll back. Does the node pull v1.0.0 again?</summary>
+<pre><code>kubectl --context admin rollout undo deployment/api
+kubectl --context admin rollout status deployment/api
+sudo crictl images | grep 'platform1298/k8s-workshop .*api-v'
+kubectl --context admin get events --field-selector reason=Pulled | grep api-v1.0.0 | tail -1</code></pre>
+<pre class="output">docker.io/platform1298/k8s-workshop          api-v1.0.0              5ba6b80ee81f0       4.1MB
+docker.io/platform1298/k8s-workshop          api-v2.0.0              0dff2bbf56f9d       4.1MB
+10s         Normal   Pulled   pod/api-75454d48bb-kd9k2     Container image "platform1298/k8s-workshop:api-v1.0.0" already present on machine and can be accessed by the pod</pre>
+<p>No. Both versions are on the node, and the tag is not <code>latest</code>, so the kubelet used the image it had: "already present on machine".
+That, and the old ReplicaSet kept at zero, is why a rollback is quick.</p>
+</details>
+
+<h2 id="check">7. Check yourself</h2>
+
+<p>Answer from memory, then again in a few days.</p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">What gave <code>web-lb</code> its <code>EXTERNAL-IP</code> here, and not in Session 4?</p>
+  <button>Traefik, reading the Kubernetes Service</button>
+  <button>ServiceLB, a load-balancer controller, building a DaemonSet</button>
+  <button>kube-proxy, writing a NodePort rule</button>
+  <button>The scheduler, placing Web on the node</button>
+  <p class="why" data-why="ServiceLB. A LoadBalancer Kubernetes Service needs a controller to build the load balancer; the course's cluster has ServiceLB switched off."></p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">tail passed Web's memory limit. Why did nginx die too?</p>
+  <button>nginx was the process using the most memory</button>
+  <button>The kubelet deleted Web's pod</button>
+  <button>memory.oom.group is 1, so the kernel kills the whole container</button>
+  <button>The node ran out of memory</button>
+  <p class="why" data-why="The kubelet sets memory.oom.group, so an OOM kill takes every process in the container's cgroup. The node had plenty."></p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">A pod requests 1Gi. What does the scheduler compare it with?</p>
+  <button>the node's allocatable memory, less the requests already on it</button>
+  <button>the node's free memory right now</button>
+  <button>the sum of the limits on the node</button>
+  <button>the pod's own limit</button>
+  <p class="why" data-why="Allocatable less allocated requests. Usage and limits do not enter into it."></p>
+</div>
+
+<div class="quiz" data-answer="4">
+  <p class="q">During the rollout, what happened to API's running containers?</p>
+  <button>containerd changed their image in place</button>
+  <button>the kubelet restarted each with the new image</button>
+  <button>they kept running, beside the new ones, until you deleted them</button>
+  <button>they were stopped and removed with their pods, as new pods started</button>
+  <p class="why" data-why="A rollout replaces pods: a new ReplicaSet's pods start, the old ReplicaSet's are deleted, sandbox and all."></p>
+</div>
+
+<h2 id="clean">8. Clean up</h2>
+
+<pre><code>kubectl --context admin delete -f curriculum/supplemental/manifests/ingress.yaml
+kubectl --context admin delete -f k8s/session-04/loadbalancer.yaml
+kubectl --context admin delete -f curriculum/supplemental/manifests/clusterboard.yaml
+kubectl --context admin delete secret db</code></pre>
+<p>Deleting <code>web-lb</code> deletes its DaemonSet too: ServiceLB cleans up what it built, as a cloud controller deletes its load balancer.
+The third line deletes Db's data. Then turn ServiceLB off again: <code>task cluster:up</code> copies <code>cluster/k3s-config.yaml</code> back and
+restarts k3s, and the file you moved aside can go.</p>
+<pre><code>sudo rm /etc/rancher/k3s/config.yaml.off
+task cluster:up</code></pre>
+<p>Your cluster is as the course expects it, ready for homework 4.</p>
+
+<div class="footer">
+<p><strong>Keep:</strong> the <a href="../reference/operate-from-the-node.html">reference sheet</a>, every command and path from this page on one page.
+Words: <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/GLOSSARY.md">GLOSSARY.md</a>: <strong>cloud controller</strong>, <strong>ServiceLB</strong>,
+<strong>cgroup</strong>, <strong>ReplicaSet</strong>, and <strong>pod sandbox</strong>.</p>
+<p><strong>Ask.</strong> Anything here unclear, or a different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command and what it printed, leaving out any password or token, or bring them to any assistant you use.</p>
+<p><a href="../index.html">All supplements</a> ·
+<a href="../session-03/plumbing-from-the-node.html">Session 3 supplement</a></p>
+</div>
+
+<p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

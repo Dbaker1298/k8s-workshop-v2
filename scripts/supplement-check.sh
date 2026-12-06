@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Checks that an own VM is ready for the supplements, in plain words: one line per
 # check, OK or FIX, and for each FIX the step of docs/supplement-setup.md that fixes
-# it. It changes nothing, and needs no sudo. It names the track to use, WSL or
-# Ubuntu, from how Docker runs cgroups.
+# it. It changes nothing, and needs no sudo. The supplements read cgroup paths
+# as Docker and k3s lay them out under systemd, so it checks Docker's cgroup
+# driver is systemd, and that the course's cluster is up.
 #
 # Run it from the clone: task supplement:check
 set -uo pipefail
 
 guide="docs/setup.md"
 fixes=0
-track=""
 
 ok() { printf '  OK    %s\n' "$1"; }
 fix() {
@@ -78,10 +78,15 @@ else
         fix "This Linux uses cgroup v1, which the supplements do not cover." \
           "$guide: \"What you need\" (Ubuntu 22.04 or later)"
       fi
-      case "$driver" in
-        cgroupfs) track=WSL ;;
-        systemd) track=Ubuntu ;;
-      esac
+      if [ "$driver" = systemd ]; then
+        ok "Docker's cgroup driver is systemd"
+      elif [ "$where" = wsl ]; then
+        fix "Docker's cgroup driver is $driver: systemd is off in this WSL." \
+          "$guide: \"WSL: 2. Update WSL, and give Ubuntu its share\""
+      else
+        fix "Docker's cgroup driver is $driver, not systemd, which the supplements' paths assume." \
+          "$guide: \"Install Docker Engine\""
+      fi
       ;;
     *)
       fix "Docker did not answer as expected: $info" "$guide: \"Install Docker Engine\""
@@ -95,7 +100,7 @@ ok "Task is installed"
 # The clone, and whether it is behind GitHub. A fetch that cannot sign in fails
 # rather than asking for a password.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  ok "You are in a clone of the workshop repo"
+  ok "You are in a clone of the course repo"
   if timeout 30 env GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main 2>/dev/null; then
     behind="$(git rev-list --count HEAD..origin/main)"
     if [ "$behind" -eq 0 ]; then
@@ -108,31 +113,25 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   fi
 fi
 
-# Clusterboard's API image, which both supplements use.
+# Clusterboard's API image, built under compose, which the Session 1 supplement uses.
 if command -v docker >/dev/null 2>&1 && docker image inspect clusterboard:api-v1.0.0 >/dev/null 2>&1; then
   ok "Clusterboard's images are built"
 else
-  note "Clusterboard's images are not built yet. Each supplement's step 0 builds them."
+  note "Clusterboard's images are not built yet. The Session 1 supplement's step 0 builds them."
 fi
 
-# k3s, for Session 2's supplement only.
-if ! command -v k3s >/dev/null 2>&1; then
-  note "k3s is not installed. Only Session 2's supplement needs it, and its step 1 installs it."
-elif KUBECONFIG=/etc/rancher/k3s/k3s.yaml k3s kubectl get nodes 2>/dev/null | grep -q ' Ready'; then
-  ok "k3s is running, and its node is Ready"
-elif [ "$where" = wsl ]; then
-  note "k3s is installed but not running. Session 2's supplement, step 1, starts it in a second terminal."
+# The course's cluster, which the supplements from Session 2 on use as admin.
+if ! command -v kubectl >/dev/null 2>&1; then
+  fix "kubectl is not installed." "$guide: \"Install kubectl\""
+elif kubectl --context admin get nodes --no-headers 2>/dev/null | grep -q ' Ready '; then
+  ok "Your cluster is up, and the admin context reaches it"
 else
-  note "k3s is installed but not running. Run: sudo systemctl start k3s"
+  fix "Your cluster is not up, or there is no admin context." "Run: task cluster:up"
 fi
 
 echo
 if [ "$fixes" -eq 0 ]; then
-  if [ -n "$track" ]; then
-    echo "All set. Use the $track track of each supplement. Open them with: task supplement:open"
-  else
-    echo "All set. Open the supplements with: task supplement:open"
-  fi
+  echo "All set. Open the supplements with: task supplement:open"
   exit 0
 fi
 if [ "$fixes" -eq 1 ]; then
