@@ -31,7 +31,10 @@ import (
 // version is set with -ldflags "-X main.version=v1.0.0" when the image is built.
 var version = "dev"
 
-const listenAddr = ":8080"
+const (
+	listenAddr       = ":8080"
+	dbConnectTimeout = 2 * time.Second
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -49,7 +52,17 @@ func run() error {
 	defer stop()
 
 	// An empty connection string makes the driver read the PG* variables.
-	pool, err := pgxpool.New(ctx, "")
+	cfg, err := pgxpool.ParseConfig("")
+	if err != nil {
+		return err
+	}
+	// A connection attempt nothing answers would otherwise wait for the kernel to
+	// give up, about two minutes, holding a place in the pool all that time.
+	// PGCONNECT_TIMEOUT still sets its own.
+	if cfg.ConnConfig.ConnectTimeout == 0 {
+		cfg.ConnConfig.ConnectTimeout = dbConnectTimeout
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return err
 	}
