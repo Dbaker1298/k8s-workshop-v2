@@ -1,60 +1,56 @@
-# Appendix: the workshop cluster
+# Your cluster
 
-The cluster you use from Session 2 is built before the workshop and torn down
-after it. Building it is not part of the course: none of this is taught in a
-session or needed for the course outcome. It is described so you can talk about
-where your workload ran, and because one research homework asks about it.
+From Session 2 on, your own VM is also a Kubernetes cluster of one node, made by
+`task cluster:up` ([setup, step 8](setup.md#8-make-your-cluster)). Building it
+is not part of the course: none of it is taught in a session. It is described so
+you know where your workload runs, and why some things behave as they do.
 
 ## What it is
 
-- **Five nodes** on AWS, each a `c6a.2xlarge` instance (8 vCPUs, 16 GiB of
-  memory), running Rocky Linux 9: one control plane node and four worker nodes
-  (not Worker, the Clusterboard component). The control plane node also runs
-  workloads, so your pods can land on any node, and Clusterboard's node column
-  shows where each one did.
-- **Region `us-east-1`**, with every node in one Availability Zone.
-- **One 40 GiB `gp3` disk** on each node, encrypted.
-- **One public IPv4 address** on each node, for its outbound traffic only.
-  Nothing on the internet can use it to reach the node.
-- **Lab Hours**, New York time, only within the workshop's dates: the nodes and
-  every Student VM start Monday to Friday at 17:00, and stop Sunday to Thursday
-  at 23:00. So they run each weekday evening, and straight through from Friday
-  17:00 to Sunday 23:00. They also start when the workshop's dates open, and
-  stop when they close, whatever the time.
-- **RKE2**, with containerd as the container runtime. No node has Docker.
-- **local-path** as the default StorageClass, which pins each PersistentVolume to
-  one node. See [ADR 0001](adr/0001-local-path-storage-for-postgres.md) for why.
-- **Traefik**, the ingress controller RKE2 bundles, on ports 80 and 443 of every
-  node.
+- **k3s**, a small Kubernetes distribution, at the version pinned in
+  `scripts/cluster-up.sh`, running as the systemd service `k3s`. Your own VM is
+  the control plane and the only node at once, so every pod runs on it and
+  Clusterboard's node column shows its name.
+- **containerd** as the container runtime: k3s's own, not Docker's. Your own VM
+  runs both, side by side. An image you build with Docker isn't in k3s's
+  containerd until a registry gives it to the node, which is why Session 2
+  pushes images to Docker Hub.
+- **local-path** as the default StorageClass, which keeps each PersistentVolume
+  in a directory on the node. See
+  [ADR 0001](adr/0001-local-path-storage-for-postgres.md) for why.
+- **Traefik**, the ingress controller k3s bundles, on ports 80 and 443 of the
+  node: `cluster/traefik-config.yaml` gives it those ports directly.
+- **metrics-server**, so `kubectl top` works.
+- **No ServiceLB.** k3s's stand-in for a cloud load balancer is off
+  (`cluster/k3s-config.yaml`), so a Kubernetes Service of type `LoadBalancer`
+  waits for an address that never comes, as it would on a cluster with no cloud
+  behind it. Traefik's own Service shows `<pending>` for the same reason.
 
-## How it is built
+## What you get
 
-Terraform creates the nodes, the private network they share with the Student
-VMs, and the security groups. On first boot each node installs RKE2. The
-instructor then installs local-path, runs a checklist against the cluster, and
-gives each of you a namespace, with a kubeconfig placed on your Student VM. One
-change to the instructor's configuration destroys it all, so every cohort gets a
-fresh cluster. Built from nothing, all five nodes were ready 15 minutes after that
-change, and 30 Student VMs were online at 11 minutes (rehearsal, 2026-11-04).
+Your kubeconfig, `~/.kube/config`, has two contexts:
 
-## What you get, and what you don't
+- **`alex`, the current one.** It is the ServiceAccount `student` in the
+  namespace `alex`, with Kubernetes' built-in `edit` role there and nowhere else.
+  In `alex` you can create and delete any workload, ConfigMap, Secret,
+  PersistentVolumeClaim, Kubernetes Service, or Ingress. Nothing outside it is
+  yours to read or change, so `kubectl get nodes` is Forbidden: Session 2 is
+  about why.
+  [`session-2-rbac.yaml`](../curriculum/sessions/session-2-rbac.yaml) holds the
+  objects behind it. One Secret is not yours to delete: `student-token` holds the
+  credential the context uses. If you delete it, `task cluster:up` makes it
+  again.
+- **`admin`, k3s's administrator.** It can do anything. Lessons use `alex`, so
+  your work hits the same limits it would on a shared cluster. The
+  supplements work as the administrator. For one command, add
+  `--context admin`.
 
-- **One namespace and one kubeconfig scoped to it.** In your namespace you can
-  create and delete any workload, ConfigMap, Secret, PersistentVolumeClaim,
-  Kubernetes Service, or Ingress. Nothing outside it is yours to read or change.
-  One Secret is not yours to delete: `student-token` holds the credential your
-  kubeconfig uses, and deleting it locks you out of your namespace.
-- **Pod Security `baseline`, enforced in your namespace.** A privileged pod, or
-  one that mounts a node's filesystem or joins its network, is refused: each
-  would step past the namespace boundary onto the node.
-- **A terminal on your Student VM, through Session Manager.** You sign in to AWS
-  and open it from your laptop, as in
-  [the setup guide](student-setup.md). `kubectl` and your kubeconfig are already
-  there.
-- **The Kubernetes API, NodePorts, and ports 80 and 443, from your Student VM
-  only.** `kubectl` and `curl` reach them directly. Your browser arrives through
-  [a forward](browser-access.md), to port 80 or a NodePort.
-- **No shell on any node, and nothing reachable from the internet.**
+The namespace `alex` has Pod Security `baseline` enforced: a privileged pod, or
+one that mounts a node's filesystem or joins its network, is refused. Each would
+step past the namespace boundary onto the node.
 
-[ADR 0003](adr/0003-shared-private-cluster-through-a-student-vm.md) explains why
-the cluster is shared and private, and why your access stops where it does.
+## Why a cluster of your own
+
+The course first ran with a cohort sharing one five-node cluster on AWS, each
+student in a namespace. [ADR 0006](adr/0006-bring-your-own-vm.md) explains why
+it now runs on your own VM, and what changed in the lessons because of it.

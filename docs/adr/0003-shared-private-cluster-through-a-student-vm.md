@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: superseded by ADR-0006
 ---
+
+> Historical. This records the shared cluster on AWS, reached through Student VMs, that the course first ran on. [ADR 0006](0006-bring-your-own-vm.md) and
+> [docs/cluster.md](../cluster.md) describe the setup now.
 
 # One shared private cluster with namespace tenancy, reached only through a Student VM
 

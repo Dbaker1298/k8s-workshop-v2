@@ -68,6 +68,25 @@ tasks:
     cmds:
       - scripts/smoke.sh
 
+  check:
+    desc: Check your own VM is ready for the course, and say what to fix
+    silent: true
+    cmds:
+      - scripts/check.sh
+
+  cluster:up:
+    desc: Make your one-node k3s cluster, and point kubectl at it as alex (safe to run again)
+    silent: true
+    cmds:
+      - scripts/cluster-up.sh
+
+  cluster:down:
+    desc: Remove k3s, everything on it, and the kubeconfig cluster:up wrote
+    silent: true
+    prompt: This deletes your cluster and everything on it, Db's data included. Continue?
+    cmds:
+      - scripts/cluster-down.sh
+
   supplement:check:
     desc: Check your own VM is ready for the supplements, and which track to use
     silent: true
