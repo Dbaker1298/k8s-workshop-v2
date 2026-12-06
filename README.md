@@ -75,7 +75,9 @@ the tags, pushing your own, why nothing is tagged `latest`, and the image
 references the manifests use.
 
 Stuck? Ask in [Discussions](https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a),
-with the command you ran and everything it printed.
+with the command you ran and everything it printed. Discussions are public:
+leave out any password or token, such as Db's password, which some commands
+print.
 
 ## Two choices that look like mistakes
 
