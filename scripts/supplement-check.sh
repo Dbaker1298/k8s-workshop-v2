@@ -7,7 +7,7 @@
 # Run it from the clone: task supplement:check
 set -uo pipefail
 
-guide="docs/supplement-setup.md"
+guide="docs/setup.md"
 fixes=0
 track=""
 
@@ -24,7 +24,7 @@ echo
 # Where are we? WSL's kernel names Microsoft in its release string.
 if [ "$(uname -s)" != "Linux" ]; then
   fix "This is not Linux ($(uname -s)). The supplements need a Linux own VM." \
-    "$guide: \"Which track?\""
+    "$guide: \"What you need\""
   echo
   echo "1 thing to fix."
   exit 1
@@ -37,7 +37,7 @@ else
   ok "Linux"
 fi
 
-# Root: the supplements need sudo, which the Student VM does not give.
+# Root: the supplements need sudo.
 if [ "$(id -u)" -eq 0 ] || id -nG | grep -qwE 'sudo|admin|wheel'; then
   ok "You can use sudo"
 else
@@ -76,7 +76,7 @@ else
           "In PowerShell on Windows: wsl --update, then wsl --shutdown, then reopen Ubuntu"
       else
         fix "This Linux uses cgroup v1, which the supplements do not cover." \
-          "$guide: \"Which track?\" (Ubuntu 22.04 or later)"
+          "$guide: \"What you need\" (Ubuntu 22.04 or later)"
       fi
       case "$driver" in
         cgroupfs) track=WSL ;;

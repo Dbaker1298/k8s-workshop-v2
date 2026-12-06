@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: superseded by ADR-0006
 ---
+
+> Historical. This records how Student VMs cloned the repo while it was private. [ADR 0006](0006-bring-your-own-vm.md) and
+> [docs/cluster.md](../cluster.md) describe the setup now.
 
 # Student VMs clone with per-student read-only deploy keys
 

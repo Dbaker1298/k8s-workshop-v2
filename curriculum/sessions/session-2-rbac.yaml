@@ -1,10 +1,12 @@
-# Your access to the cluster, exactly as the instructor created it for the
-# Student Handle `alex`. Yours is the same, with your handle in place of `alex`.
-# Read it; don't apply it. You couldn't: creating a RoleBinding is one of the
-# things it doesn't allow.
+# Your access to your cluster: who `kubectl` says you are, and what you may
+# do. `task cluster:up` applies the four objects labelled `workshop/setup`, then
+# builds your kubeconfig's `alex` context from the token in the third. You
+# can't apply this file yourself as `alex`: creating a RoleBinding is one of the
+# things it doesn't allow. Your `admin` context can, but leave that to
+# `task cluster:up`.
 #
-# Four objects, all in your namespace, then the built-in role the last of them
-# names. Nothing is granted outside your namespace, which is why
+# Four objects, all in the namespace `alex`, then the built-in role the last of
+# them names. Nothing is granted outside the namespace, which is why
 # `kubectl get nodes` (nodes belong to no namespace) is Forbidden.
 
 # Your namespace. Pod Security "baseline" refuses privileged, hostPath, and
@@ -14,6 +16,7 @@ kind: Namespace
 metadata:
   name: alex
   labels:
+    workshop/setup: "true"
     workshop/role: student
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/warn: baseline
@@ -25,14 +28,19 @@ kind: ServiceAccount
 metadata:
   name: student
   namespace: alex
+  labels:
+    workshop/setup: "true"
 ---
-# The token in your kubeconfig, ~/.kube/config. Delete this Secret and your
-# kubeconfig stops working, so never run `kubectl delete secret --all`.
+# The token in your kubeconfig's `alex` context, in ~/.kube/config. Delete this
+# Secret and that context stops working, so never run
+# `kubectl delete secret --all`. If you do, `task cluster:up` makes it again.
 apiVersion: v1
 kind: Secret
 metadata:
   name: student-token
   namespace: alex
+  labels:
+    workshop/setup: "true"
   annotations:
     kubernetes.io/service-account.name: student
 type: kubernetes.io/service-account-token
@@ -60,6 +68,8 @@ kind: RoleBinding
 metadata:
   name: student-edit
   namespace: alex
+  labels:
+    workshop/setup: "true"
 subjects:
   - kind: ServiceAccount
     name: student

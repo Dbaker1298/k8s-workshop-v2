@@ -1,0 +1,18 @@
+# Traefik, the ingress controller k3s installs, listens on the node's ports 80
+# and 443 through hostPorts, so http://alex.localhost/ reaches your Ingress. k3s
+# would usually give it those ports through ServiceLB, which k3s-config.yaml
+# turns off. `task cluster:up` copies this file into
+# /var/lib/rancher/k3s/server/manifests/, where k3s applies it to Traefik's chart
+# (https://docs.k3s.io/helm#customizing-packaged-components-with-helmchartconfig).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        hostPort: 80
+      websecure:
+        hostPort: 443

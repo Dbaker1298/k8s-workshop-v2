@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: superseded by ADR-0006
 ---
+
+> Historical. This records how the lessons were adapted to the shared five-node cluster. [ADR 0006](0006-bring-your-own-vm.md) and
+> [docs/cluster.md](../cluster.md) describe the setup now.
 
 # Lessons adapted to a private five-node cluster
 
