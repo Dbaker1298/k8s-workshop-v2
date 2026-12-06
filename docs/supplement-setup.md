@@ -12,9 +12,14 @@ task supplement:check
 task supplement:open
 ```
 
-The first checks your own VM is ready and names your track, WSL or Ubuntu. The
-second opens the supplements in your browser. With no browser on your own VM,
-read them at <https://dbaker1298.github.io/k8s-workshop-v2/> and run their
+The first checks your own VM is ready and names the supplement track to use,
+WSL or Ubuntu: follow it. Under WSL with systemd on, as the setup guide leaves
+it, that is the Ubuntu track. The second opens the supplements in your browser.
+
+## No browser on your own VM
+
+If your own VM has no desktop, such as a cloud instance, read the supplements on
+your laptop at <https://dbaker1298.github.io/k8s-workshop-v2/>, and run their
 commands on your own VM.
 
 **The supplements still install and run k3s their own way** (to be reworked:

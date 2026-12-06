@@ -7,7 +7,7 @@ Do the steps in order. Each ends with a **Check**: what you should see. If you s
 ## What you need
 
 - **Ubuntu 24.04**, either installed on a machine or VM of its own, or as Ubuntu under WSL on Windows 10 or 11. A cloud instance works too. Other Linux distributions and versions may work, but the course is tested on Ubuntu 24.04.
-- **4 CPUs, 8 GB of memory, and 30 GB of free disk** for Ubuntu. On WSL, that means a PC with at least 16 GB: WSL gets half of it.
+- **4 CPUs, 8 GB of memory, and 30 GB of free disk** for Ubuntu, before you start. Setup uses about 5 GB of it; `task check` wants 25 GB left after. On WSL, that means a PC with at least 16 GB: WSL gets half of it.
 - **`sudo`**: you are the administrator of this machine.
 - **A GitHub account**, to keep your work in your own fork of this repo.
 - **A Docker Hub account**, free, for Session 2's push.

@@ -1,10 +1,10 @@
 # k3s's own configuration, which `task cluster:up` copies to
 # /etc/rancher/k3s/config.yaml before installing k3s. Each key is a k3s server
 # flag (https://docs.k3s.io/installation/configuration#configuration-file).
-
-# Let your user read the admin kubeconfig, /etc/rancher/k3s/k3s.yaml, so
-# `task cluster:up` can build ~/.kube/config from it without sudo.
-write-kubeconfig-mode: "0644"
+#
+# The admin kubeconfig, /etc/rancher/k3s/k3s.yaml, stays readable by root only,
+# as k3s makes it: it holds cluster-admin credentials. `task cluster:up` reads it
+# with sudo and copies it into your own ~/.kube/config, mode 600.
 
 # ServiceLB is k3s's stand-in for a cloud load balancer. Off, a Kubernetes
 # Service of type LoadBalancer waits for an address that never comes, as on a

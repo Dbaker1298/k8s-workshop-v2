@@ -9,22 +9,35 @@
 #   3. Applies the four objects of curriculum/sessions/session-2-rbac.yaml
 #      labelled workshop/setup: the namespace alex and its student access.
 #   4. Writes ~/.kube/config with two contexts, `admin` and `alex`, and makes
-#      `alex` current. Any other kubeconfig there is kept, once, as
-#      ~/.kube/config.before-k8s-workshop.
+#      `alex` current. A kubeconfig there that this script didn't write is moved
+#      aside first, to ~/.kube/config.before-k8s-workshop, and
+#      `task cluster:down` puts it back.
+#
+# This script knows a kubeconfig is its own by the SHA-256 of the alex token in
+# it, kept in ~/.kube/k8s-workshop.sha256, not by a context's name.
 #
 # Run it from the clone: task cluster:up. It asks for your password, for sudo.
 set -euo pipefail
 
 K3S_VERSION="v1.37.3+k3s1"
-admin_kubeconfig=/etc/rancher/k3s/k3s.yaml
 kubeconfig="$HOME/.kube/config"
 backup="$HOME/.kube/config.before-k8s-workshop"
+marker="$HOME/.kube/k8s-workshop.sha256"
 
 say() { printf 'cluster: %s\n' "$*"; }
 die() {
   printf 'cluster: FAIL: %s\n' "$*" >&2
   exit 1
 }
+
+# The SHA-256 of the alex user's token in the kubeconfig $1, or nothing.
+token_hash() {
+  local token
+  token="$(KUBECONFIG="$1" kubectl config view --raw \
+    -o jsonpath='{.users[?(@.name=="alex")].user.token}' 2>/dev/null || true)"
+  [ -n "$token" ] && printf '%s' "$token" | sha256sum | cut -d' ' -f1
+}
+ours() { [ -f "$1" ] && [ -f "$marker" ] && [ "$(token_hash "$1")" = "$(cat "$marker")" ]; }
 
 # k3s links its own kubectl into /usr/local/bin unless one is already on the
 # PATH. That one ignores ~/.kube/config, so the alex context would never apply:
@@ -64,14 +77,25 @@ wait_for() {
   die "timed out waiting: $what"
 }
 
-as_admin() { KUBECONFIG="$admin_kubeconfig" kubectl "$@"; }
-traefik_on_80() {
-  [ "$(as_admin -n kube-system get deployment traefik \
-    -o jsonpath='{.spec.template.spec.containers[0].ports[?(@.name=="web")].hostPort}')" = 80 ]
+# The admin kubeconfig is root's alone. Work from a copy only this user can read.
+admin="$(mktemp)"
+tmp="$(mktemp)"
+trap 'rm -f "$admin" "$tmp"' EXIT
+chmod 600 "$admin" "$tmp"
+wait_for 60 "k3s has written its admin kubeconfig" sudo test -s /etc/rancher/k3s/k3s.yaml
+# The copy is meant to be this user's file, so only the read runs as root.
+# shellcheck disable=SC2024
+sudo cat /etc/rancher/k3s/k3s.yaml >"$admin"
+
+as_admin() { KUBECONFIG="$admin" kubectl "$@"; }
+traefik_hostport() {
+  as_admin -n kube-system get deployment traefik \
+    -o jsonpath="{.spec.template.spec.containers[0].ports[?(@.name==\"$1\")].hostPort}"
 }
+traefik_on_80_and_443() { [ "$(traefik_hostport web)" = 80 ] && [ "$(traefik_hostport websecure)" = 443 ]; }
 
 wait_for 120 "the node is Ready" as_admin wait node --all --for=condition=Ready --timeout=1s
-wait_for 180 "Traefik is configured for ports 80 and 443" traefik_on_80
+wait_for 180 "Traefik is configured for ports 80 and 443" traefik_on_80_and_443
 wait_for 180 "Traefik is running" as_admin -n kube-system rollout status deployment/traefik --timeout=1s
 wait_for 180 "metrics-server is running" as_admin -n kube-system rollout status deployment/metrics-server --timeout=1s
 
@@ -81,18 +105,16 @@ token_ready() { [ -n "$(as_admin -n alex get secret student-token -o jsonpath='{
 wait_for 30 "the student token is ready" token_ready
 token="$(as_admin -n alex get secret student-token -o jsonpath='{.data.token}' | base64 -d)"
 
-# Keep a kubeconfig that isn't ours, once, before replacing it.
+# Move a kubeconfig this script didn't write out of the way, never over another.
 mkdir -p "$HOME/.kube"
-if [ -f "$kubeconfig" ] && [ ! -f "$backup" ] &&
-  ! KUBECONFIG="$kubeconfig" kubectl config get-contexts alex >/dev/null 2>&1; then
-  cp -p "$kubeconfig" "$backup"
-  say "kept your earlier kubeconfig as $backup"
+if [ -f "$kubeconfig" ] && ! ours "$kubeconfig"; then
+  aside="$backup"
+  [ -e "$aside" ] && aside="$backup.$(date +%Y%m%d%H%M%S)"
+  mv "$kubeconfig" "$aside"
+  say "moved your earlier kubeconfig to $aside"
 fi
 
-tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
-chmod 600 "$tmp"
-cp "$admin_kubeconfig" "$tmp"
+cp "$admin" "$tmp"
 {
   KUBECONFIG="$tmp" kubectl config rename-context default admin
   KUBECONFIG="$tmp" kubectl config set-credentials alex --token="$token"
@@ -100,6 +122,7 @@ cp "$admin_kubeconfig" "$tmp"
   KUBECONFIG="$tmp" kubectl config use-context alex
 } >/dev/null
 install -m 600 "$tmp" "$kubeconfig"
+token_hash "$kubeconfig" >"$marker"
 say "wrote $kubeconfig: contexts admin and alex, alex current"
 
 [ "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:alex:student" ] ||

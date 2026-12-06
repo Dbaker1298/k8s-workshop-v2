@@ -45,10 +45,14 @@ if [ "$cpus" -ge 4 ] && [ "$mem_gb" -ge 8 ]; then
 else
   note "$cpus CPUs and ${mem_gb} GB of memory, under the 4 CPUs and 8 GB the course expects: some steps may be slow or fail. $guide: \"What you need\""
 fi
-if [ "$disk_gb" -ge 20 ]; then
+# The guide asks for 30 GB free before setup, which then uses about 5: Docker,
+# kubectl, k3s and its images. 25 GB left is what the Sessions' images, builds
+# and volumes need.
+if [ "$disk_gb" -ge 25 ]; then
   ok "${disk_gb} GB of disk free"
 else
-  fix "Only ${disk_gb} GB of disk free" "Free some space: the course needs about 20 GB more"
+  fix "Only ${disk_gb} GB of disk free, under the 25 GB the Sessions need after setup" \
+    "Free some space, or give your own VM a bigger disk. $guide: \"What you need\""
 fi
 
 if [ "$(ps -p 1 -o comm= 2>/dev/null)" = systemd ]; then
