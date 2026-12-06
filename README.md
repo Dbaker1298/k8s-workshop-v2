@@ -24,6 +24,10 @@ to have operated Kubernetes. You need Ubuntu 24.04 that you control, with
 `sudo`, on its own or under WSL2, with 4 CPUs, 8 GB of memory, and 30 GB of free
 disk: the [setup guide](docs/setup.md) gets you from there to a cluster.
 
+New to git? Do the pre-work first,
+[Git basics](https://dbaker1298.github.io/k8s-workshop-v2/git-basics/git-basics.html):
+about 75 minutes, and every git command the course uses.
+
 ## Clusterboard
 
 You will containerize and deploy **Clusterboard**. It is deliberately

@@ -3,26 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Git basics · Supplement</title>
+<title>Git basics · Pre-work</title>
 <link rel="stylesheet" href="../assets/supplement.css">
 </head>
 <body>
 <main>
 
 <h1>Git basics</h1>
-<p class="subtitle">Save work, undo it, branch, merge, and work with a team on GitHub.</p>
+<p class="subtitle">Pre-work: save work, undo it, branch, merge, and work with a team on GitHub, the way the course does.</p>
 
 <p><strong>Git</strong> keeps the history of a folder: every saved version, who made it, and why. Teams use it so many people
-can change the same code without overwriting each other. Every Session started with <code>git pull</code>; this page shows what that means.</p>
+can change the same code without overwriting each other. The course uses it from the setup guide on: you fork the course,
+keep your work on a branch of your own, and bring in new material each time you come back. Every git command the course
+uses is taught here first.</p>
 
 <div class="callout win">
-<p><strong>Your win:</strong> you make commits, undo a mistake, merge a branch, fix a conflict, and get a change into a team's repo through a pull request.</p>
+<p><strong>Your win:</strong> you commit, undo a mistake, keep a secret out of git, branch, merge, fix a conflict, and get a
+change into a team's repo through a pull request, from a fork with two remotes, as you will keep the course.</p>
 </div>
 
-<p>About 45 minutes. Run every command in a terminal on any machine with git: your own VM if you set one up
-(<a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/supplement-setup.md">supplement setup</a>), or Ubuntu under WSL,
-or a Mac's Terminal. No <code>sudo</code>. Type them one at a time and read what each prints.</p>
-<p>No git yet? <code>git --version</code> says. On Ubuntu or WSL: <code>sudo apt install git -y</code>. On a Mac, <code>git --version</code> offers to install it.</p>
+<p><strong>Pre-work:</strong> optional if you already use git this way, recommended if not. Do it before Session 1. About 75 minutes.
+Type each command yourself, one at a time, and read what it prints.</p>
+<ul>
+  <li><strong>Sections 1 to 7</strong> run in any terminal with git: Ubuntu, Ubuntu under WSL, or a Mac's Terminal. No <code>sudo</code>.
+  No git yet? <code>git --version</code> says. On Ubuntu or WSL: <code>sudo apt install git -y</code>. On a Mac, <code>git --version</code> offers to install it.</li>
+  <li><strong>Sections 8 to 11</strong> also need a GitHub account and the GitHub CLI, <code>gh</code>, signed in. On your own VM, that is
+  <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md#6-install-the-github-cli-and-sign-in">setup guide step 6</a>:
+  do it, come back here, then carry on with step 7. Elsewhere, <a href="https://cli.github.com/">install gh</a> and run <code>gh auth login --web</code>.</li>
+</ul>
 
 <h2 id="who">1. Tell git who you are</h2>
 
@@ -50,61 +58,136 @@ git init</code></pre>
 No commits yet
 
 nothing to commit (create/copy files and use "git add" to track)</pre>
-<p><strong>Why:</strong> <code>git status</code> answers "what has changed?" Run it often. It is always safe.</p>
+<p><strong>Why:</strong> <code>git status</code> answers "what has changed?" Run it often. It is always safe, and its hints name the next command.</p>
 
 <h2 id="commit">3. Save a change: add, then commit</h2>
 
 <pre><code>echo "# Shopping list" > list.md
 git status</code></pre>
-<pre class="output">Untracked files:
+<pre class="output">On branch main
+
+No commits yet
+
+Untracked files:
   (use "git add &lt;file&gt;..." to include in what will be committed)
-	list.md</pre>
+	list.md
+
+nothing added to commit but untracked files present (use "git add" to track)</pre>
 <p><strong>Untracked</strong>: git sees the file but isn't keeping it yet.</p>
 
 <pre><code>git add list.md
 git status</code></pre>
-<pre class="output">Changes to be committed:
+<pre class="output">On branch main
+
+No commits yet
+
+Changes to be committed:
   (use "git rm --cached &lt;file&gt;..." to unstage)
-	new file:   list.md</pre>
-<p><strong>Why:</strong> <code>git add</code> picks what goes into the next save. You choose; nothing is saved by accident.</p>
+	new file:   list.md
+</pre>
+<p><strong>Why:</strong> <code>git add</code> picks what goes into the next save, called <strong>staging</strong> it. You choose; nothing is saved by accident.</p>
 
 <pre><code>git commit -m "Start a shopping list"</code></pre>
-<pre class="output">[main (root-commit) 3d2b10e] Start a shopping list
- 1 file changed, 1 insertion(+)</pre>
-<p><strong>Why:</strong> a <strong>commit</strong> is one saved version, with a message saying why. <code>3d2b10e</code> is its ID; yours differs.
+<pre class="output">[main (root-commit) 3fe45ce] Start a shopping list
+ 1 file changed, 1 insertion(+)
+ create mode 100644 list.md</pre>
+<p><strong>Why:</strong> a <strong>commit</strong> is one saved version, with a message saying why. <code>3fe45ce</code> is its ID; yours differs.
 Always give <code>-m</code>: without it, git opens an editor.</p>
 
 <p>Change the file again, and see exactly what changed:</p>
 <pre><code>echo "- milk" >> list.md
 git diff</code></pre>
-<pre class="output"> # Shopping list
+<pre class="output">diff --git a/list.md b/list.md
+index d6d863d..d1ec5f3 100644
+--- a/list.md
++++ b/list.md
+@@ -1 +1,2 @@
+ # Shopping list
 +- milk</pre>
-<p><strong>Why:</strong> <code>git diff</code> shows changes not yet added. <code>+</code> is a line added, <code>-</code> a line removed. Read it before every commit.</p>
+<p><strong>Why:</strong> <code>git diff</code> shows changes not yet staged. <code>+</code> is a line added, <code>-</code> a line removed; the lines above
+<code>@@</code> name the file. Read it before every commit.</p>
 
 <pre><code>git add list.md
 git commit -m "Add milk"
 git log --oneline</code></pre>
-<pre class="output">7765083 Add milk
-3d2b10e Start a shopping list</pre>
+<pre class="output">c30cfa8 Add milk
+3fe45ce Start a shopping list</pre>
 <p><strong>Why:</strong> <code>git log</code> is the history, newest first.</p>
+
+<p>Staged something by mistake? Unstage it, and keep the change in the file:</p>
+<pre><code>echo "- cheese" >> list.md
+git add list.md
+git restore --staged list.md
+git status</code></pre>
+<pre class="output">On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   list.md
+
+no changes added to commit (use "git add" and/or "git commit -a")</pre>
+<p><strong>Why:</strong> <code>git restore --staged</code> takes a file out of the next commit, and nothing else. The cheese is still in <code>list.md</code>.</p>
 
 <h2 id="undo">4. Undo a mistake</h2>
 
-<pre><code>echo "- oops" >> list.md
-git restore list.md
+<p><strong>Not committed yet:</strong> throw the change away.</p>
+<pre><code>git restore list.md
 cat list.md</code></pre>
 <pre class="output"># Shopping list
 - milk</pre>
-<p><strong>Why:</strong> <code>git restore</code> throws away changes you haven't committed, back to the last commit. Session 1 uses it to fix a broken file.
-It can't be undone, so check <code>git diff</code> first.</p>
+<p><strong>Why:</strong> <code>git restore</code> puts a file back as it was at the last commit. It takes a folder too: Session 1 and Homeworks 1
+and 3 use it to repair a file they break on purpose, such as <code>git restore k8s/session-03/</code>. It can't be undone, so read
+<code>git diff</code> first.</p>
 
-<h2 id="branch">5. Branch, then merge</h2>
+<p><strong>Already committed:</strong> make a new commit that undoes it.</p>
+<pre><code>echo "- oops" >> list.md
+git commit -am "Add oops"
+git revert --no-edit HEAD
+git log --oneline</code></pre>
+<pre class="output">dd17821 Revert "Add oops"
+ebadd73 Add oops
+c30cfa8 Add milk
+3fe45ce Start a shopping list</pre>
+<p><strong>Why:</strong> <code>-am</code> stages every changed file and commits, in one step; it skips new files. <code>HEAD</code> is the commit you are on.
+<code>git revert</code> adds a commit that does the opposite, so the mistake stays in history, undone. On a branch others
+have pulled, that is the only safe undo: rewriting history they already have breaks their copies.</p>
+
+<h2 id="ignore">5. Keep secrets out</h2>
+
+<p>The course's Clusterboard reads passwords from a file named <code>.env</code>, which must never be committed. Make one:</p>
+<pre><code>echo "PASSWORD=hunter2" > .env
+git status</code></pre>
+<pre class="output">On branch main
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	.env
+
+nothing added to commit but untracked files present (use "git add" to track)</pre>
+<p>Tell git to ignore it:</p>
+<pre><code>echo ".env" > .gitignore
+git add -A
+git status</code></pre>
+<pre class="output">On branch main
+Changes to be committed:
+  (use "git restore --staged &lt;file&gt;..." to unstage)
+	new file:   .gitignore
+</pre>
+<pre><code>git commit -m "Ignore .env"</code></pre>
+<p><strong>Why:</strong> <code>.gitignore</code> lists files git acts as if it can't see. <code>git add -A</code> stages every change in the repo,
+new files too, but never an ignored one: that is what makes it safe, and the course uses it. The course repo ignores its
+<code>.env</code> the same way.</p>
+<div class="callout stop">
+<p><strong>A secret once committed is in the history for good,</strong> even if a later commit deletes the file, and pushing it
+publishes it. If it happens, treat the secret as leaked: change the password or revoke the token first, then clean up.</p>
+</div>
+
+<h2 id="branch">6. Branch, then merge</h2>
 
 <p>A <strong>branch</strong> is a separate line of work. You change things there without touching <code>main</code>.</p>
 <pre><code>git switch -c add-bread
 echo "- bread" >> list.md
 git commit -am "Add bread"</code></pre>
-<p><code>switch -c</code> makes a branch and moves to it. <code>-am</code> adds every changed file and commits, in one step.</p>
+<p><code>switch -c</code> makes a branch and moves to it.</p>
 
 <details class="predict">
 <summary>Back on <code>main</code>, is bread on the list?</summary>
@@ -115,15 +198,33 @@ cat list.md</code></pre>
 <p>No. The bread commit is on <code>add-bread</code> only. Switching branches changes the files in the folder.</p>
 </details>
 
+<p>Halfway through a change, you need another branch. On <code>main</code>:</p>
 <pre><code>git switch main
-git merge add-bread
-git log --oneline --graph</code></pre>
-<pre class="output">* 1029a03 Add bread
-* 7765083 Add milk
-* 3d2b10e Start a shopping list</pre>
-<p><strong>Why:</strong> <code>git merge</code> brings a branch's commits into the one you're on. On GitHub, merging a pull request does the same.</p>
+echo "- jam" >> list.md
+git switch add-bread</code></pre>
+<pre class="output">error: Your local changes to the following files would be overwritten by checkout:
+	list.md
+Please commit your changes or stash them before you switch branches.
+Aborting</pre>
+<pre><code>git stash
+git switch add-bread
+git switch main
+git stash pop
+git diff</code></pre>
+<p><strong>Why:</strong> <code>git stash</code> puts your uncommitted changes aside and leaves the folder clean; <code>git stash pop</code> brings them
+back. <code>git pull</code> refuses with the same message, and the same three steps get you past it: stash, pull, pop.</p>
 
-<h2 id="conflict">6. A conflict, and how to fix it</h2>
+<p>The jam was only a test. Drop it, then merge:</p>
+<pre><code>git restore list.md
+git merge add-bread</code></pre>
+<pre class="output">Updating 9d17ff4..32b4386
+Fast-forward
+ list.md | 1 +
+ 1 file changed, 1 insertion(+)</pre>
+<p><strong>Why:</strong> <code>git merge</code> brings a branch's commits into the one you're on. <strong>Fast-forward</strong>: <code>main</code> had nothing new
+of its own, so git only moved it up to <code>add-bread</code>. On GitHub, merging a pull request does the same job.</p>
+
+<h2 id="conflict">7. A conflict, and how to fix it</h2>
 
 <p>Two branches change the same line. Git can't guess which one you want, so it asks you.</p>
 <pre><code>git switch -c add-eggs
@@ -137,6 +238,17 @@ git merge add-eggs</code></pre>
 CONFLICT (content): Merge conflict in list.md
 Automatic merge failed; fix conflicts and then commit the result.</pre>
 
+<pre><code>git status</code></pre>
+<pre class="output">On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add &lt;file&gt;..." to mark resolution)
+	both modified:   list.md
+
+no changes added to commit (use "git add" and/or "git commit -a")</pre>
 <pre><code>cat list.md</code></pre>
 <pre class="output"># Shopping list
 - milk
@@ -151,60 +263,151 @@ as it should be, without the markers. Here, keep both:</p>
 <pre><code>printf '%s\n' "# Shopping list" "- milk" "- bread" "- butter" "- eggs" > list.md
 git add list.md
 git commit -m "Merge add-eggs, keep both"
-git log --oneline --graph</code></pre>
-<pre class="output">*   5ae2aca Merge add-eggs, keep both
+git log --oneline --graph -5</code></pre>
+<pre class="output">*   39f9257 Merge add-eggs, keep both
 |\
-| * 0e0146d Add eggs
-* | 080bc93 Add butter
+| * 6f22d5b Add eggs
+* | 5cbb558 Add butter
 |/
-* 1029a03 Add bread</pre>
+* 32b4386 Add bread</pre>
 <p><strong>Why:</strong> <code>git add</code> tells git the conflict is fixed. Stuck halfway? <code>git merge --abort</code> puts everything back as before the merge.</p>
 
 <pre><code>git branch -d add-bread add-eggs</code></pre>
 <p>Merged branches have done their job. <code>-d</code> refuses to delete one that isn't merged.</p>
 
-<h2 id="team">7. Work as a team, on GitHub</h2>
+<h2 id="remotes">8. A fork, and two remotes</h2>
 
-<p>On a team, nobody commits straight to <code>main</code>. Each person works on a branch and opens a <strong>pull request</strong> (PR):
-a request to merge it. Others review it, then it is merged. The practice repo works that way: its <code>main</code> only accepts PRs.</p>
-
-<p><strong>a. Get a copy.</strong> In your terminal:</p>
+<p>From here on, you need <code>gh</code> signed in. You will do to the <a href="https://github.com/Dbaker1298/git-practice">practice repo</a>
+exactly what setup step 7 does to the course: fork it, clone it, and keep up with it. Mistakes here cost nothing.</p>
 <pre><code>cd ~
-git clone https://github.com/Dbaker1298/git-practice.git
+gh repo fork Dbaker1298/git-practice --clone
 cd git-practice
-ls team
+git remote -v</code></pre>
+<pre class="output">origin	https://github.com/alex/git-practice.git (fetch)
+origin	https://github.com/alex/git-practice.git (push)
+upstream	https://github.com/Dbaker1298/git-practice.git (fetch)
+upstream	https://github.com/Dbaker1298/git-practice.git (push)</pre>
+<p><strong>Why:</strong> you can't push to someone else's repo, so <code>gh</code> made a <strong>fork</strong>, your own copy on GitHub, and cloned it.
+A <strong>remote</strong> is a named address your clone talks to. It has two: <code>origin</code>, your fork, where you push, and
+<code>upstream</code>, the original, where new work comes from. Your clone of the course has the same two.</p>
+
+<pre><code>ls team
 git log --oneline</code></pre>
-<p><strong>Why:</strong> <code>git clone</code> copies the whole repo, history and all, and remembers where it came from as <code>origin</code>
-(<code>git remote -v</code> shows it). You cloned the course repo the same way.</p>
+<p>One file, and one commit, for each person whose pull request was merged.</p>
 
-<p><strong>b. Propose a change.</strong> In a browser signed in to GitHub, open
-<a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a> and follow its README:</p>
-<ol class="steps">
-  <li>Open <code>team</code>, then <strong>Add file &gt; Create new file</strong>.</li>
-  <li>Name it after your GitHub username, such as <code>alex.md</code>. Write one line, such as <code>Alex. Learning Kubernetes.</code></li>
-  <li><strong>Commit changes...</strong>, then <strong>Propose changes</strong>, then <strong>Create pull request</strong>.</li>
-</ol>
-<p><strong>Why:</strong> you can't write to this repo, so GitHub makes a <strong>fork</strong>, your own copy, and a branch in it.
-The PR asks to merge that branch into <code>main</code>. Open-source projects work this way.</p>
-
-<p><strong>c. Review.</strong> Open <strong>Pull requests</strong>, pick someone else's, read <strong>Files changed</strong>, and leave a comment.
-<strong>Why:</strong> a second pair of eyes before code reaches <code>main</code>. The repo's maintainer merges, so yours may wait a few days.</p>
-
-<p><strong>d. Pull.</strong> Once some PRs are merged, back in your terminal:</p>
-<pre><code>cd ~/git-practice
-git pull
-ls team
-git log --oneline</code></pre>
-<p><strong>Why:</strong> <code>git pull</code> fetches new commits from <code>origin</code> and merges them into your branch. Everyone's files appear,
-each from a commit someone else made.</p>
+<p>Others' pull requests get merged while you work. Download what is new, without changing your files:</p>
+<pre><code>git fetch upstream
+git log --oneline main..upstream/main</code></pre>
+<pre class="output">e04c97e Add team/kim.md (#5)</pre>
+<p><strong>Why:</strong> <code>git fetch</code> only downloads. <code>main..upstream/main</code> means "commits upstream has that your <code>main</code>
+hasn't". Empty output: nothing new yet. Now bring them in, and send them on to your fork:</p>
+<pre><code>git pull --ff-only upstream main
+git push origin main</code></pre>
+<pre class="output">Updating 125b327..e04c97e
+Fast-forward
+ team/kim.md | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 team/kim.md</pre>
+<p><strong>Why:</strong> <code>git pull</code> is a fetch, then a merge. <code>--ff-only</code> allows only a fast-forward. Your <code>main</code> stays an exact copy
+of upstream's, and <code>git push</code> copies it to your fork.</p>
 
 <details class="predict">
-<summary>Everyone changed <code>team/</code> at the same time. Why was there no conflict?</summary>
-<p>Each person added a different file. A conflict needs two changes to the <em>same lines</em> of the <em>same file</em>, as in step 6.</p>
+<summary>You committed on <code>main</code> yourself, and upstream moved on. What does <code>git pull --ff-only upstream main</code> do?</summary>
+<pre class="output">hint: Diverging branches can't be fast-forwarded, you need to either:
+...
+fatal: Not possible to fast-forward, aborting.</pre>
+<p>It refuses, and changes nothing. Your <code>main</code> and upstream's each have commits the other lacks. That is why you keep your own
+work on a branch of your own, never on <code>main</code>: then this never happens. The course's branch for it is <code>my-work</code>.</p>
 </details>
 
-<p class="note">Push your own repo from the terminal? GitHub needs you signed in: <code>gh auth login --web</code> does it through your
-browser (<a href="https://cli.github.com/">GitHub CLI</a>).</p>
+<h2 id="pr">9. A pull request</h2>
+
+<p>On a team, nobody commits straight to <code>main</code>. You push a branch, and open a <strong>pull request</strong>: a request to merge it,
+which someone reviews first. The practice repo's <code>main</code> only accepts pull requests. Add one file, named after your
+GitHub username:</p>
+<pre><code>me=$(gh api user --jq .login)
+echo $me</code></pre>
+<p>That prints your username, such as <code>alex</code>, and keeps it in <code>$me</code> so the commands below can't misspell it.
+Write one line about yourself in place of Alex's:</p>
+<pre><code>git switch -c add-$me
+echo "Alex. Learning Kubernetes." > team/$me.md
+git add team/$me.md
+git commit -m "Add team/$me.md"
+git push -u origin add-$me</code></pre>
+<pre class="output">To https://github.com/alex/git-practice.git
+ * [new branch]      add-alex -> add-alex
+branch 'add-alex' set up to track 'origin/add-alex'.</pre>
+<p><strong>Why:</strong> the branch goes to <code>origin</code>, your fork. <code>-u</code> remembers where, so later a bare <code>git push</code> is enough.</p>
+<pre><code>gh pr create --fill</code></pre>
+<pre class="output">Creating pull request for alex:add-alex into main in Dbaker1298/git-practice
+
+https://github.com/Dbaker1298/git-practice/pull/7</pre>
+<p><strong>Why:</strong> <code>--fill</code> takes the title from your commit. The pull request asks to merge your fork's branch into upstream's <code>main</code>.
+Open its address in your browser.</p>
+
+<p><strong>Read the check.</strong> A check named <strong>team-file</strong> makes sure the pull request adds only
+<code>team/<em>your-username</em>.md</code>, one line, no links. The first time, it waits until the maintainer lets it run. If it fails,
+open <strong>Details</strong>: it says what to fix. Fix the file, then:</p>
+<pre><code>git commit -am "Fix team/$me.md"
+git push</code></pre>
+<p>Pushing to the branch updates the pull request, and the check runs again.</p>
+
+<p><strong>Review someone else's.</strong></p>
+<pre><code>gh pr list
+gh pr diff 5</code></pre>
+<p>Use a number from the list. Read the diff as in section 3, then leave a comment: <code>gh pr comment 5 --body "Welcome!"</code>, or on the
+pull request's <strong>Files changed</strong> page. None open? <code>gh pr list --state merged</code>, and read one.
+<strong>Why:</strong> a second pair of eyes before a change reaches <code>main</code>. The course's code goes through the same.</p>
+
+<p class="note">The maintainer reviews every pull request, so yours may take a few days. You don't have to wait: carry on with the
+course, and do section 10 when it is merged. <code>gh pr status</code> says where it is.</p>
+
+<p class="note">No <code>gh</code>? In a browser signed in to GitHub, open the practice repo's <code>team</code> folder, then <strong>Add file &gt;
+Create new file</strong>, name it <code><em>your-username</em>.md</code>, then <strong>Commit changes...</strong>, <strong>Propose changes</strong>
+and <strong>Create pull request</strong>. GitHub makes the fork and the branch for you.</p>
+
+<h2 id="merged">10. When yours is merged</h2>
+
+<p>The maintainer squash-merges it: your commit arrives on upstream's <code>main</code> as one new commit. Bring it in, the same way as in section 8:</p>
+<pre><code>git switch main
+git pull --ff-only upstream main
+git push origin main
+ls team
+git log --oneline -3</code></pre>
+<pre class="output">a342ba0 Add team/alex.md (#7)
+79de58d Add team/lee.md (#6)
+e04c97e Add team/kim.md (#5)</pre>
+<p>Your file is there, from upstream. Your branch has done its job:</p>
+<pre><code>git branch -d add-$me</code></pre>
+<pre class="output">warning: deleting branch 'add-alex' that has been merged to
+         'refs/remotes/origin/add-alex', but not yet merged to HEAD
+Deleted branch add-alex (was d59d2e3).</pre>
+<p><strong>Why the warning:</strong> a squash merge makes a new commit, so git can't see your own commit in <code>main</code>. You know it was merged:
+the warning is safe to ignore. If it refuses instead, with <code>not fully merged</code>, use <code>-D</code>: the same, without the check.</p>
+
+<details class="predict">
+<summary>Everyone added to <code>team/</code> at the same time. Why was there no conflict?</summary>
+<p>Each person added a different file. A conflict needs two changes to the <em>same lines</em> of the <em>same file</em>, as in section 7.</p>
+</details>
+
+<h2 id="course">11. Now read the course's routine</h2>
+
+<p>The setup guide gives you this, for each time you come back to the course. Every part is something you just did:</p>
+<pre><code>cd ~/k8s-workshop-v2
+git switch main &amp;&amp; git pull --ff-only upstream main &amp;&amp; git push origin main
+git switch my-work &amp;&amp; git merge main
+git add -A &amp;&amp; git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
+<table>
+<tr><th>Part</th><th>Does</th><th>Section</th></tr>
+<tr><td><code>&amp;&amp;</code></td><td>Runs the next command only if the one before it worked</td><td></td></tr>
+<tr><td><code>git switch main</code> … <code>git push origin main</code></td><td>Bring the course's new material into your <code>main</code>, and your fork's</td><td><a href="#remotes">8</a></td></tr>
+<tr><td><code>git switch my-work &amp;&amp; git merge main</code></td><td>Bring it into your own branch. If you changed the same lines the course did, a conflict: fix it as before</td><td><a href="#branch">6</a>, <a href="#conflict">7</a></td></tr>
+<tr><td><code>git add -A</code></td><td>Stage all your changes, but never your <code>.env</code></td><td><a href="#ignore">5</a></td></tr>
+<tr><td><code>git commit -m "…"</code></td><td>Save them, with a reason</td><td><a href="#commit">3</a></td></tr>
+<tr><td><code>git push -u origin my-work</code></td><td>Keep them safe in your fork</td><td><a href="#pr">9</a></td></tr>
+</table>
+<p>A pull refused because of your changes? <code>git stash</code>, pull, <code>git stash pop</code> (<a href="#branch">section 6</a>). A file you broke
+in a lab? <code>git restore</code> it (<a href="#undo">section 4</a>).</p>
 
 <h2 id="check">Check yourself</h2>
 
@@ -214,15 +417,47 @@ browser (<a href="https://cli.github.com/">GitHub CLI</a>).</p>
   <button>git add</button>
   <button>git status</button>
   <button>git diff</button>
-  <p class="why" data-why="git add. Then git commit saves what you added."></p>
+  <p class="why" data-why="git add stages it. Then git commit saves what you staged."></p>
 </div>
 <div class="quiz" data-answer="3">
-  <p class="q">You broke a file and haven't committed. How do you get the last commit's version back?</p>
-  <button>git pull</button>
+  <p class="q">A commit you already pushed added a mistake. How do you undo it?</p>
+  <button>git restore the file</button>
+  <button>Delete the commit from main</button>
+  <button>git revert the commit</button>
+  <button>git stash</button>
+  <p class="why" data-why="git revert adds a commit that undoes it, so no one's copy of the history breaks. git restore is for changes not yet committed."></p>
+</div>
+<div class="quiz" data-answer="1">
+  <p class="q">Your repo has a .env file holding a password. How do you keep it out of git?</p>
+  <button>List .env in .gitignore</button>
+  <button>Never run git add -A</button>
+  <button>Commit it, then delete it</button>
+  <button>Keep the repo private</button>
+  <p class="why" data-why="git ignores it, even under git add -A. Committed once, it stays in the history even after you delete it."></p>
+</div>
+<div class="quiz" data-answer="4">
+  <p class="q">git switch refuses: your local changes would be overwritten. You want to keep them for later. What now?</p>
+  <button>git restore, then switch</button>
   <button>git merge --abort</button>
-  <button>git restore</button>
   <button>git branch -d</button>
-  <p class="why" data-why="git restore. It throws away your uncommitted changes to that file."></p>
+  <button>git stash, then switch, and git stash pop later</button>
+  <p class="why" data-why="git stash puts them aside. git restore would throw them away."></p>
+</div>
+<div class="quiz" data-answer="2">
+  <p class="q">In your clone of the course, which remote is your fork?</p>
+  <button>upstream</button>
+  <button>origin</button>
+  <button>main</button>
+  <button>my-work</button>
+  <p class="why" data-why="origin is your fork, where you push. upstream is the course, where new material comes from. main and my-work are branches."></p>
+</div>
+<div class="quiz" data-answer="3">
+  <p class="q">git pull --ff-only upstream main says "Not possible to fast-forward". Why?</p>
+  <button>upstream has nothing new</button>
+  <button>You aren't signed in to GitHub</button>
+  <button>Your main has commits of its own</button>
+  <button>There is a conflict in a file</button>
+  <p class="why" data-why="Your main and upstream's have each moved on. Keep your work on my-work, and main only ever fast-forwards."></p>
 </div>
 <div class="quiz" data-answer="1">
   <p class="q">Why does a team use pull requests instead of committing to main?</p>
@@ -230,17 +465,19 @@ browser (<a href="https://cli.github.com/">GitHub CLI</a>).</p>
   <button>Because git can't commit to main</button>
   <button>To avoid running git pull</button>
   <button>So conflicts can't happen</button>
-  <p class="why" data-why="Review. Conflicts can still happen; a PR shows them before the merge."></p>
+  <p class="why" data-why="Review. Conflicts can still happen; a pull request shows them before the merge."></p>
 </div>
 
 <h2 id="clean">Clean up</h2>
 <pre><code>rm -rf ~/git-basics ~/git-practice</code></pre>
-<p>Both are practice. Your clone of the course repo, <code>~/k8s-workshop-v2</code>, is untouched.</p>
+<p>Both are practice. Your clone of the course, <code>~/k8s-workshop-v2</code>, is untouched. Once your pull request is merged, you can
+delete your fork too: on GitHub, your <code>git-practice</code>, <strong>Settings</strong>, <strong>Delete this repository</strong>.</p>
 
 <div class="footer">
 <p><strong>Keep:</strong> the <a href="../reference/git-basics.html">reference sheet</a>, every command from this page on one page.</p>
+<p><strong>Next:</strong> <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md#7-fork-and-clone-the-course">setup step 7</a>, fork and clone the course.</p>
 <p><strong>Ask.</strong> A different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command and what it printed, leaving out any password or token.</p>
-<p><a href="../index.html">All supplements</a></p>
+<p><a href="../index.html">Course home</a></p>
 </div>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

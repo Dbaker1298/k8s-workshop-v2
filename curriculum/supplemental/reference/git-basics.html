@@ -10,7 +10,7 @@
 <main>
 
 <h1>Git basics</h1>
-<p class="subtitle">Reference sheet for the <a href="../git-basics/git-basics.html">git basics</a> supplement. One page.</p>
+<p class="subtitle">Reference sheet for <a href="../git-basics/git-basics.html">Git basics</a>, the course's pre-work. One page.</p>
 
 <h2>Once</h2>
 <pre><code>git config --global user.name "Your Name"
@@ -20,14 +20,27 @@ git config --global init.defaultBranch main</code></pre>
 <h2>Every day</h2>
 <table>
 <tr><th>Command</th><th>Does</th><th>Why</th></tr>
-<tr><td><code>git status</code></td><td>What changed, what is picked</td><td>Always safe. Run it often.</td></tr>
-<tr><td><code>git diff</code></td><td>Changes not yet added</td><td>Read before you commit</td></tr>
-<tr><td><code>git add FILE</code></td><td>Pick a change for the next commit</td><td>You choose what is saved</td></tr>
-<tr><td><code>git commit -m "why"</code></td><td>Save the picked changes</td><td>One version, with a reason</td></tr>
-<tr><td><code>git commit -am "why"</code></td><td>Add every changed file, and commit</td><td>Shortcut; not for new files</td></tr>
+<tr><td><code>git status</code></td><td>What changed, what is staged</td><td>Always safe. Run it often.</td></tr>
+<tr><td><code>git diff</code></td><td>Changes not yet staged</td><td>Read before you commit</td></tr>
+<tr><td><code>git add FILE</code></td><td>Stage a change for the next commit</td><td>You choose what is saved</td></tr>
+<tr><td><code>git add -A</code></td><td>Stage every change, new files too</td><td>Never an ignored file</td></tr>
+<tr><td><code>git commit -m "why"</code></td><td>Save the staged changes</td><td>One version, with a reason</td></tr>
+<tr><td><code>git commit -am "why"</code></td><td>Stage every changed file, and commit</td><td>Shortcut; skips new files</td></tr>
 <tr><td><code>git log --oneline --graph</code></td><td>History, newest first</td><td>Who changed what, and when</td></tr>
-<tr><td><code>git restore FILE</code></td><td>Throw away uncommitted changes</td><td>Back to the last commit. No undo.</td></tr>
 </table>
+
+<h2>Undo</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>git restore --staged FILE</code></td><td>Unstage it; the change stays in the file</td></tr>
+<tr><td><code>git restore FILE</code></td><td>Throw away uncommitted changes, back to the last commit. Takes a folder too. No undo.</td></tr>
+<tr><td><code>git revert COMMIT</code></td><td>A new commit that undoes COMMIT. The safe undo once pushed.</td></tr>
+<tr><td><code>git stash</code> / <code>git stash pop</code></td><td>Put uncommitted changes aside / bring them back</td></tr>
+</table>
+
+<h2>Keep secrets out</h2>
+<p>List files git must never see, such as <code>.env</code>, in <code>.gitignore</code>. A secret once committed stays in the history:
+change it or revoke it first, then clean up.</p>
 
 <h2>Branches</h2>
 <table>
@@ -47,17 +60,38 @@ git config --global init.defaultBranch main</code></pre>
   <li><code>git add FILE</code>, then <code>git commit -m "why"</code>.</li>
 </ol>
 
-<h2>With a team</h2>
+<h2>Remotes</h2>
+<p>Your clone has two: <code>origin</code>, your fork, where you push, and <code>upstream</code>, the original, where new work comes from.</p>
 <table>
 <tr><th>Command</th><th>Does</th></tr>
-<tr><td><code>git clone URL</code></td><td>Copy a repo, history and all; names it <code>origin</code></td></tr>
-<tr><td><code>git remote -v</code></td><td>Where <code>origin</code> is</td></tr>
-<tr><td><code>git pull</code></td><td>Fetch new commits from <code>origin</code>, and merge them</td></tr>
-<tr><td><code>git pull --ff-only</code></td><td>The same, but stop rather than merge if you have commits of your own</td></tr>
-<tr><td><code>git push</code></td><td>Send your commits to <code>origin</code>. Needs write access.</td></tr>
+<tr><td><code>gh repo fork OWNER/REPO --clone</code></td><td>Fork a repo, clone your fork, and add both remotes</td></tr>
+<tr><td><code>git remote -v</code></td><td>List the remotes</td></tr>
+<tr><td><code>git fetch upstream</code></td><td>Download new commits; change no files</td></tr>
+<tr><td><code>git log --oneline main..upstream/main</code></td><td>What upstream has that your <code>main</code> hasn't</td></tr>
+<tr><td><code>git pull --ff-only upstream main</code></td><td>Fetch, then fast-forward. Refuses if your <code>main</code> has commits of its own.</td></tr>
+<tr><td><code>git push -u origin NAME</code></td><td>Send a branch to your fork, and remember where. Then <code>git push</code> is enough.</td></tr>
 </table>
-<p>The team flow: branch, commit, push (or fork), open a <strong>pull request</strong>, review, merge, everyone pulls.
-Practice repo: <a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a>.
+
+<h2>Pull requests</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>gh pr create --fill</code></td><td>Open a pull request from the current branch</td></tr>
+<tr><td><code>gh pr status</code></td><td>Where yours are: checks, review, merged</td></tr>
+<tr><td><code>gh pr list</code></td><td>Open pull requests</td></tr>
+<tr><td><code>gh pr diff N</code></td><td>Read pull request N's changes</td></tr>
+<tr><td><code>gh pr comment N --body "…"</code></td><td>Comment on it</td></tr>
+</table>
+<p>A failed check: open <strong>Details</strong>, fix, commit, <code>git push</code>. The pull request updates.</p>
+
+<h2>Each time you come back to the course</h2>
+<p>From the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md#each-time-you-come-back">setup guide</a>:</p>
+<pre><code>cd ~/k8s-workshop-v2</code></pre>
+<pre><code>git switch main &amp;&amp; git pull --ff-only upstream main &amp;&amp; git push origin main</code></pre>
+<pre><code>git switch my-work &amp;&amp; git merge main</code></pre>
+<p>Keep your work in your fork:</p>
+<pre><code>git add -A &amp;&amp; git commit -m "Session 1 notes" &amp;&amp; git push -u origin my-work</code></pre>
+
+<p>Practice repo: <a href="https://github.com/Dbaker1298/git-practice">github.com/Dbaker1298/git-practice</a>.
 Source: <a href="https://git-scm.com/book/en/v2">Pro Git</a>.</p>
 
 <p class="copyright">Copyright © 2026 Still Learning LLC. <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/LICENSE">MIT License</a>.</p>

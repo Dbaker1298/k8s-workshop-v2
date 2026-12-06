@@ -10,6 +10,7 @@ Do the steps in order. Each ends with a **Check**: what you should see. If you s
 - **4 CPUs, 8 GB of memory, and 30 GB of free disk** for Ubuntu, before you start. Setup uses about 5 GB of it; `task check` wants 25 GB left after. On WSL, that means a PC with at least 16 GB: WSL gets half of it, and [WSL step 2](#wsl-2-update-wsl-and-give-ubuntu-its-share) sets that share.
 - **`sudo`**: you are the administrator of this machine.
 - **A GitHub account**, to keep your work in your own fork of this repo.
+- **Some git.** From step 7, the guide uses a fork, two remotes, and a branch of your own. New to git? Do [Git basics](https://dbaker1298.github.io/k8s-workshop-v2/git-basics/git-basics.html), the course's pre-work, when you reach step 7.
 - **A Docker Hub account**, free, for Session 2's push. You sign in to it then, with an access token, as [Images](images.md) shows.
 
 Both amd64 (Intel and AMD) and arm64 machines work.
@@ -226,6 +227,8 @@ gh auth status
 It must say `Logged in to github.com account` and your GitHub name.
 
 ## 7. Fork and clone the course
+
+New to git? Stop here and do [Git basics](https://dbaker1298.github.io/k8s-workshop-v2/git-basics/git-basics.html) first: its second half uses the GitHub CLI you just signed in to, and practises this step on a repo where mistakes cost nothing.
 
 A **fork** is your own copy of this repo on GitHub: your work goes there. This makes the fork and clones it, in one step:
 

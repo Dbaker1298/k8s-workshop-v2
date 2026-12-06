@@ -27,12 +27,18 @@ Kubernetes Benchmark or a DISA STIG. You learn to say what those would take, in 
   <li>Ubuntu 24.04 that you control, with <code>sudo</code>: on its own, in a VM or cloud instance, or under WSL2 on Windows.
     4 CPUs, 8 GB of memory, and 30 GB of free disk.</li>
   <li>Comfort in a terminal, and reading code. No Kubernetes experience needed.</li>
+  <li>A free <a href="https://github.com/signup">GitHub</a> account, and git. New to git? <a href="git-basics/git-basics.html">Git basics</a>, below, teaches all the course uses.</li>
   <li>A free <a href="https://hub.docker.com/signup">Docker Hub</a> account, from Session 2. There is a fallback if you have none.</li>
 </ul>
 
 <h2>Start here</h2>
 <p>Set up your machine once with the <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/docs/setup.md">setup guide</a>. It installs each tool one command at a time,
 with a check after each step, and ends with your own cluster. On Windows, take its WSL track.</p>
+
+<h3>Pre-work: Git basics</h3>
+<p>New to git? Do <a href="git-basics/git-basics.html">Git basics</a> (<a href="reference/git-basics.html">sheet</a>) before Session 1:
+commit, undo, keep a secret out, branch, merge, fix a conflict, and send a pull request from a fork, the way you will keep the
+course. Its first half runs in any terminal with git; its second needs the GitHub CLI, from setup step 6. About 75 minutes.</p>
 
 <h2>The four sessions</h2>
 <p>Each is about three hours, at your own pace, and ends where the next one's problem begins. Each has homework after it.</p>
@@ -109,16 +115,6 @@ task supplement:check
 task supplement:open</code></pre>
 <p><code>task supplement:check</code> says whether your machine is ready. Not Docker Desktop, and not macOS: there, every container runs in a
 VM out of your reach.</p>
-
-<h3>Git basics, on any machine</h3>
-<p>Commit, undo, branch, merge, fix a conflict, and send a pull request. Any terminal with git will do.</p>
-<table>
-<tr><th>Supplement</th><th>Reference</th></tr>
-<tr>
-  <td><a href="git-basics/git-basics.html">Git basics</a></td>
-  <td><a href="reference/git-basics.html">Sheet</a></td>
-</tr>
-</table>
 
 <h2>Questions</h2>
 <p>Stuck, or seeing a different output? Ask in <a href="https://github.com/Dbaker1298/k8s-workshop-v2/discussions/categories/q-a">Discussions</a>, with the command you ran and everything it
