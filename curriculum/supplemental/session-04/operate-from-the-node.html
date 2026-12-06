@@ -46,7 +46,11 @@ command here says <code>--context admin</code>.</p>
 <h2 id="servicelb">1. Turn on ServiceLB</h2>
 
 <p><code>task cluster:up</code> copied <a href="https://github.com/Dbaker1298/k8s-workshop-v2/blob/main/cluster/k3s-config.yaml"><code>cluster/k3s-config.yaml</code></a>
-to <code>/etc/rancher/k3s/config.yaml</code>, and its one setting turns ServiceLB off. Move it aside, and restart k3s:</p>
+to <code>/etc/rancher/k3s/config.yaml</code>, and its one setting turns ServiceLB off. First make sure no other LoadBalancer Kubernetes
+Service is waiting, such as Session 4's <code>web-lb</code> in <code>alex</code>: with ServiceLB on, it would take port 8080 first.</p>
+<pre><code>kubectl --context admin get services -A | grep LoadBalancer</code></pre>
+<p>That should print nothing. If it lists <code>alex</code>'s <code>web-lb</code>, run <code>task clear</code>, or
+<code>kubectl delete service web-lb</code> as <code>alex</code>. Then move the file aside, and restart k3s:</p>
 <pre><code>cat /etc/rancher/k3s/config.yaml | grep -v '^#'
 sudo mv /etc/rancher/k3s/config.yaml /etc/rancher/k3s/config.yaml.off
 sudo systemctl restart k3s

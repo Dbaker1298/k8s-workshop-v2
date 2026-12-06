@@ -23,10 +23,11 @@ kubectl --context admin delete -f curriculum/supplemental/manifests/clusterboard
 
 <h2>Db's data</h2>
 <pre><code>kubectl --context admin get pvc,pv
-DATA=$(kubectl --context admin get pv -o jsonpath='{.items[0].spec.local.path}')   # on the node
+PV=$(kubectl --context admin get pvc db-data -o jsonpath='{.spec.volumeName}')   # default's claim, not alex's
+DATA=$(kubectl --context admin get pv "$PV" -o jsonpath='{.spec.local.path}')     # on the node
 sudo ls -l "$DATA"
 kubectl --context admin exec deploy/db -- grep postgresql /proc/1/mountinfo          # bind-mounted into Db
-kubectl --context admin describe pv | grep -A 2 'Node Affinity'                     # pinned to one node</code></pre>
+kubectl --context admin describe pv "$PV" | grep -A 2 'Node Affinity'               # pinned to one node</code></pre>
 <p>Path: <code>/var/lib/rancher/k3s/storage/&lt;volume&gt;_&lt;namespace&gt;_&lt;claim&gt;</code>. Reclaim policy <code>Delete</code>: deleting the claim deletes the directory.
 Source: <a href="https://docs.k3s.io/storage">k3s volumes and storage</a>.</p>
 

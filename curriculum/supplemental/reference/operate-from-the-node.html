@@ -16,7 +16,8 @@
 The kernel enforces a memory limit. The scheduler compares requests with allocatable. containerd runs the containers a rollout replaces.</p>
 
 <h2>ServiceLB on, and off again</h2>
-<pre><code>sudo mv /etc/rancher/k3s/config.yaml /etc/rancher/k3s/config.yaml.off   # its one setting: disable servicelb
+<pre><code>kubectl --context admin get services -A | grep LoadBalancer          # nothing, or alex's web-lb would take 8080 first
+sudo mv /etc/rancher/k3s/config.yaml /etc/rancher/k3s/config.yaml.off   # its one setting: disable servicelb
 sudo systemctl restart k3s
 kubectl --context admin apply -f k8s/session-04/loadbalancer.yaml
 kubectl --context admin apply -f curriculum/supplemental/manifests/ingress.yaml

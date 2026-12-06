@@ -76,7 +76,8 @@ NAME                                                        CAPACITY   ACCESS MO
 persistentvolume/pvc-dfeae432-5995-4d4e-aff0-1415ee2d13b9   1Gi        RWO            Delete           Bound    default/db-data   local-path     ...</pre>
 <p>The claim asked; the local-path provisioner answered with a PersistentVolume, named <code>pvc-</code> and an ID, and bound the two.
 Ask the PersistentVolume where it is:</p>
-<pre><code>DATA=$(kubectl --context admin get pv -o jsonpath='{.items[0].spec.local.path}')
+<pre><code>PV=$(kubectl --context admin get pvc db-data -o jsonpath='{.spec.volumeName}')
+DATA=$(kubectl --context admin get pv "$PV" -o jsonpath='{.spec.local.path}')
 echo "$DATA"
 sudo ls -l "$DATA" | head -4
 sudo cat "$DATA/PG_VERSION"</code></pre>
@@ -96,7 +97,7 @@ the <code>postgres</code> user inside Db's image, a user your own VM has no name
 
 <details class="predict">
 <summary>Why could Db not move to another node in Session 3?</summary>
-<pre><code>kubectl --context admin describe pv | grep -A 2 'Node Affinity'</code></pre>
+<pre><code>kubectl --context admin describe pv "$PV" | grep -A 2 'Node Affinity'</code></pre>
 <pre class="output">Node Affinity:
   Required Terms:
     Term 0:        kubernetes.io/hostname in [alex-vm]</pre>

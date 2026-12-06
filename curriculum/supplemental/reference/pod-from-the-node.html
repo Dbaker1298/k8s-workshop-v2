@@ -27,7 +27,7 @@ process IDs, and gets its own cgroup inside the pod's. The kubelet asks containe
 
 <h2>One image, two runtimes</h2>
 <pre><code>docker image ls --digests platform1298/k8s-workshop:api-v1.0.0
-sudo crictl images --digests | grep 'k8s-workshop +api-v1.0.0'     # the same digest</code></pre>
+sudo crictl images --digests | grep -E 'k8s-workshop +api-v1.0.0'     # the same digest</code></pre>
 <p>A tag other than <code>latest</code> is pulled only if the node lacks it (<a href="https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy">image pull policy</a>).</p>
 
 <h2>From a pod to its processes</h2>

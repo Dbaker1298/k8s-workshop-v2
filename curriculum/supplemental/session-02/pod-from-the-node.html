@@ -79,8 +79,9 @@ REPOSITORY                  TAG          DIGEST                     IMAGE ID    
 platform1298/k8s-workshop   api-v1.0.0   sha256:c63d6bc2b8095d11…   c63d6bc2b809   2 hours ago   15.2MB</pre>
 <p>The digest is shortened here; yours is printed in full.</p>
 
-<p>Deploy API in <code>default</code> with Session 2's manifest, filling its TODO with this image on the way, and ask the node's containerd:</p>
-<pre><code>sed "s|image: \"\"|image: \"$IMG\"|" k8s/session-02/api.yaml | kubectl --context admin apply -f -
+<p>Deploy API in <code>default</code> with Session 2's manifest, with this image in place of whatever its <code>image:</code> line says (your
+file is not changed), and ask the node's containerd:</p>
+<pre><code>sed -E "s|^( *)image: .*|\1image: \"$IMG\"|" k8s/session-02/api.yaml | kubectl --context admin apply -f -
 kubectl --context admin rollout status deployment/api
 kubectl --context admin get pods -o wide
 sudo crictl images --digests | grep -E 'IMAGE|k8s-workshop +api-v1.0.0'</code></pre>
