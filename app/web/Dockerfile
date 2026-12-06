@@ -1,7 +1,7 @@
 # Build stage: Node compiles the React source into static files, then is thrown away.
 # Static files are the same on every platform, so this stage runs on the building
 # machine's own platform, and only the final stage differs between amd64 and arm64.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
 WORKDIR /src
 
 # Dependencies first, so editing source does not reinstall them.
