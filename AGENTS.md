@@ -1,7 +1,8 @@
 # k8s-workshop
 
-Curriculum and working source for a four-session Docker + Kubernetes workshop, taking a
-custom 3-tier app ("Clusterboard") from docker-compose on a single VM to an RKE2 cluster.
+Curriculum and working source for a four-session, self-paced Docker + Kubernetes course,
+taking a custom 3-tier app ("Clusterboard") from docker-compose on the learner's own
+Ubuntu or WSL2 VM to a single-node k3s cluster on the same VM.
 
 ## Agent skills
 
@@ -27,16 +28,6 @@ than suppressing them. Go tool versions are pinned by one module per tool under
 `tools/`, and the container images (the non-Go linters, Seam 1's browser, and the k3s
 API server `task validate` dry-runs the manifests against) by digest in
 `tools/images/compose.yaml`; bump them there. `task hooks` installs the gitleaks pre-commit hook.
-
-## Instructor notes
-
-The instructor repo, `Dbaker1298/k8s-workshop-instructor-v2`, cites this repo by file
-path and line number, by section heading, and by command and expected output, in
-`facilitation/`, `planted-failures/`, and `docs/rehearsal-checklist.md`. Nothing
-checks those citations. Any change here that moves a line, renames a heading, or
-changes a command or its output is not done until, in the same piece of work:
-push this repo, run `task sync` in the instructor repo, check every citation of
-each changed file there, and commit the corrections with the sync.
 
 ## Attribution
 

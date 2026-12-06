@@ -1,9 +1,10 @@
-# Docker + Kubernetes Workshop
+# Docker + Kubernetes course
 
-A four-session workshop that migrates **Clusterboard**, a 3-tier application, from
-docker-compose on a single VM to an RKE2 cluster. This glossary exists
-because the workshop teaches two systems that use the same words for different things,
-and a student who conflates them stays confused for the remaining sessions.
+A four-session, self-paced course that migrates **Clusterboard**, a 3-tier
+application, from docker-compose to a single-node k3s cluster, both on the
+learner's **own VM**. This glossary exists because the course teaches two systems
+that use the same words for different things, and a learner who conflates them
+stays confused for the remaining sessions.
 
 **The rule that matters most:** never write a bare "Service". Always qualify it as
 **compose service** or **Kubernetes Service**. This applies to prose, slides, code
@@ -12,7 +13,7 @@ comments, variable names, and issue titles.
 ## Clusterboard
 
 **Clusterboard**:
-The workshop's application. It reports the identity of whichever replica served the
+The course's application. It reports the identity of whichever replica served the
 current request, so that scaling and updating become visible on screen rather than
 inferred from command output.
 _Avoid_: the app, the demo, the project
@@ -23,7 +24,7 @@ _Avoid_: frontend, client, UI
 
 **API**:
 The Clusterboard component that answers requests from Web and reports its own
-served-by identity. The component students scale.
+served-by identity. The component learners scale.
 _Avoid_: backend, server, service
 
 **Worker**:
@@ -121,7 +122,7 @@ _Avoid_: using "node" for a machine running compose, or for a server generally
 
 **Deployment**:
 The Kubernetes object that maintains a desired number of replicas of a pod. Distinct
-from **deploying**, the act of shipping the application, which is what the workshop
+from **deploying**, the act of shipping the application, which is what the course
 does across all four sessions.
 _Avoid_: using "deployment" for the act of deploying; "deploy" as a noun
 
@@ -149,12 +150,12 @@ _Avoid_: volume (ambiguous), mount, disk
 
 **PersistentVolumeClaim**:
 A request for storage made by a workload, which Kubernetes satisfies by binding it to
-a PersistentVolume. The claim is what a workload references; it is the noun students
+a PersistentVolume. The claim is what a workload references; it is the noun learners
 write.
 _Avoid_: PVC in prose (fine in commands), volume, disk request
 
 **PersistentVolume**:
-The actual storage that satisfies a PersistentVolumeClaim. Students rarely write one
+The actual storage that satisfies a PersistentVolumeClaim. Learners rarely write one
 directly, because a StorageClass creates it on demand.
 _Avoid_: volume, persistent disk
 
@@ -257,15 +258,15 @@ _Avoid_: Ingress (the rules, not the router)
 
 **Cloud controller**:
 The part of a cluster that asks a cloud for infrastructure, such as a load balancer
-for a LoadBalancer Kubernetes Service. This cluster runs on AWS, but its cloud
-controller is not connected to AWS, so `EXTERNAL-IP` stays `<pending>`.
+for a LoadBalancer Kubernetes Service. A learner's cluster has no cloud behind
+it, and so no cloud controller, so `EXTERNAL-IP` stays `<pending>`.
 _Avoid_: cloud provider, load balancer
 
 **ServiceLB**:
-The load-balancer controller k3s and RKE2 bundle, in place of a cloud's: for each
+The load-balancer controller k3s bundles, in place of a cloud's: for each
 LoadBalancer Kubernetes Service it runs a small pod on every node, on a host port,
-and writes the nodes' addresses into `EXTERNAL-IP`. Switched off on the workshop's
-cluster; on in the Session 4 supplement.
+and writes the nodes' addresses into `EXTERNAL-IP`. Switched off by
+`task cluster:up`; on in the Session 4 supplement.
 _Avoid_: klipper (the name of its image), cloud controller
 
 ## Platform
@@ -275,7 +276,7 @@ The Kubernetes distribution each learner's cluster runs, made by `task cluster:u
 service that is the control plane and the only node at once. Relevant because it ships
 Traefik as its ingress controller, local-path as its default StorageClass, and its own
 **containerd**, and keeps the cluster's state in SQLite rather than etcd.
-_Avoid_: k8s, vanilla Kubernetes; RKE2, the first cohort's shared cluster
+_Avoid_: k8s, vanilla Kubernetes
 
 **containerd**:
 The container runtime on the cluster's node: k3s's own, separate from the Docker on
@@ -305,39 +306,18 @@ The Linux machine a learner works from, with root: Ubuntu 24.04, on its own or u
 WSL2, set up with `docs/setup.md`. It runs compose in Session 1, `kubectl`
 throughout, and from Session 2 it is also the cluster's only **node**. The
 **supplements** run on it too.
-_Avoid_: Student VM (the instructor's machines of the first cohort, now gone), laptop,
-workstation
-
-**Student Handle**:
-A student's short unique name, usually their first name, such as `alex`: their username on their Student VM,
-and the name they give AWS commands. Who a student is, where a **namespace** is where
-their work lives.
-_Avoid_: username, student ID; "handle" in Kubernetes material, which says "your namespace"
+_Avoid_: Student VM, laptop, workstation
 
 **Terminal**:
-A shell on a Student VM, opened through Session Manager. AWS calls it a session; here
-that word belongs to a **Session** of the workshop.
+A shell on the **own VM**: Ubuntu's terminal, or the Ubuntu window under WSL. Not a
+session: here that word belongs to a **Session** of the course.
 _Avoid_: session, SSH, shell session
 
-**Forward**:
-A connection from a port on a student's laptop, through Session Manager, to a port on
-their Student VM or a node. The only way their browser reaches anything in the workshop.
-_Avoid_: tunnel, SSH tunnel; using it for `kubectl port-forward`, always written in full
-
-**Lab Hours**:
-The scheduled times the Student VMs and the cluster are running. Outside them, both are
-stopped.
-_Avoid_: uptime, schedule, session hours
-
-## Workshop
-
-**Cohort**:
-The group of students taking one run of the workshop.
-_Avoid_: class, team, users
+## Course
 
 **Session**:
-One three-hour block of instruction. There are four, described by goals rather than
-timings.
+One of the course's four parts, about three hours each, taken at the learner's
+own pace. Each is described by goals rather than timings.
 _Avoid_: lesson, class, module, lecture; using it for a **terminal**
 
 **Homework**:
@@ -352,56 +332,47 @@ homework: nothing reviews it.
 _Avoid_: lesson, extra credit, bonus lab
 
 **Lab**:
-Hands-on work done during a session, with the instructor present. Not **Lab Hours**,
-the times the machines are running.
+Hands-on work done during a session, on the learner's own cluster.
 _Avoid_: exercise, activity, demo (a demo is watched, a lab is done)
 
 **Planted failure**:
-A defect introduced on purpose so students diagnose a specific symptom. Each one must
+A defect introduced on purpose so learners diagnose a specific symptom. Each one must
 fail in exactly the documented way, or the exercise is ruined.
 _Avoid_: bug, broken manifest, gotcha
 
 **Diagnostic ladder**:
-The fixed ordered sequence of commands students apply to any failure, so that
+The fixed ordered sequence of commands learners apply to any failure, so that
 troubleshooting is a procedure rather than intuition.
 _Avoid_: debugging steps, checklist, workflow
 
 **Diagnostic log**:
-A student's own record of each failure they met, in three lines: the symptom, the
+A learner's own record of each failure they met, in three lines: the symptom, the
 diagnosis, and the fix. The raw material for the third part of the project story.
 _Avoid_: notes, incident report
 
 **Manifest skeleton**:
 A Kubernetes manifest with the pedagogically important fields left as gaps for
-students to complete.
+learners to complete.
 _Avoid_: template, stub, boilerplate
 
 **Question bank**:
 The set of interview questions, each carrying an example weak answer and the
 follow-up an interviewer would ask next. Dev-environment questions also carry a
-model answer. Production model answers are sent after homework 4's memo.
+model answer. Production model answers are in a file of their own, read after homework
+4's memo.
 _Avoid_: quiz, FAQ, study guide
 
 **Project story**:
-The three-minute narrative a student fills in to explain this project in an interview.
+The three-minute narrative a learner fills in to explain this project in an interview.
 A template to complete, never a script to recite.
 _Avoid_: pitch, summary, elevator pitch
 
 **Production-readiness memo**:
-The student's own written list of defects in the dev environment and how they would
+The learner's own written list of defects in the dev environment and how they would
 fix each. The artifact that generates the production half of their interview answers.
 _Avoid_: report, writeup, postmortem
 
-**Rehearsal checklist**:
-The manual verification the instructor runs against the real cluster, covering what
-static validation cannot prove.
-_Avoid_: test plan, QA, smoke test (that term is reserved for the automated one)
-
-**Student repo**:
-The repository students receive. The place all student-facing content is authored.
-_Avoid_: public repo (it is private), main repo
-
-**Instructor repo**:
-The separate repository holding answer keys, planted-failure fixes, and facilitation
-notes, plus a synced copy of the student content.
-_Avoid_: private repo (both are private), solutions repo
+**Course repo**:
+The public repository a learner forks, `Dbaker1298/k8s-workshop-v2`. Every piece of
+learner-facing content is authored here.
+_Avoid_: student repo, main repo

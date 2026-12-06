@@ -1,4 +1,4 @@
-# Clusterboard on one Student VM. Values in ${...} come from app/.env (see
+# Clusterboard on your own VM. Values in ${...} come from app/.env (see
 # .env.example) or the shell, never from this file.
 #
 # Every image is built here from source, and named REPOSITORY:COMPONENT-VERSION, the
