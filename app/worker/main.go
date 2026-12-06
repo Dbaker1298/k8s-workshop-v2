@@ -122,7 +122,7 @@ func workerIdentity() (identity, error) {
 	}
 	node := os.Getenv("NODE_NAME")
 	if node == "" {
-		return identity{}, errors.New("NODE_NAME is not set: it must name the Student VM or the node")
+		return identity{}, errors.New("NODE_NAME is not set: it must name the machine this runs on")
 	}
 	return identity{Replica: replica, Node: node, Version: version}, nil
 }

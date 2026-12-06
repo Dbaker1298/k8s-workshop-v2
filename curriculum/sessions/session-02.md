@@ -356,7 +356,7 @@ name.
    ```
 
    ```
-   NODE_NAME is not set: it must name the Student VM or the node
+   NODE_NAME is not set: it must name the machine this runs on
    ```
 
 3. Fix it, and watch the broken pod go:
